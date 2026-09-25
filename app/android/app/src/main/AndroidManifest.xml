@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Needed for cycle reminders (period due, fertile window, log nudges).
+         Runtime permission on Android 13+; asked during onboarding with
+         a clear rationale. No location/camera/contacts permissions used. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="sakhi"
         android:name="${applicationName}"

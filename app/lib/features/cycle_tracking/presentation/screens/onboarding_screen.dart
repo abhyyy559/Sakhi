@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import 'package:sakhi/core/routing/app_router.dart';
 import 'package:sakhi/core/theme/app_theme.dart';
@@ -13,7 +14,11 @@ import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 
-/// First-launch flow: welcome → privacy → last period date.
+/// First-launch flow: welcome → privacy → permissions → last period date.
+///
+/// The permissions page asks for the one runtime permission Sakhi needs
+/// (notifications, for cycle reminders). Location, camera, contacts and
+/// storage are never requested — nothing in the app needs them.
 ///
 /// Completing (or skipping) marks onboarding done via
 /// [onboardingStateProvider] and routes to /home.
@@ -81,6 +86,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 children: [
                   _WelcomePage(onNext: _nextPage),
                   _PrivacyPage(onNext: _nextPage),
+                  _PermissionsPage(onNext: _nextPage),
                   _DatePage(
                     selected: _lastPeriodStart,
                     saving: _saving,
@@ -119,7 +125,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 ],
               ),
             ),
-            _Dots(count: 3, active: _page),
+            _Dots(count: 4, active: _page),
             const SizedBox(height: 24),
             Padding(
               padding: EdgeInsets.only(
@@ -480,6 +486,235 @@ class _PrivacyRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The one runtime permission Sakhi asks for: notifications.
+///
+/// Used only for on-device cycle reminders (period due soon, fertile
+/// window, gentle log nudges). Everything is computed locally — a
+/// notification never carries health data anywhere.
+///
+/// States handled: already granted, granted on request (auto-continues),
+/// denied but askable again, and permanently denied (deep-links to the
+/// system Settings page). "Not now" always skips without nagging.
+class _PermissionsPage extends StatefulWidget {
+  const _PermissionsPage({required this.onNext});
+
+  final VoidCallback onNext;
+
+  @override
+  State<_PermissionsPage> createState() => _PermissionsPageState();
+}
+
+class _PermissionsPageState extends State<_PermissionsPage> {
+  PermissionStatus? _status;
+  bool _requesting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshStatus();
+  }
+
+  /// Wrapped in try/catch: in widget tests there is no platform
+  /// implementation, and the page must still render its initial state.
+  Future<void> _refreshStatus() async {
+    try {
+      final status = await Permission.notification.status;
+      if (mounted) setState(() => _status = status);
+    } catch (_) {
+      // Leave _status null → shows the initial "enable" state.
+    }
+  }
+
+  Future<void> _request() async {
+    setState(() => _requesting = true);
+    try {
+      final status = await Permission.notification.request();
+      if (!mounted) return;
+      setState(() => _status = status);
+      if (status.isGranted) {
+        // Brief confirmation beat, then continue to the date page.
+        await Future.delayed(const Duration(milliseconds: 900));
+        if (mounted) widget.onNext();
+      }
+    } catch (_) {
+      // Stay on the initial state; the user can skip or try again.
+    } finally {
+      if (mounted) setState(() => _requesting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final granted = _status?.isGranted ?? false;
+    final permanentlyDenied = _status?.isPermanentlyDenied ?? false;
+    final denied = _status != null && !granted && !permanentlyDenied;
+
+    return Stack(
+      children: [
+        const _AmbientBackground(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 36),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Spacer(),
+              Container(
+                width: 88,
+                height: 88,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: granted
+                      ? CyclePhase.follicular.color.withValues(alpha: 0.16)
+                      : sakhiBlushRose.withValues(alpha: 0.12),
+                  boxShadow: const [sakhiSoftShadow],
+                ),
+                child: Icon(
+                  granted
+                      ? Icons.notifications_active_rounded
+                      : Icons.notifications_outlined,
+                  size: 40,
+                  color: granted ? CyclePhase.follicular.color : sakhiBlushRose,
+                ),
+              ),
+              const SizedBox(height: 32),
+              Text(
+                granted
+                    ? 'You\u2019re all set.'
+                    : 'Gentle reminders,\nonly with your okay.',
+                textAlign: TextAlign.center,
+                style: serifDisplay(34, color: theme.colorScheme.onSurface),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                granted
+                    ? 'Sakhi will nudge you at the right moments — '
+                          'everything still stays on this device.'
+                    : 'Sakhi can nudge you at the right moments. '
+                          'Everything is computed on your device — a reminder '
+                          'never sends your health data anywhere.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 36),
+              const _PrivacyRow(
+                icon: Icons.event_rounded,
+                title: 'Period due soon',
+                text: 'A quiet heads-up a day or two before it starts.',
+              ),
+              const SizedBox(height: 14),
+              const _PrivacyRow(
+                icon: Icons.favorite_rounded,
+                title: 'Fertile window',
+                text: 'Know your most fertile days ahead of time.',
+              ),
+              const SizedBox(height: 14),
+              const _PrivacyRow(
+                icon: Icons.edit_note_rounded,
+                title: 'Log nudges',
+                text: 'A soft prompt if you forget to log for a few days.',
+              ),
+              const SizedBox(height: 28),
+              if (denied)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    'No problem — reminders stay off. '
+                    'You can turn them on later from your phone\u2019s Settings.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              if (permanentlyDenied)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    'Notifications are turned off for Sakhi in your phone\u2019s '
+                    'Settings. Flip them on there if you change your mind.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              const Spacer(),
+              if (granted)
+                FilledButton(
+                  onPressed: widget.onNext,
+                  child: const Text('Continue'),
+                )
+              else if (permanentlyDenied)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FilledButton(
+                      onPressed: () => openAppSettings(),
+                      child: const Text('Open Settings'),
+                    ),
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: widget.onNext,
+                      child: const Text('Continue without reminders'),
+                    ),
+                  ],
+                )
+              else if (denied)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FilledButton(
+                      onPressed: _requesting ? null : _request,
+                      child: _requesting
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text('Try again'),
+                    ),
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: widget.onNext,
+                      child: const Text('Continue'),
+                    ),
+                  ],
+                )
+              else
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FilledButton(
+                      onPressed: _requesting ? null : _request,
+                      child: _requesting
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text('Enable notifications'),
+                    ),
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: widget.onNext,
+                      child: const Text('Not now'),
+                    ),
+                  ],
+                ),
+              const SizedBox(height: 24),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

@@ -71,6 +71,35 @@ void main() {
     await snap(tester, 'onboarding', const OnboardingScreen());
   });
 
+  testWidgets('screenshot: onboarding permissions page', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          debugShowCheckedModeBanner: false,
+          home: const OnboardingScreen(),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Drag exactly one page width at a time: welcome -> privacy -> permissions.
+    // (A fling's velocity can skip pages; a drag moves precisely one.)
+    await tester.drag(find.byType(PageView), const Offset(-540, 0));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(PageView), const Offset(-540, 0));
+    await tester.pumpAndSettle();
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('screenshots/onboarding_permissions.png'),
+    );
+  });
+
   testWidgets('screenshot: home (empty state)', (tester) async {
     await snap(tester, 'home_empty', const HomeScreen());
   });
