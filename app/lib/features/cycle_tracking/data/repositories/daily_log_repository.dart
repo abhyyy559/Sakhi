@@ -1,0 +1,136 @@
+import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../../../../core/database/app_database.dart';
+import '../../../../core/database/daos/daily_log_dao.dart';
+import '../../../../core/database/database_provider.dart';
+import '../../../../core/utils/date_utils.dart';
+
+part 'daily_log_repository.g.dart';
+
+@riverpod
+DailyLogRepository dailyLogRepository(Ref ref) {
+  return DailyLogRepository(ref.watch(appDatabaseProvider).dailyLogDao);
+}
+
+/// The log for [date] (pass a normalized date — see [normalizeDate]),
+/// as a live stream. Null when nothing logged that day.
+///
+/// Manual [StreamProvider] — see note in cycle_repository.dart about
+/// riverpod_generator 4.x vs drift DataClass types.
+final dailyLogStreamProvider = StreamProvider.family<DailyLog?, DateTime>((
+  ref,
+  date,
+) {
+  return ref
+      .watch(appDatabaseProvider)
+      .dailyLogDao
+      .watchByDate(normalizeDate(date));
+});
+
+/// Symptoms for a daily log, as a live stream.
+final symptomsStreamProvider = StreamProvider.family<List<Symptom>, int>((
+  ref,
+  dailyLogId,
+) {
+  return ref.watch(appDatabaseProvider).dailyLogDao.watchSymptoms(dailyLogId);
+});
+
+class DailyLogRepository {
+  DailyLogRepository(this._dao);
+
+  final DailyLogDao _dao;
+
+  Stream<DailyLog?> watchLogForDate(DateTime date) =>
+      _dao.watchByDate(normalizeDate(date));
+
+  Future<DailyLog?> getLogForDate(DateTime date) =>
+      _dao.getByDate(normalizeDate(date));
+
+  /// Returns the log for [date], creating an empty one if needed.
+  Future<DailyLog> ensureLogForDate(DateTime date) async {
+    final d = normalizeDate(date);
+    final existing = await _dao.getByDate(d);
+    if (existing != null) return existing;
+    await _dao.upsert(DailyLogsCompanion.insert(date: d));
+    return (await _dao.getByDate(d))!;
+  }
+
+  /// Creates or partially updates the log for [date]. Null arguments leave
+  /// the existing value untouched; pass [clearNotes] to wipe notes.
+  Future<DailyLog> upsertLog(
+    DateTime date, {
+    int? mood,
+    int? energy,
+    double? sleepHours,
+    String? notes,
+    bool clearNotes = false,
+  }) async {
+    final d = normalizeDate(date);
+    final existing = await _dao.getByDate(d);
+    if (existing == null) {
+      await _dao.upsert(
+        DailyLogsCompanion.insert(
+          date: d,
+          mood: Value(mood),
+          energy: Value(energy),
+          sleepHours: Value(sleepHours),
+          notes: Value(notes),
+        ),
+      );
+    } else {
+      await _dao.replace(
+        existing
+            .copyWith(
+              mood: Value(mood ?? existing.mood),
+              energy: Value(energy ?? existing.energy),
+              sleepHours: Value(sleepHours ?? existing.sleepHours),
+              notes: Value(clearNotes ? null : (notes ?? existing.notes)),
+              updatedAt: DateTime.now(),
+            )
+            .toCompanion(false),
+      );
+    }
+    return (await _dao.getByDate(d))!;
+  }
+
+  Stream<List<Symptom>> watchSymptomsForLog(int dailyLogId) =>
+      _dao.watchSymptoms(dailyLogId);
+
+  Future<List<Symptom>> getSymptomsForLog(int dailyLogId) =>
+      _dao.getSymptoms(dailyLogId);
+
+  /// Adds (or updates the severity of) a symptom on a log.
+  /// [severity]: 1 = mild … 4 = severe.
+  Future<void> addSymptom(int dailyLogId, String symptomType, int severity) {
+    return _dao.upsertSymptom(
+      SymptomsCompanion.insert(
+        dailyLogId: dailyLogId,
+        symptomType: symptomType,
+        severity: Value(severity),
+      ),
+    );
+  }
+
+  Future<void> removeSymptom(int dailyLogId, String symptomType) =>
+      _dao.removeSymptom(dailyLogId, symptomType);
+
+  /// Toggles a symptom chip: adds at [severity] when absent, removes when
+  /// present.
+  Future<void> toggleSymptom(
+    int dailyLogId,
+    String symptomType,
+    int severity,
+  ) async {
+    final existing = await _dao.getSymptoms(dailyLogId);
+    final present = existing
+        .where((s) => s.symptomType == symptomType)
+        .isNotEmpty;
+    if (present) {
+      await removeSymptom(dailyLogId, symptomType);
+    } else {
+      await addSymptom(dailyLogId, symptomType, severity);
+    }
+  }
+}

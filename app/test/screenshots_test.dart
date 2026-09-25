@@ -1,0 +1,89 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:sakhi/core/theme/app_theme.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/screens/calendar_screen.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/screens/home_screen.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/screens/log_period_screen.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/screens/onboarding_screen.dart';
+
+/// Renders each Sakhi screen at phone size and saves PNG screenshots.
+/// Run with: flutter test test/screenshots_test.dart
+void main() {
+  setUpAll(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
+
+    // flutter_secure_storage has no native implementation in unit tests;
+    // mock its platform channel so ensureDatabaseKey() works.
+    const storageChannel = MethodChannel(
+      'plugins.it_nomads.com/flutter_secure_storage',
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(storageChannel, (call) async {
+          if (call.method == 'readAll') return <String, String>{};
+          // read -> null (no key yet), write/delete/deleteAll -> no-op
+          return null;
+        });
+
+    // path_provider likewise needs a documents dir in tests.
+    const pathChannel = MethodChannel('plugins.flutter.io/path_provider');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(pathChannel, (call) async {
+          if (call.method == 'getApplicationDocumentsDirectory') {
+            return Directory.systemTemp.createTempSync('sakhi_test').path;
+          }
+          return null;
+        });
+
+    // Goldens resolve relative to this test file's directory; keep the
+    // explicit directory creation on the same path.
+    final dir = Directory('test/screenshots');
+    if (!dir.existsSync()) dir.createSync(recursive: true);
+  });
+
+  Future<void> snap(WidgetTester tester, String name, Widget screen) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          debugShowCheckedModeBanner: false,
+          home: screen,
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('screenshots/$name.png'),
+    );
+  }
+
+  testWidgets('screenshot: onboarding', (tester) async {
+    await snap(tester, 'onboarding', const OnboardingScreen());
+  });
+
+  testWidgets('screenshot: home (empty state)', (tester) async {
+    await snap(tester, 'home_empty', const HomeScreen());
+  });
+
+  testWidgets('screenshot: log period', (tester) async {
+    await snap(
+      tester,
+      'log_period',
+      LogPeriodScreen(date: DateTime(2026, 9, 25)),
+    );
+  });
+
+  testWidgets('screenshot: calendar', (tester) async {
+    await snap(tester, 'calendar', const CalendarScreen());
+  });
+}

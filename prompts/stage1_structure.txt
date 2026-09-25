@@ -1,0 +1,20 @@
+
+
+Read these two files FIRST (absolute paths, they are your constitution):
+- /home/hatch/workspace/sakhi/CLAUDE.md
+- /home/hatch/workspace/sakhi/docs/drift-schema.md
+
+Follow every constraint in CLAUDE.md. The critical ones: Riverpod 3.0 with @riverpod codegen only (no StateNotifier/ChangeNotifier anywhere), phase-aware theming (never default Material colors), zero network calls from the core tracking module, no analytics SDKs, no invented MCP commerce servers (deep-links only in MVP), partner pairing needs a real transport (QR + Nearby/Multipeer preferred).
+
+STAGE 1 TASK — project scaffolding ONLY, no feature logic yet:
+1. The working directory is empty. Run `/home/hatch/sdks/flutter/bin/flutter create --org com.sakhi.app --project-name sakhi .` to generate the standard Flutter shell (android/ios/web/linux/macos/windows/test scaffolding is fine).
+2. Reshape `lib/` into the feature-first structure defined in CLAUDE.md:
+   lib/core/theme, lib/core/routing, lib/core/utils,
+   lib/features/cycle_tracking/{data,domain,presentation},
+   lib/features/partner_mode/{data,domain,presentation},
+   lib/features/ai_insights, lib/features/mcp_bridge, lib/features/settings.
+   Create placeholder files with the right names (e.g. app_database.dart, cycle_repository.dart, cycle_providers.dart, home_screen.dart, log_period_screen.dart, insights_screen.dart, partner_dashboard_screen.dart, consent_scope_widgets, care_action_buttons, etc.) — each containing just a library declaration and a TODO comment. Delete the default counter-app code (widget_test.dart's default test can stay only if it still passes; otherwise remove it).
+3. Copy /home/hatch/workspace/sakhi/CLAUDE.md to the project root as CLAUDE.md.
+4. Do NOT implement any feature logic, database code, or UI in this stage. Structure only.
+
+When done, print the final `lib/` tree and stop. Keep the response short.

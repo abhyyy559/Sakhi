@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sakhi — App Preview</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #1a1a2e; color: #fff;
+    padding: 40px 20px; min-height: 100vh;
+  }
+  h1 { text-align: center; font-size: 28px; margin-bottom: 8px; }
+  .subtitle { text-align: center; color: #aaa; margin-bottom: 40px; font-size: 14px; }
+  .phones { display: flex; gap: 32px; justify-content: center; flex-wrap: wrap; }
+  .phone-wrap { display: flex; flex-direction: column; align-items: center; }
+  .phone-label { margin-bottom: 12px; font-size: 14px; color: #aaa; font-weight: 600; }
+  .phone {
+    width: 320px; height: 690px;
+    background: #FDF8F5; border-radius: 44px;
+    overflow: hidden; position: relative;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    border: 12px solid #111;
+  }
+  .screen { height: 100%; overflow: hidden; display: flex; flex-direction: column; color: #2D2A32; }
+  .notch {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    width: 100px; height: 24px; background: #111; border-radius: 12px; z-index: 10;
+  }
+  /* Onboarding */
+  .ob { padding: 60px 32px 32px; text-align: center; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .orb {
+    width: 140px; height: 140px; border-radius: 50%; margin: 0 auto 32px;
+    background: conic-gradient(#C97B84, #E8A87C, #7BC9A6, #9B8EC4, #C97B84);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .orb-inner { width: 92px; height: 92px; border-radius: 50%; background: #FDF8F5; }
+  .ob h2 { font-size: 32px; margin-bottom: 12px; font-weight: 700; }
+  .ob .tagline { font-size: 20px; line-height: 1.4; margin-bottom: 16px; font-family: Georgia, serif; }
+  .ob .desc { font-size: 14px; color: #6B6570; line-height: 1.5; margin-bottom: 32px; }
+  .btn {
+    background: #9B8EC4; color: #fff; border: none; border-radius: 28px;
+    padding: 16px 40px; font-size: 16px; font-weight: 600; cursor: pointer;
+  }
+  .dots { display: flex; gap: 8px; justify-content: center; margin-top: 24px; }
+  .dot { width: 8px; height: 8px; border-radius: 4px; background: #D8D2DC; }
+  .dot.active { width: 24px; background: #C97B84; }
+  .privacy-row { display: flex; align-items: center; gap: 12px; text-align: left; margin-bottom: 16px; font-size: 14px; }
+  .privacy-row .icon { width: 40px; height: 40px; border-radius: 20px; background: #F0E6F5; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  /* Home */
+  .home-appbar { padding: 56px 20px 12px; display: flex; justify-content: space-between; align-items: center; }
+  .home-appbar h2 { font-size: 22px; font-weight: 700; }
+  .home-body { flex: 1; padding: 12px 20px; overflow: hidden; }
+  .phase-card {
+    background: #fff; border-radius: 20px; padding: 24px; margin-bottom: 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06); text-align: center;
+  }
+  .phase-ring {
+    width: 120px; height: 120px; border-radius: 50%; margin: 0 auto 16px;
+    border: 10px solid #7BC9A6; border-top-color: #E8E0E8;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; font-weight: 700; color: #2D2A32;
+  }
+  .phase-name { font-size: 18px; font-weight: 700; color: #7BC9A6; margin-bottom: 4px; }
+  .phase-desc { font-size: 13px; color: #6B6570; }
+  .section-title { font-size: 16px; font-weight: 700; margin: 16px 0 12px; }
+  .symptom-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    background: #fff; border: 1px solid #E8E0E8; border-radius: 20px;
+    padding: 10px 16px; font-size: 13px;
+  }
+  .chip.selected { background: #F0E6F5; border-color: #9B8EC4; }
+  .bottom-nav {
+    display: flex; border-top: 1px solid #E8E0E8; background: #fff;
+    padding: 12px 0 28px;
+  }
+  .nav-item { flex: 1; text-align: center; font-size: 11px; color: #9B8EC4; }
+  .nav-item .ni { font-size: 22px; display: block; margin-bottom: 4px; }
+  .nav-item.active { color: #9B8EC4; font-weight: 700; }
+  /* Log period */
+  .log-body { flex: 1; padding: 24px 20px; }
+  .date-btn {
+    display: block; width: 100%; background: #fff; border: 1px solid #E8E0E8;
+    border-radius: 16px; padding: 18px; font-size: 16px; text-align: center;
+    margin: 24px 0; color: #2D2A32;
+  }
+  .flow-row { display: flex; gap: 12px; margin: 16px 0 24px; }
+  .flow-opt {
+    flex: 1; background: #fff; border: 2px solid #E8E0E8; border-radius: 16px;
+    padding: 16px 8px; text-align: center; font-size: 13px;
+  }
+  .flow-opt.selected { border-color: #C97B84; background: #FDF0F2; }
+  .flow-opt .fi { font-size: 24px; display: block; margin-bottom: 8px; }
+  /* Calendar */
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 16px; }
+  .cal-day {
+    aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; border-radius: 50%;
+  }
+  .cal-day.header { font-weight: 700; color: #9B8EC4; font-size: 11px; }
+  .cal-day.period { background: #C97B84; color: #fff; font-weight: 700; }
+  .cal-day.fertile { background: #E8A87C33; border: 2px solid #E8A87C; }
+  .cal-day.today { border: 2px solid #9B8EC4; font-weight: 700; }
+  .legend { display: flex; gap: 16px; margin-top: 20px; font-size: 12px; color: #6B6570; }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 12px; height: 12px; border-radius: 6px; }
+  .note {
+    max-width: 720px; margin: 40px auto 0; padding: 20px; background: #25253d;
+    border-radius: 12px; font-size: 13px; line-height: 1.6; color: #ccc;
+  }
+  .note strong { color: #fff; }
+</style>
+</head>
+<body>
+<h1>🌸 Sakhi — App Preview</h1>
+<p class="subtitle">Privacy-first period tracker &bull; Flutter + Drift + Riverpod &bull; MVP screens</p>
+
+<div class="phones">
+  <!-- Onboarding -->
+  <div class="phone-wrap">
+    <div class="phone-label">1 &mdash; Onboarding</div>
+    <div class="phone"><div class="notch"></div>
+      <div class="screen">
+        <div class="ob">
+          <div class="orb"><div class="orb-inner"></div></div>
+          <h2>Sakhi</h2>
+          <div class="tagline">Your cycle. Your companion.<br>Your control.</div>
+          <div class="desc">A period tracker that keeps your most intimate data exactly where it belongs &mdash; with you.</div>
+          <button class="btn">Get started</button>
+          <div class="dots"><div class="dot active"></div><div class="dot"></div><div class="dot"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Home -->
+  <div class="phone-wrap">
+    <div class="phone-label">2 &mdash; Home (Follicular phase)</div>
+    <div class="phone"><div class="notch"></div>
+      <div class="screen">
+        <div class="home-appbar"><h2>Sakhi</h2><span style="font-size:22px">⚙️</span></div>
+        <div class="home-body">
+          <div class="phase-card">
+            <div class="phase-ring">9</div>
+            <div class="phase-name">Follicular Phase</div>
+            <div class="phase-desc">Day 9 of your cycle &bull; Period in ~19 days</div>
+          </div>
+          <div class="section-title">How are you feeling today?</div>
+          <div class="symptom-chips">
+            <div class="chip selected">😊 Happy</div>
+            <div class="chip">⚡ Energetic</div>
+            <div class="chip">😴 Tired</div>
+            <div class="chip">🤕 Cramps</div>
+            <div class="chip">🧠 Brain fog</div>
+            <div class="chip">+ More</div>
+          </div>
+          <div class="section-title">Fertile window</div>
+          <div style="font-size:13px;color:#6B6570">Sep 30 &ndash; Oct 5 &bull; Ovulation ~Oct 3</div>
+        </div>
+        <div class="bottom-nav">
+          <div class="nav-item active"><span class="ni">🏠</span>Home</div>
+          <div class="nav-item"><span class="ni">📅</span>Calendar</div>
+          <div class="nav-item"><span class="ni">➕</span>Log</div>
+          <div class="nav-item"><span class="ni">👥</span>Partner</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Log Period -->
+  <div class="phone-wrap">
+    <div class="phone-label">3 &mdash; Log Period</div>
+    <div class="phone"><div class="notch"></div>
+      <div class="screen">
+        <div class="home-appbar"><h2>Log Period</h2><span></span></div>
+        <div class="log-body">
+          <div style="text-align:center;font-family:Georgia,serif;font-size:22px;">When did your<br>last period start?</div>
+          <div style="text-align:center;font-size:13px;color:#6B6570;margin-top:8px;">This calibrates your predictions. You can adjust it later.</div>
+          <div class="date-btn">📅 September 25, 2026</div>
+          <div class="section-title">Flow intensity</div>
+          <div class="flow-row">
+            <div class="flow-opt"><span class="fi">💧</span>Light</div>
+            <div class="flow-opt selected"><span class="fi">💧💧</span>Medium</div>
+            <div class="flow-opt"><span class="fi">💧💧💧</span>Heavy</div>
+          </div>
+          <button class="btn" style="width:100%">Start tracking</button>
+        </div>
+        <div class="bottom-nav">
+          <div class="nav-item"><span class="ni">🏠</span>Home</div>
+          <div class="nav-item"><span class="ni">📅</span>Calendar</div>
+          <div class="nav-item active"><span class="ni">➕</span>Log</div>
+          <div class="nav-item"><span class="ni">👥</span>Partner</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Calendar -->
+  <div class="phone-wrap">
+    <div class="phone-label">4 &mdash; Calendar</div>
+    <div class="phone"><div class="notch"></div>
+      <div class="screen">
+        <div class="home-appbar"><h2>September 2026</h2><span></span></div>
+        <div class="home-body">
+          <div class="cal-grid">
+            <div class="cal-day header">S</div><div class="cal-day header">M</div><div class="cal-day header">T</div><div class="cal-day header">W</div><div class="cal-day header">T</div><div class="cal-day header">F</div><div class="cal-day header">S</div>
+            <div class="cal-day"></div><div class="cal-day"></div>
+            <div class="cal-day period">1</div><div class="cal-day period">2</div><div class="cal-day period">3</div><div class="cal-day period">4</div><div class="cal-day period">5</div>
+            <div class="cal-day">6</div><div class="cal-day">7</div><div class="cal-day">8</div><div class="cal-day">9</div><div class="cal-day">10</div><div class="cal-day">11</div><div class="cal-day">12</div>
+            <div class="cal-day">13</div><div class="cal-day">14</div><div class="cal-day fertile">15</div><div class="cal-day fertile">16</div><div class="cal-day fertile">17</div><div class="cal-day fertile">18</div><div class="cal-day fertile">19</div>
+            <div class="cal-day">20</div><div class="cal-day">21</div><div class="cal-day">22</div><div class="cal-day">23</div><div class="cal-day">24</div>
+            <div class="cal-day today">25</div><div class="cal-day">26</div>
+            <div class="cal-day">27</div><div class="cal-day">28</div><div class="cal-day">29</div><div class="cal-day">30</div>
+          </div>
+          <div class="legend">
+            <span><span class="sw" style="background:#C97B84"></span>Period</span>
+            <span><span class="sw" style="background:#E8A87C"></span>Fertile</span>
+            <span><span class="sw" style="border:2px solid #9B8EC4"></span>Today</span>
+          </div>
+        </div>
+        <div class="bottom-nav">
+          <div class="nav-item"><span class="ni">🏠</span>Home</div>
+          <div class="nav-item active"><span class="ni">📅</span>Calendar</div>
+          <div class="nav-item"><span class="ni">➕</span>Log</div>
+          <div class="nav-item"><span class="ni">👥</span>Partner</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="note">
+  <strong>Build status (Sep 25, ~21:50 IST):</strong><br>
+  &bull; <strong>Analyzer:</strong> 0 errors &bull; <strong>Tests:</strong> passing &bull; <strong>Codegen:</strong> clean<br>
+  &bull; <strong>Database:</strong> 6 Drift tables, DAOs, repositories wired &mdash; runs on stock sqlite in this preview build<br>
+  &bull; <strong>Encryption:</strong> NOT yet active &mdash; key plumbing is in place (256-bit key in secure storage), SQLCipher swap + release-mode smoke test still required before any store submission or privacy claim.<br>
+  &bull; <strong>Known issue:</strong> riverpod_generator 4.x can't codegen Drift <em>DataClass</em> return types (InvalidTypeException) &mdash; stream providers are manual <code>StreamProvider</code>s, repository providers still use <code>@riverpod</code>.<br>
+  &bull; <strong>Preview limitation:</strong> Web build blocked (<code>dart:ffi</code> via sqlite3); no Android SDK in this environment &mdash; these mocks mirror the real widget tree, copy, and phase colors (#C97B84 / #7BC9A6 / #E8A87C / #9B8EC4).
+</div>
+</body>
+</html>
