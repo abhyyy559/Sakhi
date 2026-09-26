@@ -14,8 +14,11 @@ import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
+import 'package:sakhi/features/cycle_tracking/domain/irregularity_flags.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/providers/age_range_provider.dart';
 
-/// First-launch flow: welcome → privacy → permissions → last period date.
+/// First-launch flow: welcome → privacy → permissions → last period date
+/// (+ an optional age-range question used only for health insights).
 ///
 /// The permissions page asks for the one runtime permission Sakhi needs
 /// (notifications, for cycle reminders). Location, camera, contacts and
@@ -36,6 +39,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   DateTime _lastPeriodStart = today();
   bool _saving = false;
 
+  /// Optional age range, answered on the last page. Stored on-device only
+  /// and used solely to tune health insights (adolescent guard).
+  AgeRange? _ageRange;
+
   @override
   void dispose() {
     _pageController.dispose();
@@ -51,6 +58,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             .read(cycleRepositoryProvider)
             .addCycle(startDate: _lastPeriodStart);
       }
+      await saveAgeRange(_ageRange);
       ref.read(onboardingStateProvider.notifier).complete();
       if (mounted) context.go('/home');
     } finally {
@@ -91,6 +99,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   _DatePage(
                     selected: _lastPeriodStart,
                     saving: _saving,
+                    ageRange: _ageRange,
+                    onAgeRangeChanged: (v) => setState(() => _ageRange = v),
                     onPickDate: () async {
                       final picked = await showDatePicker(
                         context: context,
@@ -732,12 +742,16 @@ class _DatePage extends StatelessWidget {
   const _DatePage({
     required this.selected,
     required this.saving,
+    required this.ageRange,
+    required this.onAgeRangeChanged,
     required this.onPickDate,
     required this.onStart,
   });
 
   final DateTime selected;
   final bool saving;
+  final AgeRange? ageRange;
+  final ValueChanged<AgeRange?> onAgeRangeChanged;
   final VoidCallback onPickDate;
   final VoidCallback onStart;
 
@@ -749,101 +763,177 @@ class _DatePage extends StatelessWidget {
         const _AmbientBackground(),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 36),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-              Text(
-                'When did your\nlast period start?',
-                textAlign: TextAlign.center,
-                style: serifDisplay(32, color: theme.colorScheme.onSurface),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'This calibrates your predictions.\nYou can adjust it later.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 40),
-              InkWell(
-                onTap: onPickDate,
-                borderRadius: BorderRadius.circular(28),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 32,
-                    horizontal: 24,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(color: theme.colorScheme.outlineVariant),
-                    boxShadow: const [sakhiSoftShadow],
-                  ),
+          // Scroll-safe: at phone test size the content fits and the
+          // spacers distribute it; on short screens it scrolls instead of
+          // overflowing once the age-range block is added.
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      const Spacer(),
                       Text(
-                        DateFormat('EEEE').format(selected),
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: sakhiBlushRose,
-                          letterSpacing: 1.4,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        DateFormat('d').format(selected),
+                        'When did your\nlast period start?',
+                        textAlign: TextAlign.center,
                         style: serifDisplay(
-                          72,
+                          32,
                           color: theme.colorScheme.onSurface,
                         ),
                       ),
+                      const SizedBox(height: 12),
                       Text(
-                        DateFormat('MMMM yyyy').format(selected),
-                        style: serifHeadline(
-                          20,
+                        'This calibrates your predictions.\nYou can adjust it later.',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyLarge?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: 20),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.calendar_today_outlined,
-                            size: 16,
-                            color: sakhiBlushRose,
+                      const SizedBox(height: 32),
+                      InkWell(
+                        onTap: onPickDate,
+                        borderRadius: BorderRadius.circular(28),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 28,
+                            horizontal: 24,
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Tap to change',
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: sakhiBlushRose,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(
+                              color: theme.colorScheme.outlineVariant,
                             ),
+                            boxShadow: const [sakhiSoftShadow],
                           ),
-                        ],
+                          child: Column(
+                            children: [
+                              Text(
+                                DateFormat('EEEE').format(selected),
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  color: sakhiBlushRose,
+                                  letterSpacing: 1.4,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                DateFormat('d').format(selected),
+                                style: serifDisplay(
+                                  72,
+                                  color: theme.colorScheme.onSurface,
+                                ),
+                              ),
+                              Text(
+                                DateFormat('MMMM yyyy').format(selected),
+                                style: serifHeadline(
+                                  20,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(
+                                    Icons.calendar_today_outlined,
+                                    size: 16,
+                                    color: sakhiBlushRose,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Tap to change',
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      color: sakhiBlushRose,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
+                      const SizedBox(height: 24),
+                      _AgeRangeCard(
+                        selected: ageRange,
+                        onChanged: onAgeRangeChanged,
+                      ),
+                      const Spacer(),
+                      FilledButton(
+                        onPressed: saving ? null : onStart,
+                        child: saving
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Begin tracking'),
+                      ),
+                      const SizedBox(height: 24),
                     ],
                   ),
                 ),
               ),
-              const Spacer(),
-              FilledButton(
-                onPressed: saving ? null : onStart,
-                child: saving
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Text('Begin tracking'),
-              ),
-              const SizedBox(height: 24),
-            ],
+            ),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Optional age-range question. Stored on-device only; used solely to tune
+/// health insights (e.g. the adolescent guard for irregular-cycle flags).
+/// Skipping is the default — the user can answer, change, or clear it.
+class _AgeRangeCard extends StatelessWidget {
+  const _AgeRangeCard({required this.selected, required this.onChanged});
+
+  final AgeRange? selected;
+  final ValueChanged<AgeRange?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const options = [
+      (AgeRange.under18, 'Under 18'),
+      (AgeRange.adult, '18 or older'),
+      (AgeRange.undisclosed, 'Prefer not to say'),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'How old are you? (optional)',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Only used to tune health insights on this device.',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (value, label) in options)
+              ChoiceChip(
+                label: Text(label),
+                selected: selected == value,
+                onSelected: (on) => onChanged(on ? value : null),
+              ),
+          ],
         ),
       ],
     );

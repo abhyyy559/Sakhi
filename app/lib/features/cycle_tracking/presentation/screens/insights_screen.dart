@@ -17,6 +17,7 @@ import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_stats.dart';
 import 'package:sakhi/features/cycle_tracking/domain/doctor_report.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/widgets/irregularity_cards.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/symptom_chip.dart';
 
 /// Aggregated symptom counts across all daily logs.
@@ -85,6 +86,14 @@ class _InsightsBody extends ConsumerWidget {
               ?.copyWith(color: SakhiColors.muted),
         ),
         const SizedBox(height: 16),
+        // Irregular-cycle flags (or the keep-logging / adolescent note).
+        // This is the ONLY surface flags appear on — never notifications,
+        // the lock screen, widgets, or partner-mode auto-share.
+        // (Spacing below the cards lives inside the section so an empty
+        // section adds no gap.)
+        IrregularitySection(
+          periodStartsAsc: sortedAsc.map((c) => c.startDate).toList(),
+        ),
         _StatsGrid(stats: stats),
         const SizedBox(height: 16),
         _CycleHistoryCard(cycles: sortedAsc),

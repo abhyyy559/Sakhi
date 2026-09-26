@@ -12,6 +12,8 @@ import 'package:sakhi/features/cycle_tracking/presentation/screens/calendar_scre
 import 'package:sakhi/features/cycle_tracking/presentation/screens/home_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/log_period_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/onboarding_screen.dart';
+import 'package:sakhi/features/cycle_tracking/domain/irregularity_flags.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/widgets/irregularity_cards.dart';
 import 'package:sakhi/features/settings/presentation/settings_screen.dart';
 
 /// Renders each Sakhi screen at phone size and saves PNG screenshots.
@@ -128,5 +130,35 @@ void main() {
 
   testWidgets('screenshot: settings', (tester) async {
     await snap(tester, 'settings', const SettingsScreen());
+  });
+
+  testWidgets('screenshot: insights irregularity cards', (tester) async {
+    // Deterministic intervals anchored to today (oldest-first):
+    // [24, 28, 30, 23, 41, 23] -> range 18 (>9) and two sub-24-day cycles
+    // fire the highly-variable and frequent flags; the gap stays 0 days
+    // so the long-gap rule never fires and no dates appear in the copy.
+    final now = DateTime.now();
+    final anchor = DateTime(now.year, now.month, now.day);
+    final newestFirst = <DateTime>[anchor];
+    for (final len in [23, 41, 23, 30, 28, 24]) {
+      newestFirst.add(newestFirst.last.subtract(Duration(days: len)));
+    }
+    final evaluation = evaluateIrregularity(
+      periodStartsAsc: newestFirst.reversed.toList(),
+      ageRange: AgeRange.adult,
+      now: anchor,
+    );
+    expect(evaluation.flags.length, 2);
+
+    await snap(
+      tester,
+      'insights_irregularity',
+      SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: IrregularityCards(evaluation: evaluation, onDismiss: (_) {}),
+        ),
+      ),
+    );
   });
 }

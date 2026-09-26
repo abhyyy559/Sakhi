@@ -64,7 +64,11 @@ Future<List<int>> buildDoctorReportPdf(DoctorReportData data) async {
   }
 
   final stats = data.stats;
-  final showFlag = stats.variation != null && stats.variation! > 8;
+  // FIGO-aligned: variation > 9 days across the last 6 cycles counts as
+  // irregular (CycleStats computes shortest/longest over that window).
+  // The observed numbers are appended so the doctor sees exactly what the
+  // app measured. ASCII only — the PDF font has no en/em-dash glyphs.
+  final showFlag = stats.variation != null && stats.variation! > 9;
 
   doc.addPage(
     pw.MultiPage(
@@ -178,8 +182,9 @@ Future<List<int>> buildDoctorReportPdf(DoctorReportData data) async {
                 pw.Text('* ', style: pw.TextStyle(fontSize: 12, color: accent)),
                 pw.Expanded(
                   child: pw.Text(
-                    'Your cycle length varies by more than 8 days '
-                    '(${stats.shortest}-${stats.longest}). Consider discussing '
+                    'Your cycle length varies by more than 9 days '
+                    '(observed range ${stats.shortest}-${stats.longest} days '
+                    'across the last 6 cycles). Consider discussing '
                     'this with your doctor.',
                     style: pw.TextStyle(fontSize: 11, color: ink, height: 1.4),
                   ),

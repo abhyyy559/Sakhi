@@ -1,8 +1,30 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:sakhi/core/database/app_database.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_stats.dart';
 import 'package:sakhi/features/cycle_tracking/domain/doctor_report.dart';
+
+/// pdftotext is a system binary, not a Dart dependency: skip the
+/// text-extraction tests gracefully where it is unavailable (e.g. CI
+/// without poppler-utils). Locally it verifies the rendered glyphs.
+final bool _hasPdftotext = (() {
+  try {
+    return Process.runSync('which', ['pdftotext']).exitCode == 0;
+  } catch (_) {
+    return false;
+  }
+})();
+
+Future<String> _pdfText(List<int> bytes) async {
+  final dir = await Directory.systemTemp.createTemp('sakhi_pdf_test');
+  final file = File('${dir.path}/report.pdf');
+  await file.writeAsBytes(bytes, flush: true);
+  final result = await Process.run('pdftotext', [file.path, '-']);
+  expect(result.exitCode, 0, reason: '${result.stderr}');
+  return result.stdout as String;
+}
 
 DoctorReportData _sampleData({int variation = 6}) {
   final stats = CycleStats(
@@ -82,6 +104,28 @@ void main() {
       expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
       expect(bytes.length, greaterThan(2000));
     });
+
+    test(
+      'irregularity note: FIGO >9-day threshold with observed numbers',
+      () async {
+        final bytes = await buildDoctorReportPdf(_sampleData(variation: 12));
+        final text = await _pdfText(bytes);
+        expect(text, contains('more than 9 days'));
+        expect(text, contains('observed range 26-38 days'));
+        expect(text, contains('across the last 6 cycles'));
+        expect(text, contains('Consider discussing this with your doctor'));
+        expect(text, contains('not medical advice'));
+        expect(text, isNot(contains('more than 8 days')));
+      },
+      skip: !_hasPdftotext,
+    );
+
+    test('variation of exactly 9 days shows no irregularity note', () async {
+      final bytes = await buildDoctorReportPdf(_sampleData(variation: 9));
+      final text = await _pdfText(bytes);
+      expect(text, isNot(contains('more than 9 days')));
+      expect(text, isNot(contains('observed range')));
+    }, skip: !_hasPdftotext);
   });
 
   group('cycleHistoryRows', () {
