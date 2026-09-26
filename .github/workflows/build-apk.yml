@@ -56,5 +56,5 @@ jobs:
           name: sakhi-release-apk
           # NOTE: actions/upload-artifact resolves `path` against the repo
           # root; `defaults.run.working-directory` applies only to run: steps.
-          path: app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
