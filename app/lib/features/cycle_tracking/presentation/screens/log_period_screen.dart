@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import 'package:sakhi/core/database/app_database.dart';
+import 'package:sakhi/core/notifications/reminder_providers.dart';
 import 'package:sakhi/core/theme/phase_colors.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
@@ -108,6 +109,15 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
         if (existingMap[entry.key] != entry.value) {
           await repo.addSymptom(log.id, entry.key, entry.value);
         }
+      }
+
+      // Checked in for today: today's log nudge has done its job.
+      if (isSameDay(widget.date, today())) {
+        try {
+          await ref
+              .read(notificationServiceProvider)
+              .cancelTodaysLogNudges(DateTime.now());
+        } catch (_) {}
       }
 
       if (!mounted) return;

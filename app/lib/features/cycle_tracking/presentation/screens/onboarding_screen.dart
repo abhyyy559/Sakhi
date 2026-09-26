@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import 'package:sakhi/core/notifications/reminder_providers.dart';
 import 'package:sakhi/core/routing/app_router.dart';
 import 'package:sakhi/core/theme/app_theme.dart';
 import 'package:sakhi/core/theme/phase_colors.dart';
@@ -499,16 +500,16 @@ class _PrivacyRow extends StatelessWidget {
 /// States handled: already granted, granted on request (auto-continues),
 /// denied but askable again, and permanently denied (deep-links to the
 /// system Settings page). "Not now" always skips without nagging.
-class _PermissionsPage extends StatefulWidget {
+class _PermissionsPage extends ConsumerStatefulWidget {
   const _PermissionsPage({required this.onNext});
 
   final VoidCallback onNext;
 
   @override
-  State<_PermissionsPage> createState() => _PermissionsPageState();
+  ConsumerState<_PermissionsPage> createState() => _PermissionsPageState();
 }
 
-class _PermissionsPageState extends State<_PermissionsPage> {
+class _PermissionsPageState extends ConsumerState<_PermissionsPage> {
   PermissionStatus? _status;
   bool _requesting = false;
 
@@ -536,6 +537,14 @@ class _PermissionsPageState extends State<_PermissionsPage> {
       if (!mounted) return;
       setState(() => _status = status);
       if (status.isGranted) {
+        // Permission just granted: schedule reminders immediately from
+        // whatever cycle data exists (the sync provider keeps them fresh
+        // afterwards). Never blocks onboarding on failure.
+        try {
+          final service = ref.read(notificationServiceProvider);
+          await service.init();
+          await service.refreshReminders(ref.read(cycleRemindersProvider));
+        } catch (_) {}
         // Brief confirmation beat, then continue to the date page.
         await Future.delayed(const Duration(milliseconds: 900));
         if (mounted) widget.onNext();

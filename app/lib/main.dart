@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:sakhi/core/database/encrypted_database.dart';
+import 'package:sakhi/core/notifications/reminder_providers.dart';
 import 'package:sakhi/core/routing/app_router.dart';
 import 'package:sakhi/core/theme/app_theme.dart';
 
@@ -27,6 +28,9 @@ class SakhiApp extends ConsumerWidget {
     return bootstrap.when(
       data: (_) {
         final router = ref.watch(appRouterProvider);
+        // Keeps the on-device reminder schedule in sync with cycle data:
+        // runs on launch and re-runs whenever predictions change.
+        ref.watch(notificationSyncProvider);
         return MaterialApp.router(
           title: 'Sakhi',
           theme: buildAppTheme(),

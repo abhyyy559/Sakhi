@@ -37,6 +37,11 @@ dependencies:
   # Runtime permissions (notifications only — no location/camera/contacts).
   permission_handler: ^12.0.1
 
+  # On-device local notifications for cycle reminders (no network involved).
+  flutter_local_notifications: ^19.4.0
+  timezone: ^0.10.1
+  flutter_timezone: ^3.0.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

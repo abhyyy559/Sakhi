@@ -1,0 +1,53 @@
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import 'package:sakhi/core/notifications/notification_service.dart';
+import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
+import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
+
+part 'reminder_providers.g.dart';
+
+/// Shared on-device notification service.
+@riverpod
+NotificationService notificationService(Ref ref) => NotificationService();
+
+/// The reminders that should currently be scheduled, derived from cycle data.
+///
+/// Recomputes whenever predictions change (new period logged, cycle history
+/// updated). Pure data — the sync provider below hands it to the OS.
+@riverpod
+List<ScheduledReminder> cycleReminders(Ref ref) {
+  final now = DateTime.now();
+  final nextPeriod = ref.watch(nextPeriodEtaProvider);
+  final cycleLength = ref.watch(averageCycleLengthValueProvider);
+  final latest = ref.watch(latestCycleStreamProvider).value;
+
+  DateTime? fertileStart;
+  if (latest != null) {
+    fertileStart = predictedFertileWindow(
+      periodStart: latest.startDate,
+      cycleLength: cycleLength,
+    ).start;
+  }
+
+  return computeReminders(
+    now: now,
+    nextPeriodStart: nextPeriod,
+    fertileWindowStart: fertileStart,
+  );
+}
+
+/// Keeps the OS notification schedule in sync with cycle data.
+///
+/// Runs on app start and re-runs whenever the predictions change, so newly
+/// logged periods automatically move the reminders. No-op until the user
+/// grants the notification permission.
+@riverpod
+Future<void> notificationSync(Ref ref) async {
+  final service = ref.watch(notificationServiceProvider);
+  await service.init();
+  // Watched (not read): re-runs whenever predictions change, so newly
+  // logged periods automatically move the reminders.
+  final reminders = ref.watch(cycleRemindersProvider);
+  await service.refreshReminders(reminders);
+}

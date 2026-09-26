@@ -1,0 +1,110 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
+
+void main() {
+  group('predictedFertileWindow', () {
+    test('28-day cycle: ovulation day 15, window day 10-16', () {
+      final window = predictedFertileWindow(
+        periodStart: DateTime(2026, 1, 1),
+        cycleLength: 28,
+      );
+      expect(window.start, DateTime(2026, 1, 10));
+      expect(window.end, DateTime(2026, 1, 16));
+    });
+
+    test('30-day cycle shifts the window later', () {
+      final window = predictedFertileWindow(
+        periodStart: DateTime(2026, 1, 1),
+        cycleLength: 30,
+      );
+      // Ovulation on day 17 (Jan 17); window Jan 12-18.
+      expect(window.start, DateTime(2026, 1, 12));
+      expect(window.end, DateTime(2026, 1, 18));
+    });
+
+    test('result is date-only even with a timed input', () {
+      final window = predictedFertileWindow(
+        periodStart: DateTime(2026, 1, 1, 15, 30),
+        cycleLength: 28,
+      );
+      expect(window.start, DateTime(2026, 1, 10));
+    });
+  });
+
+  group('computeReminders', () {
+    test('period-due reminder fires 2 days before at 9am', () {
+      final now = DateTime(2026, 1, 1, 12);
+      final reminders = computeReminders(
+        now: now,
+        nextPeriodStart: DateTime(2026, 1, 11),
+        logNudgeDays: 0,
+      );
+      final period = reminders
+          .where((r) => r.id == ReminderIds.periodDue)
+          .single;
+      expect(period.dateTime, DateTime(2026, 1, 9, 9, 0));
+      expect(period.title, contains('Period'));
+    });
+
+    test('fertile-window reminder fires the day before at 9am', () {
+      final now = DateTime(2026, 1, 1, 12);
+      final reminders = computeReminders(
+        now: now,
+        fertileWindowStart: DateTime(2026, 1, 10),
+        logNudgeDays: 0,
+      );
+      final fertile = reminders
+          .where((r) => r.id == ReminderIds.fertileWindow)
+          .single;
+      expect(fertile.dateTime, DateTime(2026, 1, 9, 9, 0));
+    });
+
+    test('past predictions never produce reminders', () {
+      final now = DateTime(2026, 1, 20, 12);
+      final reminders = computeReminders(
+        now: now,
+        nextPeriodStart: DateTime(2026, 1, 11), // fire-time would be Jan 9
+        fertileWindowStart: DateTime(2026, 1, 10), // fire-time would be Jan 9
+        logNudgeDays: 0,
+      );
+      expect(reminders, isEmpty);
+    });
+
+    test('log nudges queue one per evening, skipping past ones', () {
+      // 21:30 → today's 20:00 nudge is already past, so only 2 of 3 remain.
+      final now = DateTime(2026, 1, 1, 21, 30);
+      final reminders = computeReminders(now: now, logNudgeDays: 3);
+      final nudges = reminders
+          .where((r) => r.id >= ReminderIds.logNudgeBase)
+          .toList();
+      expect(nudges.map((r) => r.dateTime), [
+        DateTime(2026, 1, 2, 20, 0),
+        DateTime(2026, 1, 3, 20, 0),
+      ]);
+      // Ids stay pinned to their day offset (201, 202) so rescheduling
+      // replaces the same slots instead of duplicating.
+      expect(nudges.map((r) => r.id), [201, 202]);
+    });
+
+    test('stable ids across identical inputs', () {
+      final now = DateTime(2026, 1, 1, 8);
+      final a = computeReminders(
+        now: now,
+        nextPeriodStart: DateTime(2026, 1, 15),
+      );
+      final b = computeReminders(
+        now: now,
+        nextPeriodStart: DateTime(2026, 1, 15),
+      );
+      expect(a.map((r) => r.id), b.map((r) => r.id));
+      expect(a.map((r) => r.dateTime), b.map((r) => r.dateTime));
+    });
+
+    test('no cycle data still yields log nudges', () {
+      final now = DateTime(2026, 1, 1, 8);
+      final reminders = computeReminders(now: now, logNudgeDays: 2);
+      expect(reminders.length, 2);
+      expect(reminders.every((r) => r.id >= ReminderIds.logNudgeBase), isTrue);
+    });
+  });
+}
