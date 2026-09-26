@@ -10,6 +10,7 @@
 /// - day 17+:   luteal (including late days past the expected cycle length)
 ///
 /// where day = daysBetween(cycleStart, date) + 1, both date-normalized.
+library;
 
 /// The four phases of the menstrual cycle.
 enum CyclePhase { menstrual, follicular, ovulatory, luteal }

@@ -6,6 +6,7 @@
 /// notification service takes this list and hands it to the OS. Everything
 /// stays on the phone — predictions are computed locally, notifications never
 /// carry health data anywhere.
+library;
 
 /// A single reminder to schedule on-device.
 class ScheduledReminder {

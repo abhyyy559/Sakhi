@@ -74,17 +74,25 @@ GoRouter appRouter(Ref ref) {
       final path = state.uri.path;
       final onOnboarding = path == '/onboarding';
       if (!done && !onOnboarding) return '/onboarding';
-      if (done && onOnboarding) return '/home';
       if (!done) return null;
-      // Role still loading: hold position, don't flash the wrong home.
+      // Onboarding is complete from here.
+      //
+      // Role still resolving: park on the neutral boot screen, never on a
+      // role-specific home. The initial location is /home, so without this
+      // a supporter would briefly render the tracker home on cold start
+      // before the role read completes.
       final role = roleRefresh.value;
-      if (role == null) return null;
+      if (role == null) return path == '/boot' ? null : '/boot';
+      if (onOnboarding || path == '/boot') {
+        return role == UserRole.supporter ? '/partner' : '/home';
+      }
       if (role == UserRole.supporter && !_isSupporterRoute(path)) {
         return '/partner';
       }
       return null;
     },
     routes: [
+      GoRoute(path: '/boot', builder: (context, state) => const _BootScreen()),
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => const OnboardingScreen(),
@@ -189,4 +197,16 @@ bool _isSupporterRoute(String path) {
   return path == '/partner' ||
       path.startsWith('/partner/') ||
       path == '/settings';
+}
+
+/// Neutral cold-start screen shown only while the persisted role is being
+/// read. Deliberately role-blind: no tracking UI, no partner UI, just the
+/// app background and a spinner. It typically lives for a few frames.
+class _BootScreen extends StatelessWidget {
+  const _BootScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(body: Center(child: CircularProgressIndicator()));
+  }
 }
