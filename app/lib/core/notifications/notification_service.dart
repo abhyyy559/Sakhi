@@ -33,7 +33,7 @@ class NotificationService {
     tzdata.initializeTimeZones();
     try {
       tz.setLocalLocation(
-        tz.getLocation(await FlutterTimezone.getLocalTimezone()),
+        tz.getLocation((await FlutterTimezone.getLocalTimezone()).identifier),
       );
     } catch (_) {
       // Fall back to the default local location; scheduling still works.

@@ -47,7 +47,7 @@ dependencies:
   # On-device local notifications for cycle reminders (no network involved).
   flutter_local_notifications: ^19.4.0
   timezone: ^0.10.1
-  flutter_timezone: ^3.0.0
+  flutter_timezone: ^5.0.0
   local_auth: ^3.0.2
   pdf: ^3.12.0
   share_plus: ^12.0.2
