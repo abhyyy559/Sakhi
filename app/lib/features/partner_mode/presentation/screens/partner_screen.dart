@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:sakhi/core/database/app_database.dart';
 import 'package:sakhi/core/lock/app_lock.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
+import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
 import 'package:sakhi/features/partner_mode/data/repositories/partner_repository.dart';
 import 'package:sakhi/features/partner_mode/presentation/providers/partner_providers.dart';
 import 'package:sakhi/features/partner_mode/presentation/widgets/mirror_preview.dart';
@@ -52,6 +55,7 @@ class PartnerScreen extends ConsumerWidget {
     // Enforce expiry every time the area is opened.
     ref.watch(partnerExpirySweepProvider);
     final connection = ref.watch(activeConnectionProvider).value;
+    final role = ref.watch(userRoleStateProvider).value ?? UserRole.tracker;
     final theme = Theme.of(context);
     return Scaffold(
       backgroundColor: SakhiColors.background,
@@ -65,6 +69,12 @@ class PartnerScreen extends ConsumerWidget {
             ? _landing(context, theme, ref)
             : _dashboard(context, theme, ref, connection),
       ),
+      // Supporter mode: the partner dashboard is home, so it gets the
+      // role-aware tab bar (Partner · Settings). The tracker layout is
+      // untouched — its partner-screen copy is rewritten in Task B.
+      bottomNavigationBar: role == UserRole.supporter
+          ? const SakhiNavBar(currentIndex: 0)
+          : null,
     );
   }
 

@@ -31,8 +31,9 @@ void main() {
   }
 
   Future<void> goToLastPage(WidgetTester tester) async {
-    // welcome -> privacy -> permissions -> date (+ age question).
-    for (var i = 0; i < 3; i++) {
+    // welcome -> role -> identity -> privacy -> permissions -> date
+    // (+ age question).
+    for (var i = 0; i < 5; i++) {
       await tester.drag(find.byType(PageView), const Offset(-540, 0));
       await tester.pumpAndSettle();
     }

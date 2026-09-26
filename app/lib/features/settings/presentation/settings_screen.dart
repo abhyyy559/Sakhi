@@ -5,8 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:sakhi/core/lock/app_lock.dart';
 import 'package:sakhi/core/lock/widgets/pin_pad.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
+import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
 
-/// Settings: privacy controls (app lock, discreet notifications) and about.
+/// Settings: privacy controls (app lock, discreet notifications), app role,
+/// and about.
 ///
 /// The `/settings` route previously rendered a placeholder; this is the real
 /// screen. Everything here is on-device — there is no account to manage.
@@ -16,6 +20,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lockAsync = ref.watch(appLockProvider);
+    final role = ref.watch(userRoleStateProvider).value ?? UserRole.tracker;
 
     return Scaffold(
       backgroundColor: SakhiColors.background,
@@ -24,7 +29,8 @@ class SettingsScreen extends ConsumerWidget {
         backgroundColor: SakhiColors.background,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.go('/home'),
+          onPressed: () =>
+              context.go(role == UserRole.supporter ? '/partner' : '/home'),
         ),
       ),
       body: lockAsync.when(
@@ -32,8 +38,12 @@ class SettingsScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Could not load settings: $e')),
       ),
-      // No bottom nav bar: none of the five tabs is active on Settings,
-      // and the app bar back button returns to Home.
+      // Supporters get the two-tab bar (Partner · Settings) with Settings
+      // selected. For everyone else Settings stays outside the tab
+      // structure and the app bar back button returns to Home.
+      bottomNavigationBar: role == UserRole.supporter
+          ? const SakhiNavBar(currentIndex: 1)
+          : null,
     );
   }
 }
@@ -88,11 +98,62 @@ class _SettingsBody extends ConsumerWidget {
     }
   }
 
+  /// Role switching: pick a new role, then confirm with the safety copy.
+  /// The router's role gate keeps the user on a valid screen afterwards
+  /// (e.g. Settings stays visible for the new supporter role).
+  Future<void> _switchRole(
+    BuildContext context,
+    WidgetRef ref,
+    UserRole current,
+  ) async {
+    final picked = await showDialog<UserRole>(
+      context: context,
+      builder: (context) => _RolePickerDialog(current: current),
+    );
+    if (picked == null || picked == current || !context.mounted) return;
+
+    final (title, content) = switch ((current, picked)) {
+      (_, UserRole.supporter) => (
+        'Switch to supporter mode?',
+        // Spec copy, verbatim.
+        'Switching to supporter mode hides your tracking data. '
+            'Your logs stay on this phone.',
+      ),
+      (UserRole.supporter, _) => (
+        'Leave supporter mode?',
+        'Switching back to tracker restores your tracking screens. '
+            'Everything stays on this phone.',
+      ),
+      _ => ('Switch role?', 'Your logs stay on this phone either way.'),
+    };
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(content),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Switch'),
+          ),
+        ],
+      ),
+    );
+    if (confirm == true) {
+      await ref.read(userRoleStateProvider.notifier).setRole(picked);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final biometricAvailable =
         ref.watch(biometricAvailableProvider).value ?? false;
+    final role = ref.watch(userRoleStateProvider).value ?? UserRole.tracker;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
@@ -202,6 +263,32 @@ class _SettingsBody extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 24),
+        _SectionTitle('Your role'),
+        Container(
+          decoration: sakhiCardDecoration(),
+          clipBehavior: Clip.antiAlias,
+          child: Material(
+            color: Colors.transparent,
+            child: ListTile(
+              title: const Text('App role'),
+              subtitle: Text(role.label),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _switchRole(context, ref, role),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            'Your role shapes what Sakhi shows you. Supporter mode is '
+            'read-only: it hides your tracking screens.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: SakhiColors.muted,
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
         _SectionTitle('About Sakhi'),
         Container(
           decoration: sakhiCardDecoration(),
@@ -259,6 +346,55 @@ class _SectionTitle extends StatelessWidget {
         style: Theme.of(context).textTheme.titleMedium
             ?.copyWith(fontWeight: FontWeight.w700),
       ),
+    );
+  }
+}
+
+/// Role picker: the three roles with their one-line descriptions.
+/// Returns the picked role, or null on cancel.
+class _RolePickerDialog extends StatefulWidget {
+  const _RolePickerDialog({required this.current});
+
+  final UserRole current;
+
+  @override
+  State<_RolePickerDialog> createState() => _RolePickerDialogState();
+}
+
+class _RolePickerDialogState extends State<_RolePickerDialog> {
+  late UserRole _picked = widget.current;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Choose your role'),
+      content: RadioGroup<UserRole>(
+        groupValue: _picked,
+        onChanged: (v) {
+          if (v != null) setState(() => _picked = v);
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final role in UserRole.values)
+              RadioListTile<UserRole>(
+                title: Text(role.label),
+                subtitle: Text(role.description),
+                value: role,
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_picked),
+          child: const Text('Continue'),
+        ),
+      ],
     );
   }
 }

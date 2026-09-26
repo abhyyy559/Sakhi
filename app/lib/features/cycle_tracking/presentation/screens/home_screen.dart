@@ -12,6 +12,8 @@ import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
+import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/cycle_ring.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
@@ -143,6 +145,11 @@ class _CycleHome extends ConsumerWidget {
     }
 
     final stats = _CycleStats.from(cycles);
+    // Explorer role ("just looking around"): minimal home — the quick-log
+    // nudge card is hidden. Supporters never reach this screen (router).
+    final minimalHome =
+        (ref.watch(userRoleStateProvider).value ?? UserRole.tracker) ==
+        UserRole.explorer;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
@@ -152,8 +159,10 @@ class _CycleHome extends ConsumerWidget {
         _HeroCard(day: day, avgLength: avgLength, phase: phase),
         const SizedBox(height: 16),
         _PredictionPills(eta: nextEta, cycleStart: cycle.startDate),
-        const SizedBox(height: 16),
-        const _QuickLogCard(),
+        if (!minimalHome) ...[
+          const SizedBox(height: 16),
+          const _QuickLogCard(),
+        ],
         const SizedBox(height: 16),
         _StatsStrip(stats: stats, avgLength: avgLength),
       ],

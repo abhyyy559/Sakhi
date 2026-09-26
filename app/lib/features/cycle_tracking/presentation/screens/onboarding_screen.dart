@@ -15,17 +15,24 @@ import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/irregularity_flags.dart';
+import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/age_range_provider.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
 
-/// First-launch flow: welcome → privacy → permissions → last period date
-/// (+ an optional age-range question used only for health insights).
+/// First-launch flow: welcome → role → identity → privacy → permissions →
+/// last period date (or a supporter welcome page instead of the date page).
+///
+/// The role question ("What brings you to Sakhi?") routes the app: full
+/// tracker, read-only supporter mode, or explorer. The identity question
+/// ("How do you identify?") is stored on-device only and never routes.
 ///
 /// The permissions page asks for the one runtime permission Sakhi needs
 /// (notifications, for cycle reminders). Location, camera, contacts and
 /// storage are never requested — nothing in the app needs them.
 ///
 /// Completing (or skipping) marks onboarding done via
-/// [onboardingStateProvider] and routes to /home.
+/// [onboardingStateProvider] and routes to /home (or /partner for
+/// supporters).
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -43,6 +50,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   /// and used solely to tune health insights (adolescent guard).
   AgeRange? _ageRange;
 
+  /// Role ("What brings you to Sakhi?") — routes the app. Null until
+  /// answered; treated as [UserRole.tracker] on finish.
+  UserRole? _role;
+
+  /// Identity ("How do you identify?") — stored on-device only as a
+  /// demographic field. Never used for routing.
+  GenderIdentity? _identity;
+
   @override
   void dispose() {
     _pageController.dispose();
@@ -53,14 +68,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (_saving) return;
     setState(() => _saving = true);
     try {
-      if (saveCycle) {
+      // Supporters never create cycles: they have no date page.
+      final role = _role ?? UserRole.tracker;
+      if (saveCycle && role != UserRole.supporter) {
         await ref
             .read(cycleRepositoryProvider)
             .addCycle(startDate: _lastPeriodStart);
       }
       await saveAgeRange(_ageRange);
+      final roleState = ref.read(userRoleStateProvider.notifier);
+      await roleState.setRole(role);
+      await roleState.saveIdentity(_identity);
       ref.read(onboardingStateProvider.notifier).complete();
-      if (mounted) context.go('/home');
+      if (mounted) {
+        context.go(role == UserRole.supporter ? '/partner' : '/home');
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -94,49 +116,67 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 onPageChanged: (i) => setState(() => _page = i),
                 children: [
                   _WelcomePage(onNext: _nextPage),
+                  _RolePage(
+                    selected: _role,
+                    onChanged: (r) => setState(() => _role = r),
+                    onNext: _nextPage,
+                  ),
+                  _IdentityPage(
+                    selected: _identity,
+                    onChanged: (v) => setState(() => _identity = v),
+                    onNext: _nextPage,
+                  ),
                   _PrivacyPage(onNext: _nextPage),
                   _PermissionsPage(onNext: _nextPage),
-                  _DatePage(
-                    selected: _lastPeriodStart,
-                    saving: _saving,
-                    ageRange: _ageRange,
-                    onAgeRangeChanged: (v) => setState(() => _ageRange = v),
-                    onPickDate: () async {
-                      final picked = await showDatePicker(
-                        context: context,
-                        initialDate: _lastPeriodStart,
-                        firstDate: today().subtract(const Duration(days: 90)),
-                        lastDate: today(),
-                        builder: (context, child) {
-                          return Theme(
-                            data: Theme.of(context).copyWith(
-                              colorScheme: const ColorScheme.light(
-                                primary: sakhiBlushRose,
-                                onPrimary: Colors.white,
-                                onSurface: SakhiColors.text,
-                              ),
-                              dialogTheme: const DialogThemeData(
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.all(
-                                    Radius.circular(28),
+                  // Supporters never see cycle creation: their last page
+                  // is a welcome screen, not the date picker.
+                  if (_role == UserRole.supporter)
+                    _SupporterDonePage(
+                      saving: _saving,
+                      onStart: () => _finish(saveCycle: false),
+                    )
+                  else
+                    _DatePage(
+                      selected: _lastPeriodStart,
+                      saving: _saving,
+                      ageRange: _ageRange,
+                      onAgeRangeChanged: (v) => setState(() => _ageRange = v),
+                      onPickDate: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: _lastPeriodStart,
+                          firstDate: today().subtract(const Duration(days: 90)),
+                          lastDate: today(),
+                          builder: (context, child) {
+                            return Theme(
+                              data: Theme.of(context).copyWith(
+                                colorScheme: const ColorScheme.light(
+                                  primary: sakhiBlushRose,
+                                  onPrimary: Colors.white,
+                                  onSurface: SakhiColors.text,
+                                ),
+                                dialogTheme: const DialogThemeData(
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.all(
+                                      Radius.circular(28),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            child: child!,
-                          );
-                        },
-                      );
-                      if (picked != null) {
-                        setState(() => _lastPeriodStart = dateOnly(picked));
-                      }
-                    },
-                    onStart: () => _finish(saveCycle: true),
-                  ),
+                              child: child!,
+                            );
+                          },
+                        );
+                        if (picked != null) {
+                          setState(() => _lastPeriodStart = dateOnly(picked));
+                        }
+                      },
+                      onStart: () => _finish(saveCycle: true),
+                    ),
                 ],
               ),
             ),
-            _Dots(count: 4, active: _page),
+            _Dots(count: 6, active: _page),
             const SizedBox(height: 24),
             Padding(
               padding: EdgeInsets.only(
@@ -357,6 +397,289 @@ class _WelcomePage extends StatelessWidget {
                   onPressed: onNext,
                   child: const Text('Get started'),
                 ),
+              ),
+              const SizedBox(height: 24),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Q1: "What brings you to Sakhi?" — this answer routes the app.
+///
+/// - Tracking my own cycle → full tracker
+/// - Supporting someone I trust → read-only supporter mode
+/// - Just looking around → full tracker, no partner prompts, minimal home
+///
+/// The choice is stored as [UserRole] and can be changed later in Settings.
+class _RolePage extends StatelessWidget {
+  const _RolePage({
+    required this.selected,
+    required this.onChanged,
+    required this.onNext,
+  });
+
+  final UserRole? selected;
+  final ValueChanged<UserRole> onChanged;
+  final VoidCallback onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const icons = {
+      UserRole.tracker: Icons.water_drop_outlined,
+      UserRole.supporter: Icons.favorite_outline,
+      UserRole.explorer: Icons.explore_outlined,
+    };
+    return Stack(
+      children: [
+        const _AmbientBackground(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 36),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Spacer(),
+              Text(
+                'What brings you\nto Sakhi?',
+                textAlign: TextAlign.center,
+                style: serifDisplay(32, color: theme.colorScheme.onSurface),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'This shapes what Sakhi shows you.\n'
+                'You can change it later in Settings.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 32),
+              for (final role in UserRole.values)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _ChoiceCard(
+                    icon: icons[role]!,
+                    title: role.label,
+                    text: role.description,
+                    selected: selected == role,
+                    onTap: () => onChanged(role),
+                  ),
+                ),
+              const Spacer(),
+              FilledButton(
+                onPressed: selected == null ? null : onNext,
+                child: const Text('Continue'),
+              ),
+              const SizedBox(height: 24),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Q2: "How do you identify?" — stored on-device only as a demographic
+/// field. It never routes and never changes the app's shape.
+class _IdentityPage extends StatelessWidget {
+  const _IdentityPage({
+    required this.selected,
+    required this.onChanged,
+    required this.onNext,
+  });
+
+  final GenderIdentity? selected;
+  final ValueChanged<GenderIdentity?> onChanged;
+  final VoidCallback onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Stack(
+      children: [
+        const _AmbientBackground(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 36),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Spacer(),
+              Text(
+                'How do you\nidentify?',
+                textAlign: TextAlign.center,
+                style: serifDisplay(32, color: theme.colorScheme.onSurface),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Stored on this phone only.\n'
+                'It never changes what Sakhi shows you.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 32),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final value in GenderIdentity.values)
+                    ChoiceChip(
+                      label: Text(value.label),
+                      selected: selected == value,
+                      onSelected: (on) => onChanged(on ? value : null),
+                    ),
+                ],
+              ),
+              const Spacer(),
+              FilledButton(
+                onPressed: selected == null ? null : onNext,
+                child: const Text('Continue'),
+              ),
+              const SizedBox(height: 24),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Tappable option card with a selected state, in the _PrivacyRow idiom.
+class _ChoiceCard extends StatelessWidget {
+  const _ChoiceCard({
+    required this.icon,
+    required this.title,
+    required this.text,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String text;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(sakhiCardRadius),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(sakhiCardRadius),
+          border: Border.all(
+            color: selected ? sakhiBlushRose : theme.colorScheme.outlineVariant,
+            width: selected ? 2 : 1,
+          ),
+          boxShadow: const [sakhiSoftShadow],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: sakhiBlushRose.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Icon(icon, color: sakhiBlushRose),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: theme.textTheme.titleSmall),
+                  const SizedBox(height: 2),
+                  Text(
+                    text,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (selected)
+              const Icon(Icons.check_circle_rounded, color: sakhiBlushRose),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Final onboarding page for supporters: no date picker, no cycle
+/// creation — just a welcome into read-only mode.
+class _SupporterDonePage extends StatelessWidget {
+  const _SupporterDonePage({required this.saving, required this.onStart});
+
+  final bool saving;
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Stack(
+      children: [
+        const _AmbientBackground(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 36),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Spacer(),
+              Container(
+                width: 88,
+                height: 88,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: sakhiBlushRose.withValues(alpha: 0.12),
+                  boxShadow: const [sakhiSoftShadow],
+                ),
+                child: const Icon(
+                  Icons.favorite_rounded,
+                  size: 40,
+                  color: sakhiBlushRose,
+                ),
+              ),
+              const SizedBox(height: 32),
+              Text(
+                'Ready when\nthey are.',
+                textAlign: TextAlign.center,
+                style: serifDisplay(32, color: theme.colorScheme.onSurface),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'You\u2019ll see only the summaries they choose to share — '
+                'nothing more. They can stop sharing anytime.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const Spacer(),
+              FilledButton(
+                onPressed: saving ? null : onStart,
+                child: saving
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Get started'),
               ),
               const SizedBox(height: 24),
             ],

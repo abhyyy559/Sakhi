@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
+import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/calendar_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/insights_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/log_period_screen.dart';
@@ -53,14 +55,33 @@ GoRouter appRouter(Ref ref) {
   );
   ref.onDispose(onboardingRefresh.dispose);
 
+  // Same for the (async) role: supporters are fenced to the partner area
+  // + settings. While the role is still loading we hold position
+  // (redirect returns null) rather than flash the wrong home.
+  final roleRefresh = ValueNotifier<UserRole?>(null);
+  ref.listen<AsyncValue<UserRole>>(
+    userRoleStateProvider,
+    (_, next) => roleRefresh.value = next.value,
+    fireImmediately: true,
+  );
+  ref.onDispose(roleRefresh.dispose);
+
   return GoRouter(
     initialLocation: '/home',
-    refreshListenable: onboardingRefresh,
+    refreshListenable: Listenable.merge([onboardingRefresh, roleRefresh]),
     redirect: (context, state) {
       final done = onboardingRefresh.value ?? false;
-      final onOnboarding = state.uri.path == '/onboarding';
+      final path = state.uri.path;
+      final onOnboarding = path == '/onboarding';
       if (!done && !onOnboarding) return '/onboarding';
       if (done && onOnboarding) return '/home';
+      if (!done) return null;
+      // Role still loading: hold position, don't flash the wrong home.
+      final role = roleRefresh.value;
+      if (role == null) return null;
+      if (role == UserRole.supporter && !_isSupporterRoute(path)) {
+        return '/partner';
+      }
       return null;
     },
     routes: [
@@ -157,4 +178,15 @@ GoRouter appRouter(Ref ref) {
       ),
     ],
   );
+}
+
+/// Routes a supporter may use: the partner area and settings.
+///
+/// Everything else (home, log, calendar, insights, hormones) redirects
+/// to the partner dashboard for supporters — supporter mode is read-only
+/// and shows no tracking UI.
+bool _isSupporterRoute(String path) {
+  return path == '/partner' ||
+      path.startsWith('/partner/') ||
+      path == '/settings';
 }

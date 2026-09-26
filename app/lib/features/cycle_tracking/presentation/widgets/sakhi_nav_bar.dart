@@ -1,57 +1,103 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// Shared bottom navigation for Sakhi's five tabs.
+import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
+
+/// Shared bottom navigation, role-aware.
 ///
-/// Index mapping: 0 Home · 1 Calendar · 2 Log · 3 Insights · 4 Partner.
-/// Screens pass their own index; tapping navigates via go_router.
-class SakhiNavBar extends StatelessWidget {
+/// Tabs per role:
+/// - tracker: Home · Calendar · Log · Insights · Partner (indices 0–4)
+/// - explorer: Home · Calendar · Log · Insights (indices 0–3, no Partner tab)
+/// - supporter: Partner · Settings (indices 0–1)
+///
+/// Screens pass their own index; tapping navigates via go_router. Tracker
+/// and explorer share the first four indices, so existing tab screens need
+/// no changes when the explorer role hides the Partner tab.
+class SakhiNavBar extends ConsumerWidget {
   const SakhiNavBar({super.key, required this.currentIndex});
 
   final int currentIndex;
 
-  static const _routes = [
-    '/home',
-    '/calendar',
-    '/log',
-    '/insights',
-    '/partner',
-  ];
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final role = ref.watch(userRoleStateProvider).value ?? UserRole.tracker;
+    final tabs = _tabsFor(role);
+    final selected = currentIndex.clamp(0, tabs.length - 1);
     return NavigationBar(
-      selectedIndex: currentIndex,
+      selectedIndex: selected,
       onDestinationSelected: (index) {
-        if (index != currentIndex) context.go(_routes[index]);
+        if (index != selected) context.go(tabs[index].route);
       },
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home_rounded),
-          label: 'Home',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.calendar_month_outlined),
-          selectedIcon: Icon(Icons.calendar_month_rounded),
-          label: 'Calendar',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.add_circle_outline),
-          selectedIcon: Icon(Icons.add_circle_rounded),
-          label: 'Log',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.bar_chart_outlined),
-          selectedIcon: Icon(Icons.bar_chart_rounded),
-          label: 'Insights',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.favorite_outline),
-          selectedIcon: Icon(Icons.favorite_rounded),
-          label: 'Partner',
-        ),
+      destinations: [
+        for (final tab in tabs)
+          NavigationDestination(
+            icon: Icon(tab.icon),
+            selectedIcon: Icon(tab.selectedIcon),
+            label: tab.label,
+          ),
       ],
     );
+  }
+}
+
+class _NavTab {
+  const _NavTab(this.route, this.label, this.icon, this.selectedIcon);
+
+  final String route;
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+}
+
+const _homeTab = _NavTab(
+  '/home',
+  'Home',
+  Icons.home_outlined,
+  Icons.home_rounded,
+);
+const _calendarTab = _NavTab(
+  '/calendar',
+  'Calendar',
+  Icons.calendar_month_outlined,
+  Icons.calendar_month_rounded,
+);
+const _logTab = _NavTab(
+  '/log',
+  'Log',
+  Icons.add_circle_outline,
+  Icons.add_circle_rounded,
+);
+const _insightsTab = _NavTab(
+  '/insights',
+  'Insights',
+  Icons.bar_chart_outlined,
+  Icons.bar_chart_rounded,
+);
+const _partnerTab = _NavTab(
+  '/partner',
+  'Partner',
+  Icons.favorite_outline,
+  Icons.favorite_rounded,
+);
+const _settingsTab = _NavTab(
+  '/settings',
+  'Settings',
+  Icons.settings_outlined,
+  Icons.settings_rounded,
+);
+
+List<_NavTab> _tabsFor(UserRole role) {
+  switch (role) {
+    case UserRole.supporter:
+      // Read-only: the partner dashboard is home, settings is the only
+      // other destination.
+      return const [_partnerTab, _settingsTab];
+    case UserRole.explorer:
+      // Full tracker, no partner prompts: the Partner tab is hidden.
+      return const [_homeTab, _calendarTab, _logTab, _insightsTab];
+    case UserRole.tracker:
+      return const [_homeTab, _calendarTab, _logTab, _insightsTab, _partnerTab];
   }
 }

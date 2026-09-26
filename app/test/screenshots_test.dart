@@ -19,6 +19,7 @@ import 'package:sakhi/features/cycle_tracking/presentation/screens/phase_hormone
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/supplies_section.dart';
 import 'package:sakhi/features/partner_mode/domain/partner_summary.dart';
 import 'package:sakhi/features/partner_mode/presentation/screens/partner_setup_screen.dart';
+import 'package:sakhi/features/partner_mode/presentation/screens/partner_screen.dart';
 import 'package:sakhi/features/partner_mode/presentation/widgets/mirror_preview.dart';
 import 'package:sakhi/features/settings/presentation/settings_screen.dart';
 
@@ -85,6 +86,60 @@ void main() {
     await snap(tester, 'onboarding', const OnboardingScreen());
   });
 
+  testWidgets('screenshot: onboarding role page', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          debugShowCheckedModeBanner: false,
+          home: const OnboardingScreen(),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Drag exactly one page width at a time: welcome -> role.
+    await tester.drag(find.byType(PageView), const Offset(-540, 0));
+    await tester.pumpAndSettle();
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('screenshots/onboarding_role.png'),
+    );
+  });
+
+  testWidgets('screenshot: onboarding identity page', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          debugShowCheckedModeBanner: false,
+          home: const OnboardingScreen(),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // welcome -> role -> identity.
+    await tester.drag(find.byType(PageView), const Offset(-540, 0));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(PageView), const Offset(-540, 0));
+    await tester.pumpAndSettle();
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('screenshots/onboarding_identity.png'),
+    );
+  });
+
   testWidgets('screenshot: onboarding permissions page', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.0;
@@ -101,12 +156,13 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
 
-    // Drag exactly one page width at a time: welcome -> privacy -> permissions.
+    // Drag exactly one page width at a time:
+    // welcome -> role -> identity -> privacy -> permissions.
     // (A fling's velocity can skip pages; a drag moves precisely one.)
-    await tester.drag(find.byType(PageView), const Offset(-540, 0));
-    await tester.pumpAndSettle();
-    await tester.drag(find.byType(PageView), const Offset(-540, 0));
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 4; i++) {
+      await tester.drag(find.byType(PageView), const Offset(-540, 0));
+      await tester.pumpAndSettle();
+    }
 
     await expectLater(
       find.byType(MaterialApp),
@@ -136,6 +192,44 @@ void main() {
 
   testWidgets('screenshot: settings', (tester) async {
     await snap(tester, 'settings', const SettingsScreen());
+  });
+
+  testWidgets('screenshot: supporter partner screen', (tester) async {
+    // Supporter mode: the partner dashboard is home, with the two-tab
+    // nav bar (Partner · Settings). The role is restored afterwards so
+    // later goldens render the default tracker layout.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('sakhi_user_role', 'supporter');
+    addTearDown(() async {
+      final p = await SharedPreferences.getInstance();
+      await p.remove('sakhi_user_role');
+    });
+    await snap(tester, 'supporter_partner', const PartnerScreen());
+  });
+
+  testWidgets('screenshot: settings role picker dialog', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          debugShowCheckedModeBanner: false,
+          home: const SettingsScreen(),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+
+    await tester.tap(find.text('App role'));
+    await tester.pumpAndSettle();
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('screenshots/settings_role_dialog.png'),
+    );
   });
 
   testWidgets('screenshot: insights irregularity cards', (tester) async {
