@@ -403,7 +403,11 @@ class _LegendRow extends StatelessWidget {
         alignment: WrapAlignment.center,
         children: [
           for (final phase in CyclePhase.values)
-            _LegendItem(dotColor: phase.color, label: phase.displayName),
+            _LegendItem(
+              phase: phase,
+              dotColor: phase.color,
+              label: phase.displayName,
+            ),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -434,28 +438,44 @@ class _LegendRow extends StatelessWidget {
 }
 
 class _LegendItem extends StatelessWidget {
-  const _LegendItem({required this.dotColor, required this.label});
+  const _LegendItem({
+    required this.phase,
+    required this.dotColor,
+    required this.label,
+  });
 
+  final CyclePhase phase;
   final Color dotColor;
   final String label;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: dotColor),
+    // Tapping a phase opens its hormone education card.
+    return Semantics(
+      button: true,
+      label: 'Learn about ${phase.displayName} phase hormones',
+      child: GestureDetector(
+        onTap: () => context.push('/hormones?phase=${phase.name}'),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: dotColor,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: SakhiColors.muted),
+            ),
+          ],
         ),
-        const SizedBox(width: 5),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.bodySmall
-              ?.copyWith(color: SakhiColors.muted),
-        ),
-      ],
+      ),
     );
   }
 }

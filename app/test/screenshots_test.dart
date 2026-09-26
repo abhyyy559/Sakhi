@@ -12,8 +12,10 @@ import 'package:sakhi/features/cycle_tracking/presentation/screens/calendar_scre
 import 'package:sakhi/features/cycle_tracking/presentation/screens/home_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/log_period_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/onboarding_screen.dart';
+import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/irregularity_flags.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/irregularity_cards.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/screens/phase_hormone_screen.dart';
 import 'package:sakhi/features/partner_mode/domain/partner_summary.dart';
 import 'package:sakhi/features/partner_mode/presentation/screens/partner_setup_screen.dart';
 import 'package:sakhi/features/partner_mode/presentation/widgets/mirror_preview.dart';
@@ -160,6 +162,25 @@ void main() {
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: IrregularityCards(evaluation: evaluation, onDismiss: (_) {}),
+        ),
+      ),
+    );
+  });
+
+  testWidgets('screenshot: hormone phase card', (tester) async {
+    // Luteal phase with an active irregularity flag: richest card state —
+    // mini-curves, graded notices, and the per-session caveat banner.
+    await snap(
+      tester,
+      'hormone_phase',
+      SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: PhaseHormoneCard(
+            phase: CyclePhase.luteal,
+            hasActiveIrregularityFlag: true,
+            onSeeFlags: () {},
+          ),
         ),
       ),
     );

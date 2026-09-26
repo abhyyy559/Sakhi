@@ -96,6 +96,8 @@ class _InsightsBody extends ConsumerWidget {
         ),
         _StatsGrid(stats: stats),
         const SizedBox(height: 16),
+        _HormoneStrip(cycles: sortedAsc),
+        const SizedBox(height: 16),
         _CycleHistoryCard(cycles: sortedAsc),
         const SizedBox(height: 16),
         _SymptomPatternsCard(),
@@ -209,6 +211,97 @@ class _StatCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Compact entry point to the phase hormone education views.
+///
+/// Static bundled content — tapping opens the full phase card for the
+/// user's current phase. Free, on-device, no personal data involved.
+class _HormoneStrip extends StatelessWidget {
+  const _HormoneStrip({required this.cycles});
+
+  /// Ascending by start date; non-empty (only rendered with data).
+  final List<Cycle> cycles;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final phase = phaseForDay(
+      cycleStart: dateOnly(cycles.last.startDate),
+      date: today,
+    );
+
+    return GestureDetector(
+      onTap: () => context.push('/hormones?phase=${phase.name}'),
+      child: Semantics(
+        button: true,
+        label: 'Hormones across a typical cycle. Learn how hormones typically shift.',
+        child: Container(
+          decoration: sakhiCardDecoration(),
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: phase.tint,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.show_chart_rounded,
+                  size: 22,
+                  color: phase.color,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Hormones across a typical cycle',
+                      style: sakhiSerif(size: 18),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'How estrogen, progesterone, LH, FSH and testosterone '
+                      'typically shift — and what that can feel like.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: SakhiColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: phase.color.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  phase.displayName,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: SakhiColors.text,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(Icons.chevron_right_rounded, color: SakhiColors.muted),
+            ],
+          ),
+        ),
       ),
     );
   }

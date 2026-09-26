@@ -4,11 +4,13 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:sakhi/core/utils/date_utils.dart';
+import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/calendar_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/insights_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/log_period_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/home_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/onboarding_screen.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/screens/phase_hormone_screen.dart';
 import 'package:sakhi/features/partner_mode/presentation/screens/partner_pairing_screen.dart';
 import 'package:sakhi/features/partner_mode/presentation/screens/partner_scan_screen.dart';
 import 'package:sakhi/features/partner_mode/presentation/screens/partner_screen.dart';
@@ -89,6 +91,18 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: '/insights',
         builder: (context, state) => const InsightsScreen(),
+      ),
+      GoRoute(
+        path: '/hormones',
+        builder: (context, state) {
+          final phaseParam = state.uri.queryParameters['phase'];
+          final initial = phaseParam == null
+              ? null
+              : CyclePhase.values
+                    .where((p) => p.name == phaseParam)
+                    .firstOrNull;
+          return PhaseHormoneScreen(initialPhase: initial);
+        },
       ),
       GoRoute(
         path: '/partner',
