@@ -4,18 +4,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:sakhi/core/lock/widgets/lock_screen.dart';
 import 'package:sakhi/core/theme/app_theme.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/calendar_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/home_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/log_period_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/onboarding_screen.dart';
+import 'package:sakhi/features/settings/presentation/settings_screen.dart';
 
 /// Renders each Sakhi screen at phone size and saves PNG screenshots.
 /// Run with: flutter test test/screenshots_test.dart
 void main() {
   setUpAll(() {
     TestWidgetsFlutterBinding.ensureInitialized();
+
+    // SharedPreferences has no platform implementation in unit tests.
+    SharedPreferences.setMockInitialValues({});
 
     // flutter_secure_storage has no native implementation in unit tests;
     // mock its platform channel so ensureDatabaseKey() works.
@@ -114,5 +120,13 @@ void main() {
 
   testWidgets('screenshot: calendar', (tester) async {
     await snap(tester, 'calendar', const CalendarScreen());
+  });
+
+  testWidgets('screenshot: lock screen', (tester) async {
+    await snap(tester, 'lock_screen', const LockScreen());
+  });
+
+  testWidgets('screenshot: settings', (tester) async {
+    await snap(tester, 'settings', const SettingsScreen());
   });
 }

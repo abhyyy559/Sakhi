@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:sakhi/core/lock/app_lock.dart';
 import 'package:sakhi/core/notifications/notification_service.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
@@ -30,10 +31,16 @@ List<ScheduledReminder> cycleReminders(Ref ref) {
     ).start;
   }
 
+  // Discreet by default: lock-screen previews never reveal cycle details
+  // unless the user opts into it in Settings → Privacy.
+  final discreet =
+      ref.watch(appLockProvider).value?.discreetNotifications ?? true;
+
   return computeReminders(
     now: now,
     nextPeriodStart: nextPeriod,
     fertileWindowStart: fertileStart,
+    discreet: discreet,
   );
 }
 

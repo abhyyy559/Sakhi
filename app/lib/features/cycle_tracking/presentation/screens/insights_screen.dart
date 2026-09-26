@@ -1,6 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'package:sakhi/core/database/app_database.dart';
 import 'package:sakhi/core/database/database_provider.dart';
@@ -9,6 +14,8 @@ import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
+import 'package:sakhi/features/cycle_tracking/domain/cycle_stats.dart';
+import 'package:sakhi/features/cycle_tracking/domain/doctor_report.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/symptom_chip.dart';
 
@@ -67,7 +74,7 @@ class _InsightsBody extends ConsumerWidget {
 
     final sortedAsc = List<Cycle>.from(cycles)
       ..sort((a, b) => a.startDate.compareTo(b.startDate));
-    final stats = _CycleStats.from(sortedAsc);
+    final stats = CycleStats.from(sortedAsc);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
@@ -83,90 +90,9 @@ class _InsightsBody extends ConsumerWidget {
         _CycleHistoryCard(cycles: sortedAsc),
         const SizedBox(height: 16),
         _SymptomPatternsCard(),
+        const SizedBox(height: 16),
+        _DoctorExportCard(cycles: sortedAsc),
       ],
-    );
-  }
-}
-
-/// Cycle statistics computed from consecutive period starts.
-class _CycleStats {
-  _CycleStats({
-    required this.avgCycle,
-    required this.avgPeriod,
-    required this.shortest,
-    required this.longest,
-    required this.regularityLabel,
-    required this.regularityDetail,
-    required this.cycleCount,
-  });
-
-  final int? avgCycle;
-  final double? avgPeriod;
-  final int? shortest;
-  final int? longest;
-  final String regularityLabel;
-  final String regularityDetail;
-  final int cycleCount;
-
-  static _CycleStats from(List<Cycle> sortedAsc) {
-    final intervals = <int>[];
-    for (var i = 1; i < sortedAsc.length; i++) {
-      intervals.add(
-        daysBetween(sortedAsc[i - 1].startDate, sortedAsc[i].startDate),
-      );
-    }
-
-    final periodLengths = <int>[];
-    for (final c in sortedAsc) {
-      if (c.endDate != null) {
-        periodLengths.add(daysBetween(c.startDate, c.endDate!) + 1);
-      }
-    }
-
-    int? avgCycle;
-    int? shortest;
-    int? longest;
-    String regularityLabel = 'Not enough data';
-    String regularityDetail = 'Log 2+ periods';
-    if (intervals.isNotEmpty) {
-      final recent = intervals.length > 3
-          ? intervals.sublist(intervals.length - 3)
-          : intervals;
-      avgCycle = (recent.reduce((a, b) => a + b) / recent.length).round();
-      final window = intervals.length > 6
-          ? intervals.sublist(intervals.length - 6)
-          : intervals;
-      shortest = window.reduce((a, b) => a < b ? a : b);
-      longest = window.reduce((a, b) => a > b ? a : b);
-      final variation = longest - shortest;
-      if (variation <= 2) {
-        regularityLabel = 'Very regular';
-      } else if (variation <= 5) {
-        regularityLabel = 'Fairly regular';
-      } else if (variation <= 8) {
-        regularityLabel = 'Somewhat irregular';
-      } else {
-        regularityLabel = 'Irregular';
-      }
-      regularityDetail = '±$variation days';
-    }
-
-    double? avgPeriod;
-    if (periodLengths.isNotEmpty) {
-      final recent = periodLengths.length > 6
-          ? periodLengths.sublist(periodLengths.length - 6)
-          : periodLengths;
-      avgPeriod = recent.reduce((a, b) => a + b) / recent.length;
-    }
-
-    return _CycleStats(
-      avgCycle: avgCycle,
-      avgPeriod: avgPeriod,
-      shortest: shortest,
-      longest: longest,
-      regularityLabel: regularityLabel,
-      regularityDetail: regularityDetail,
-      cycleCount: sortedAsc.length,
     );
   }
 }
@@ -174,7 +100,7 @@ class _CycleStats {
 class _StatsGrid extends StatelessWidget {
   const _StatsGrid({required this.stats});
 
-  final _CycleStats stats;
+  final CycleStats stats;
 
   @override
   Widget build(BuildContext context) {
@@ -608,6 +534,134 @@ class _EmptyInsights extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// One-tap doctor-visit summary: builds the PDF on-device and opens the
+/// system share sheet. Free forever — competitors paywall this.
+class _DoctorExportCard extends ConsumerStatefulWidget {
+  const _DoctorExportCard({required this.cycles});
+
+  /// Ascending by start date.
+  final List<Cycle> cycles;
+
+  @override
+  ConsumerState<_DoctorExportCard> createState() => _DoctorExportCardState();
+}
+
+class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
+  bool _busy = false;
+
+  Future<void> _export() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final counts = await ref.read(symptomCountsProvider.future);
+      final sortedCounts = Map.fromEntries(
+        (counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
+            .map((e) => MapEntry(canonicalSymptoms[e.key] ?? e.key, e.value)),
+      );
+      final sortedAsc = widget.cycles;
+      final data = DoctorReportData(
+        generatedAt: DateTime.now(),
+        stats: CycleStats.from(sortedAsc),
+        history: cycleHistoryRows(sortedAsc),
+        symptomCounts: sortedCounts,
+      );
+      final bytes = await buildDoctorReportPdf(data);
+
+      final dir = await getTemporaryDirectory();
+      final name =
+          'sakhi-cycle-summary-${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf';
+      final file = File('${dir.path}/$name');
+      await file.writeAsBytes(bytes, flush: true);
+
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(file.path)], subject: 'Sakhi cycle summary'),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Couldn't generate the PDF — please try again."),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      decoration: sakhiCardDecoration(),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: SakhiColors.primaryTint,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.picture_as_pdf_outlined,
+                  color: SakhiColors.primary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Doctor visit summary', style: sakhiSerif(size: 19)),
+                    const SizedBox(height: 2),
+                    Text(
+                      'A one-page PDF of your cycle history — generated '
+                      'on your phone, ready to share with your doctor.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: SakhiColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _busy ? null : _export,
+              icon: _busy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.share_outlined),
+              label: Text(_busy ? 'Generating…' : 'Generate PDF'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Free forever. Nothing is uploaded — the PDF never leaves '
+            'your phone except through the share you choose.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: SakhiColors.muted,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }

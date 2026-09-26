@@ -1,0 +1,236 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:local_auth/local_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// App lock + discreet-notification settings for Sakhi.
+///
+/// The PIN is never stored — only a random salt and the SHA-256 hash of
+/// `salt:pin` live in secure storage. Everything else (toggles, timeout)
+/// lives in SharedPreferences.
+///
+/// Honesty note: the app lock guards the UI against casual glances. The
+/// database itself is not yet encrypted (SQLCipher is on the roadmap), so
+/// this is not presented as encryption anywhere in the UI.
+class AppLockSettings {
+  const AppLockSettings({
+    required this.lockEnabled,
+    required this.hasPin,
+    required this.useBiometric,
+    required this.discreetNotifications,
+    required this.lockTimeout,
+  });
+
+  final bool lockEnabled;
+  final bool hasPin;
+  final bool useBiometric;
+  final bool discreetNotifications;
+  final LockTimeout lockTimeout;
+
+  AppLockSettings copyWith({
+    bool? lockEnabled,
+    bool? hasPin,
+    bool? useBiometric,
+    bool? discreetNotifications,
+    LockTimeout? lockTimeout,
+  }) {
+    return AppLockSettings(
+      lockEnabled: lockEnabled ?? this.lockEnabled,
+      hasPin: hasPin ?? this.hasPin,
+      useBiometric: useBiometric ?? this.useBiometric,
+      discreetNotifications:
+          discreetNotifications ?? this.discreetNotifications,
+      lockTimeout: lockTimeout ?? this.lockTimeout,
+    );
+  }
+}
+
+/// How long after the app goes to the background before it locks.
+enum LockTimeout {
+  immediately(0, 'Immediately'),
+  oneMinute(60, 'After 1 minute'),
+  fiveMinutes(300, 'After 5 minutes');
+
+  const LockTimeout(this.seconds, this.label);
+
+  final int seconds;
+  final String label;
+
+  static LockTimeout fromSeconds(int seconds) {
+    return LockTimeout.values.firstWhere(
+      (t) => t.seconds == seconds,
+      orElse: () => LockTimeout.oneMinute,
+    );
+  }
+}
+
+/// Whether the app content is currently behind the lock screen.
+final lockedProvider = StateProvider<bool>((ref) => false);
+
+/// Whether this device can do biometric auth (best-effort: false in tests
+/// and on devices without the hardware).
+final biometricAvailableProvider = FutureProvider<bool>((ref) async {
+  try {
+    final auth = LocalAuthentication();
+    return await auth.canCheckBiometrics || await auth.isDeviceSupported();
+  } catch (_) {
+    return false;
+  }
+});
+
+/// Owns the app-lock settings. Manual [NotifierProvider] (no codegen) —
+/// the state is a plain [AsyncValue] loaded from device storage.
+final appLockProvider =
+    NotifierProvider<AppLockController, AsyncValue<AppLockSettings>>(
+      AppLockController.new,
+    );
+
+class AppLockController extends Notifier<AsyncValue<AppLockSettings>> {
+  static const _saltKey = 'sakhi_pin_salt';
+  static const _hashKey = 'sakhi_pin_hash';
+  static const _lockEnabledKey = 'sakhi_lock_enabled';
+  static const _biometricKey = 'sakhi_lock_biometric';
+  static const _discreetKey = 'sakhi_discreet_notifications';
+  static const _timeoutKey = 'sakhi_lock_timeout_secs';
+
+  static const int pinLength = 4;
+
+  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+
+  @override
+  AsyncValue<AppLockSettings> build() {
+    _load();
+    return const AsyncLoading();
+  }
+
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final salt = await _storage.read(key: _saltKey);
+      final hash = await _storage.read(key: _hashKey);
+      state = AsyncData(
+        AppLockSettings(
+          lockEnabled: prefs.getBool(_lockEnabledKey) ?? false,
+          hasPin: salt != null && hash != null,
+          useBiometric: prefs.getBool(_biometricKey) ?? false,
+          // Discreet notifications default ON: a lock-screen preview should
+          // never reveal cycle details unless the user opts into it.
+          discreetNotifications: prefs.getBool(_discreetKey) ?? true,
+          lockTimeout: LockTimeout.fromSeconds(
+            prefs.getInt(_timeoutKey) ?? LockTimeout.oneMinute.seconds,
+          ),
+        ),
+      );
+    } catch (e, st) {
+      state = AsyncError(e, st);
+    }
+  }
+
+  AppLockSettings? get _settings => state.value;
+
+  static String _hashPin(String salt, String pin) {
+    return sha256.convert(utf8.encode('$salt:$pin')).toString();
+  }
+
+  static String _newSalt() {
+    final bytes = List<int>.generate(16, (_) => Random.secure().nextInt(256));
+    return base64Url.encode(bytes);
+  }
+
+  static bool isValidPin(String pin) {
+    return pin.length == pinLength && int.tryParse(pin) != null;
+  }
+
+  /// Sets a new PIN and turns the app lock on.
+  Future<void> enableWithPin(String pin) async {
+    assert(isValidPin(pin));
+    final salt = _newSalt();
+    await _storage.write(key: _saltKey, value: salt);
+    await _storage.write(key: _hashKey, value: _hashPin(salt, pin));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_lockEnabledKey, true);
+    state = AsyncData(
+      (_settings ??
+              const AppLockSettings(
+                lockEnabled: false,
+                hasPin: false,
+                useBiometric: false,
+                discreetNotifications: true,
+                lockTimeout: LockTimeout.oneMinute,
+              ))
+          .copyWith(lockEnabled: true, hasPin: true),
+    );
+  }
+
+  /// Checks a PIN against the stored hash. Never throws on bad input.
+  Future<bool> verifyPin(String pin) async {
+    try {
+      final salt = await _storage.read(key: _saltKey);
+      final hash = await _storage.read(key: _hashKey);
+      if (salt == null || hash == null) return false;
+      return _hashPin(salt, pin) == hash;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Removes the PIN and turns the lock (and biometric unlock) off.
+  /// Logged cycle data stays on the device — only the lock is removed.
+  Future<void> clearLock() async {
+    await _storage.delete(key: _saltKey);
+    await _storage.delete(key: _hashKey);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_lockEnabledKey, false);
+    await prefs.setBool(_biometricKey, false);
+    state = AsyncData(
+      (_settings ??
+              const AppLockSettings(
+                lockEnabled: false,
+                hasPin: false,
+                useBiometric: false,
+                discreetNotifications: true,
+                lockTimeout: LockTimeout.oneMinute,
+              ))
+          .copyWith(lockEnabled: false, hasPin: false, useBiometric: false),
+    );
+  }
+
+  Future<void> setUseBiometric(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_biometricKey, value);
+    final s = _settings;
+    if (s != null) state = AsyncData(s.copyWith(useBiometric: value));
+  }
+
+  Future<void> setDiscreetNotifications(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_discreetKey, value);
+    final s = _settings;
+    if (s != null) state = AsyncData(s.copyWith(discreetNotifications: value));
+  }
+
+  Future<void> setLockTimeout(LockTimeout timeout) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_timeoutKey, timeout.seconds);
+    final s = _settings;
+    if (s != null) state = AsyncData(s.copyWith(lockTimeout: timeout));
+  }
+
+  /// One-shot biometric unlock attempt. Returns false (never throws) when
+  /// biometrics are unavailable, not enrolled, or the user cancels.
+  Future<bool> authenticateWithBiometrics() async {
+    try {
+      return await LocalAuthentication().authenticate(
+        localizedReason: 'Unlock Sakhi',
+        biometricOnly: true,
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+}

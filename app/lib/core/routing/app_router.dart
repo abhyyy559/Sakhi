@@ -10,6 +10,7 @@ import 'package:sakhi/features/cycle_tracking/presentation/screens/insights_scre
 import 'package:sakhi/features/cycle_tracking/presentation/screens/log_period_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/home_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/onboarding_screen.dart';
+import 'package:sakhi/features/settings/presentation/settings_screen.dart';
 
 part 'app_router.g.dart';
 
@@ -95,10 +96,7 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: '/settings',
-        builder: (context, state) => const PlaceholderScreen(
-          title: 'Settings',
-          subtitle: 'Privacy controls + data management lands here.',
-        ),
+        builder: (context, state) => const SettingsScreen(),
       ),
     ],
   );

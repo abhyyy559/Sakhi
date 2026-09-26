@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:sakhi/core/database/encrypted_database.dart';
+import 'package:sakhi/core/lock/widgets/app_lock_gate.dart';
 import 'package:sakhi/core/notifications/reminder_providers.dart';
 import 'package:sakhi/core/routing/app_router.dart';
 import 'package:sakhi/core/theme/app_theme.dart';
@@ -31,6 +32,9 @@ class SakhiApp extends ConsumerWidget {
         // Keeps the on-device reminder schedule in sync with cycle data:
         // runs on launch and re-runs whenever predictions change.
         ref.watch(notificationSyncProvider);
+        // The lock overlay lives INSIDE MaterialApp (via builder) so it
+        // gets Directionality, Theme, Localizations, and a Navigator —
+        // LockScreen builds a Scaffold and uses showDialog for PIN reset.
         return MaterialApp.router(
           title: 'Sakhi',
           theme: buildAppTheme(),
@@ -38,6 +42,7 @@ class SakhiApp extends ConsumerWidget {
           themeMode: ThemeMode.system,
           routerConfig: router,
           debugShowCheckedModeBanner: false,
+          builder: (context, child) => AppLockGate(child: child!),
         );
       },
       loading: () => MaterialApp(

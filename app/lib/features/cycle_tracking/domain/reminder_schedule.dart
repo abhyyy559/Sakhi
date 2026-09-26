@@ -55,16 +55,26 @@ abstract final class ReminderIds {
 /// Only future fire-times are included — a stale prediction never buzzes late.
 /// [logNudgeDays] controls how many evenings of gentle "how are you feeling"
 /// nudges are queued (default 7); each nudge is cancelled once the user logs.
+///
+/// When [discreet] is true, titles and bodies reveal nothing about cycles on
+/// the lock screen — every reminder uses the same neutral copy. This is the
+/// default: cycle details should never leak into a notification preview
+/// unless the user explicitly opts into it.
 List<ScheduledReminder> computeReminders({
   required DateTime now,
   DateTime? nextPeriodStart,
   DateTime? fertileWindowStart,
   int logNudgeDays = 7,
+  bool discreet = false,
 }) {
   final reminders = <ScheduledReminder>[];
 
   DateTime at(int hour, int minute, DateTime day) =>
       DateTime(day.year, day.month, day.day, hour, minute);
+
+  // Neutral copy used for every reminder in discreet mode.
+  const discreetTitle = 'Sakhi';
+  const discreetBody = 'A gentle reminder is waiting for you.';
 
   if (nextPeriodStart != null) {
     final fireAt = at(9, 0, nextPeriodStart.subtract(const Duration(days: 2)));
@@ -72,8 +82,8 @@ List<ScheduledReminder> computeReminders({
       reminders.add(
         ScheduledReminder(
           id: ReminderIds.periodDue,
-          title: 'Period due soon',
-          body: 'Your period is expected in 2 days. Stock up and be gentle with yourself.',
+          title: discreet ? discreetTitle : 'Period due soon',
+          body: discreet ? discreetBody : 'Your period is expected in 2 days. Stock up and be gentle with yourself.',
           dateTime: fireAt,
         ),
       );
@@ -90,8 +100,10 @@ List<ScheduledReminder> computeReminders({
       reminders.add(
         ScheduledReminder(
           id: ReminderIds.fertileWindow,
-          title: 'Fertile window ahead',
-          body: 'Your fertile window starts tomorrow.',
+          title: discreet ? discreetTitle : 'Fertile window ahead',
+          body: discreet
+              ? discreetBody
+              : 'Your fertile window starts tomorrow.',
           dateTime: fireAt,
         ),
       );
@@ -105,8 +117,10 @@ List<ScheduledReminder> computeReminders({
       reminders.add(
         ScheduledReminder(
           id: ReminderIds.logNudgeBase + i,
-          title: 'How are you feeling today?',
-          body: 'A quick check-in keeps your predictions accurate.',
+          title: discreet ? discreetTitle : 'How are you feeling today?',
+          body: discreet
+              ? discreetBody
+              : 'A quick check-in keeps your predictions accurate.',
           dateTime: fireAt,
         ),
       );

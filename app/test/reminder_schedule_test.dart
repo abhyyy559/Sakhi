@@ -107,4 +107,40 @@ void main() {
       expect(reminders.every((r) => r.id >= ReminderIds.logNudgeBase), isTrue);
     });
   });
+
+  group('discreet mode', () {
+    test('revealing copy is the default-off behavior', () {
+      final now = DateTime(2026, 1, 1, 12);
+      final reminders = computeReminders(
+        now: now,
+        nextPeriodStart: DateTime(2026, 1, 11),
+        fertileWindowStart: DateTime(2026, 1, 10),
+        logNudgeDays: 0,
+      );
+      final titles = reminders.map((r) => r.title).join(' ');
+      expect(titles, contains('Period'));
+      expect(titles, contains('Fertile'));
+    });
+
+    test('discreet reminders reveal nothing about cycles', () {
+      final now = DateTime(2026, 1, 1, 12);
+      final reminders = computeReminders(
+        now: now,
+        nextPeriodStart: DateTime(2026, 1, 11),
+        fertileWindowStart: DateTime(2026, 1, 10),
+        logNudgeDays: 1,
+        discreet: true,
+      );
+      expect(reminders, isNotEmpty);
+      for (final r in reminders) {
+        expect(r.title, 'Sakhi');
+        expect(r.body, 'A gentle reminder is waiting for you.');
+      }
+      // Fire times and ids are unchanged — only the copy is neutral.
+      expect(
+        reminders.map((r) => r.id),
+        containsAll([ReminderIds.periodDue, ReminderIds.fertileWindow]),
+      );
+    });
+  });
 }
