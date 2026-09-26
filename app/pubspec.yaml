@@ -39,6 +39,11 @@ dependencies:
   # contacts, or storage permissions.
   permission_handler: ^12.0.1
 
+  # Commerce deep-links ("Need supplies?"): plain HTTPS links opened in the
+  # EXTERNAL browser/retailer app only. Never a WebView, never in-app
+  # checkout. Links are static, undecorated, and carry no health data.
+  url_launcher: ^6.3.2
+
   # On-device local notifications for cycle reminders (no network involved).
   flutter_local_notifications: ^19.4.0
   timezone: ^0.10.1
@@ -55,6 +60,9 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  # Test-only: fake UrlLauncherPlatform to assert external launch mode.
+  url_launcher_platform_interface: ^2.3.2
+  plugin_platform_interface: ^2.1.8
   build_runner: ^2.16.1
   drift_dev: ^2.35.0
   riverpod_generator: ^4.0.9

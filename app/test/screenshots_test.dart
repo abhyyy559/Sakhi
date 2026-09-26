@@ -16,6 +16,7 @@ import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/irregularity_flags.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/irregularity_cards.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/phase_hormone_screen.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/widgets/supplies_section.dart';
 import 'package:sakhi/features/partner_mode/domain/partner_summary.dart';
 import 'package:sakhi/features/partner_mode/presentation/screens/partner_setup_screen.dart';
 import 'package:sakhi/features/partner_mode/presentation/widgets/mirror_preview.dart';
@@ -182,6 +183,17 @@ void main() {
             onSeeFlags: () {},
           ),
         ),
+      ),
+    );
+  });
+
+  testWidgets('screenshot: supplies section', (tester) async {
+    // "Need supplies?" card: five plain external links + required honesty copy.
+    await snap(
+      tester,
+      'supplies_section',
+      const SingleChildScrollView(
+        child: Padding(padding: EdgeInsets.all(20), child: SuppliesSection()),
       ),
     );
   });
