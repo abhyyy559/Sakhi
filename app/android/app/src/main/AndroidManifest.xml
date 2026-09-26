@@ -3,6 +3,10 @@
          Runtime permission on Android 13+; asked during onboarding with
          a clear rationale. No location/camera/contacts permissions used. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- One-shot, user-initiated QR scan for partner pairing only.
+         Requested at the moment of scanning, never at startup; no photos
+         are taken or stored — the camera feed is used to read the code. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
     <application
         android:label="sakhi"
         android:name="${applicationName}"

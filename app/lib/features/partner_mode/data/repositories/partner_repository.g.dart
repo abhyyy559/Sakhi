@@ -54,4 +54,4 @@ final class PartnerRepositoryProvider
   }
 }
 
-String _$partnerRepositoryHash() => r'290fd85765eb85b8927cfca61996086ef42e8102';
+String _$partnerRepositoryHash() => r'2ddf8f6236ec3779029888c39a605b8f85d8cb5c';

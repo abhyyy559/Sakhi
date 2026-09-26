@@ -5,6 +5,7 @@ import 'package:sakhi/core/notifications/notification_service.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
+import 'package:sakhi/features/partner_mode/presentation/providers/partner_providers.dart';
 
 part 'reminder_providers.g.dart';
 
@@ -56,5 +57,6 @@ Future<void> notificationSync(Ref ref) async {
   // Watched (not read): re-runs whenever predictions change, so newly
   // logged periods automatically move the reminders.
   final reminders = ref.watch(cycleRemindersProvider);
-  await service.refreshReminders(reminders);
+  final partner = ref.watch(partnerExpiryRemindersProvider);
+  await service.refreshReminders([...reminders, ...partner]);
 }

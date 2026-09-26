@@ -1,11 +1,14 @@
 import 'package:drift/drift.dart';
 
 import '../../../features/mcp_bridge/data/tables/mcp_actions.dart';
+import '../../../features/partner_mode/data/tables/partner_audit_log.dart';
 import '../../../features/partner_mode/data/tables/partner_connections.dart';
+import '../../../features/partner_mode/data/tables/received_shares.dart';
 import '../../../features/partner_mode/data/tables/shared_scopes.dart';
 import '../app_database.dart';
 
-/// Data access for [PartnerConnections], [SharedScopes] and [McpActions].
+/// Data access for [PartnerConnections], [SharedScopes], [PartnerAuditLog]
+/// and [ReceivedShares] (plus the legacy [McpActions] care-action log).
 class PartnerDao {
   PartnerDao(this._db);
 
@@ -13,10 +16,10 @@ class PartnerDao {
 
   // -- Connections --------------------------------------------------------
 
-  /// Active (non-revoked) connections, newest first, as a live stream.
+  /// Active (non-revoked, non-expired-status) connections, newest first.
   Stream<List<PartnerConnection>> watchActive() {
     return (_db.select(_db.partnerConnections)
-          ..where((c) => c.revokedAt.isNull())
+          ..where((c) => c.revokedAt.isNull() & c.status.equals('active'))
           ..orderBy([
             (c) =>
                 OrderingTerm(expression: c.createdAt, mode: OrderingMode.desc),
@@ -24,14 +27,54 @@ class PartnerDao {
         .watch();
   }
 
+  Future<PartnerConnection?> getActive() async {
+    final rows =
+        await (_db.select(_db.partnerConnections)
+              ..where((c) => c.revokedAt.isNull() & c.status.equals('active'))
+              ..orderBy([
+                (c) => OrderingTerm(
+                  expression: c.createdAt,
+                  mode: OrderingMode.desc,
+                ),
+              ])
+              ..limit(1))
+            .get();
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<PartnerConnection?> getConnection(int id) {
+    return (_db.select(
+      _db.partnerConnections,
+    )..where((c) => c.id.equals(id))).getSingleOrNull();
+  }
+
   Future<int> createConnection(PartnerConnectionsCompanion entry) =>
       _db.into(_db.partnerConnections).insert(entry);
 
-  /// Revocation is immediate and local: sets revokedAt, keeps the row for
-  /// audit. Cascades to shared_scopes via the FK.
+  Future<int> updateConnection(int id, PartnerConnectionsCompanion entry) {
+    return (_db.update(
+      _db.partnerConnections,
+    )..where((c) => c.id.equals(id))).write(entry);
+  }
+
+  /// Revocation is immediate and local: sets revokedAt + status, keeps the
+  /// row for audit. Cascades to shared_scopes via the FK.
   Future<int> revoke(int id, DateTime revokedAt) {
+    return (_db.update(
+      _db.partnerConnections,
+    )..where((c) => c.id.equals(id))).write(
+      PartnerConnectionsCompanion(
+        revokedAt: Value(revokedAt),
+        status: const Value('revoked'),
+      ),
+    );
+  }
+
+  /// Marks a past-expiry connection. Sharing stops; the row stays for the
+  /// audit trail and for one-tap renewal.
+  Future<int> markExpired(int id, DateTime now) {
     return (_db.update(_db.partnerConnections)..where((c) => c.id.equals(id)))
-        .write(PartnerConnectionsCompanion(revokedAt: Value(revokedAt)));
+        .write(PartnerConnectionsCompanion(status: const Value('expired')));
   }
 
   Future<int> deleteConnection(int id) {
@@ -83,7 +126,84 @@ class PartnerDao {
         .write(SharedScopesCompanion(isEnabled: Value(enabled)));
   }
 
-  // -- Care-action audit log (append-only) ---------------------------------
+  /// Applies a preset: enables exactly the preset's fields, disables the
+  /// rest. Never touches unknown field names.
+  Future<void> applyPreset(int connectionId, List<String> enabledFields) async {
+    for (final name in SharedScopeFields.all) {
+      await setScope(connectionId, name, enabledFields.contains(name));
+    }
+  }
+
+  // -- Audit log (append-only) --------------------------------------------
+
+  Future<int> logAudit(PartnerAuditLogCompanion entry) =>
+      _db.into(_db.partnerAuditLog).insert(entry);
+
+  Stream<List<PartnerAuditLogData>> watchAudit({int? connectionId}) {
+    final query = _db.select(_db.partnerAuditLog)
+      ..orderBy([
+        (a) => OrderingTerm(expression: a.createdAt, mode: OrderingMode.desc),
+      ]);
+    if (connectionId != null) {
+      query.where((a) => a.connectionId.equals(connectionId));
+    }
+    return query.watch();
+  }
+
+  Future<List<PartnerAuditLogData>> getAudit({int? connectionId}) {
+    final query = _db.select(_db.partnerAuditLog)
+      ..orderBy([
+        (a) => OrderingTerm(expression: a.createdAt, mode: OrderingMode.desc),
+      ]);
+    if (connectionId != null) {
+      query.where((a) => a.connectionId.equals(connectionId));
+    }
+    return query.get();
+  }
+
+  // -- Received shares (partner side) -------------------------------------
+
+  Stream<ReceivedShare?> watchActiveShare() {
+    return (_db.select(_db.receivedShares)
+          ..where((s) => s.endedAt.isNull())
+          ..orderBy([
+            (s) =>
+                OrderingTerm(expression: s.receivedAt, mode: OrderingMode.desc),
+          ])
+          ..limit(1))
+        .watchSingleOrNull();
+  }
+
+  Future<ReceivedShare?> getActiveShare() {
+    return (_db.select(_db.receivedShares)
+          ..where((s) => s.endedAt.isNull())
+          ..orderBy([
+            (s) =>
+                OrderingTerm(expression: s.receivedAt, mode: OrderingMode.desc),
+          ])
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
+  /// One active share at a time: ends any existing share before inserting.
+  Future<int> replaceActiveShare(ReceivedSharesCompanion entry) async {
+    await (_db.update(_db.receivedShares)..where((s) => s.endedAt.isNull()))
+        .write(ReceivedSharesCompanion(endedAt: Value(DateTime.now())));
+    return _db.into(_db.receivedShares).insert(entry);
+  }
+
+  Future<int> updateShare(int id, ReceivedSharesCompanion entry) {
+    return (_db.update(
+      _db.receivedShares,
+    )..where((s) => s.id.equals(id))).write(entry);
+  }
+
+  Future<int> endShare(int id, DateTime now) {
+    return (_db.update(_db.receivedShares)..where((s) => s.id.equals(id)))
+        .write(ReceivedSharesCompanion(endedAt: Value(now)));
+  }
+
+  // -- Care-action audit log (append-only, legacy mcp_bridge) -------------
 
   /// Appends a care-action row. History is never rewritten — retries and
   /// status changes are NEW rows.

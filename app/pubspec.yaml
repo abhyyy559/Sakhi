@@ -34,7 +34,9 @@ dependencies:
   uuid: ^4.5.1
   shared_preferences: ^2.5.5
 
-  # Runtime permissions (notifications only — no location/camera/contacts).
+  # Runtime permissions: notifications always; camera is one-shot and
+  # user-initiated (QR scan for partner pairing only). No location,
+  # contacts, or storage permissions.
   permission_handler: ^12.0.1
 
   # On-device local notifications for cycle reminders (no network involved).
@@ -45,6 +47,9 @@ dependencies:
   pdf: ^3.12.0
   share_plus: ^12.0.2
   crypto: ^3.0.7
+  cryptography: ^2.9.0
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^7.4.2
 
 dev_dependencies:
   flutter_test:

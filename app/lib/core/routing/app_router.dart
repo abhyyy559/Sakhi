@@ -3,13 +3,16 @@ import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:sakhi/core/routing/placeholder_screen.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/calendar_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/insights_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/log_period_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/home_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/onboarding_screen.dart';
+import 'package:sakhi/features/partner_mode/presentation/screens/partner_pairing_screen.dart';
+import 'package:sakhi/features/partner_mode/presentation/screens/partner_scan_screen.dart';
+import 'package:sakhi/features/partner_mode/presentation/screens/partner_screen.dart';
+import 'package:sakhi/features/partner_mode/presentation/screens/partner_setup_screen.dart';
 import 'package:sakhi/features/settings/presentation/settings_screen.dart';
 
 part 'app_router.g.dart';
@@ -89,10 +92,50 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: '/partner',
-        builder: (context, state) => const PlaceholderScreen(
-          title: 'Partner',
-          subtitle: 'Consent-scoped partner dashboard lands here.',
-        ),
+        builder: (context, state) => const PartnerScreen(),
+        routes: [
+          GoRoute(
+            path: 'setup',
+            builder: (context, state) => const PartnerSetupScreen(),
+          ),
+          GoRoute(
+            path: 'pair',
+            builder: (context, state) {
+              final id = int.tryParse(
+                state.uri.queryParameters['connectionId'] ?? '',
+              );
+              if (id == null) return const PartnerScreen();
+              return PartnerPairingScreen(connectionId: id);
+            },
+          ),
+          GoRoute(
+            path: 'view',
+            builder: (context, state) => const PartnerScanScreen(),
+            routes: [
+              GoRoute(
+                path: 'scan',
+                builder: (context, state) => const PartnerQrScanView(),
+              ),
+              GoRoute(
+                path: 'manual',
+                builder: (context, state) => const PartnerManualEntryView(),
+              ),
+              GoRoute(
+                path: 'join',
+                builder: (context, state) {
+                  final q = state.uri.queryParameters;
+                  final port = int.tryParse(q['port'] ?? '');
+                  final host = q['host'];
+                  final code = q['code'];
+                  if (host == null || port == null || code == null) {
+                    return const PartnerScanScreen();
+                  }
+                  return PartnerJoinScreen(host: host, port: port, code: code);
+                },
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: '/settings',

@@ -4,7 +4,9 @@ import '../../features/cycle_tracking/data/tables/cycles.dart';
 import '../../features/cycle_tracking/data/tables/daily_logs.dart';
 import '../../features/cycle_tracking/data/tables/symptoms.dart';
 import '../../features/mcp_bridge/data/tables/mcp_actions.dart';
+import '../../features/partner_mode/data/tables/partner_audit_log.dart';
 import '../../features/partner_mode/data/tables/partner_connections.dart';
+import '../../features/partner_mode/data/tables/received_shares.dart';
 import '../../features/partner_mode/data/tables/shared_scopes.dart';
 import 'daos/cycle_dao.dart';
 import 'daos/daily_log_dao.dart';
@@ -12,7 +14,7 @@ import 'daos/partner_dao.dart';
 
 part 'app_database.g.dart';
 
-/// Sakhi's local-first database. Six tables, zero network calls.
+/// Sakhi's local-first database. Eight tables, zero network calls.
 ///
 /// Encryption: the file is opened via [openEncryptedDatabase]
 /// (see `encrypted_database.dart`). MVP preview runs on stock sqlite;
@@ -29,6 +31,8 @@ part 'app_database.g.dart';
     Symptoms,
     PartnerConnections,
     SharedScopes,
+    PartnerAuditLog,
+    ReceivedShares,
     McpActions,
   ],
 )
@@ -36,7 +40,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -63,8 +67,36 @@ class AppDatabase extends _$AppDatabase {
       );
     },
     onUpgrade: (Migrator m, int from, int to) async {
-      // v1 is the first schema. Every later change gets an explicit
-      // migration step here — never a destructive recreate of health data.
+      // Every schema change gets an explicit step here — never a
+      // destructive recreate of health data.
+      if (from < 2) {
+        // Partner mode consent model: new columns on partner_connections.
+        await m.alterTable(
+          TableMigration(
+            partnerConnections,
+            newColumns: [
+              partnerConnections.displayName,
+              partnerConnections.scopePreset,
+              partnerConnections.expiresAt,
+              partnerConnections.status,
+              partnerConnections.peerPublicKey,
+              partnerConnections.lastSyncedAt,
+              partnerConnections.lastSummaryHash,
+            ],
+          ),
+        );
+        // Audit log + partner-side received shares.
+        await m.createTable(partnerAuditLog);
+        await m.createTable(receivedShares);
+        // v1 seeded 'phase', 'symptoms', 'mood_energy' scope rows. Those
+        // were never shareable under the safety model — drop them so no
+        // legacy row can ever enable raw health data sharing.
+        await customStatement(
+          "DELETE FROM shared_scopes WHERE field_name NOT IN "
+          "('period_dates', 'fertile_window', 'ovulation_day', "
+          "'pms_window', 'next_period_eta')",
+        );
+      }
     },
   );
 

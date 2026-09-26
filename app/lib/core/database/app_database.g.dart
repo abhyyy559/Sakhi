@@ -1340,6 +1340,18 @@ class $PartnerConnectionsTable extends PartnerConnections
       'PRIMARY KEY AUTOINCREMENT',
     ),
   );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _partnerDeviceIdMeta = const VerificationMeta(
     'partnerDeviceId',
   );
@@ -1366,6 +1378,18 @@ class $PartnerConnectionsTable extends PartnerConnections
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _scopePresetMeta = const VerificationMeta(
+    'scopePreset',
+  );
+  @override
+  late final GeneratedColumn<String> scopePreset = GeneratedColumn<String>(
+    'scope_preset',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('period_timing'),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1378,6 +1402,27 @@ class $PartnerConnectionsTable extends PartnerConnections
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _expiresAtMeta = const VerificationMeta(
+    'expiresAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> expiresAt = GeneratedColumn<DateTime>(
+    'expires_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('active'),
+  );
   static const VerificationMeta _revokedAtMeta = const VerificationMeta(
     'revokedAt',
   );
@@ -1389,13 +1434,53 @@ class $PartnerConnectionsTable extends PartnerConnections
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _peerPublicKeyMeta = const VerificationMeta(
+    'peerPublicKey',
+  );
+  @override
+  late final GeneratedColumn<String> peerPublicKey = GeneratedColumn<String>(
+    'peer_public_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastSyncedAt = GeneratedColumn<DateTime>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastSummaryHashMeta = const VerificationMeta(
+    'lastSummaryHash',
+  );
+  @override
+  late final GeneratedColumn<String> lastSummaryHash = GeneratedColumn<String>(
+    'last_summary_hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    displayName,
     partnerDeviceId,
     connectionCode,
+    scopePreset,
     createdAt,
+    expiresAt,
+    status,
     revokedAt,
+    peerPublicKey,
+    lastSyncedAt,
+    lastSummaryHash,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1411,6 +1496,15 @@ class $PartnerConnectionsTable extends PartnerConnections
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
     }
     if (data.containsKey('partner_device_id')) {
       context.handle(
@@ -1434,16 +1528,64 @@ class $PartnerConnectionsTable extends PartnerConnections
     } else if (isInserting) {
       context.missing(_connectionCodeMeta);
     }
+    if (data.containsKey('scope_preset')) {
+      context.handle(
+        _scopePresetMeta,
+        scopePreset.isAcceptableOrUnknown(
+          data['scope_preset']!,
+          _scopePresetMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('expires_at')) {
+      context.handle(
+        _expiresAtMeta,
+        expiresAt.isAcceptableOrUnknown(data['expires_at']!, _expiresAtMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
     if (data.containsKey('revoked_at')) {
       context.handle(
         _revokedAtMeta,
         revokedAt.isAcceptableOrUnknown(data['revoked_at']!, _revokedAtMeta),
+      );
+    }
+    if (data.containsKey('peer_public_key')) {
+      context.handle(
+        _peerPublicKeyMeta,
+        peerPublicKey.isAcceptableOrUnknown(
+          data['peer_public_key']!,
+          _peerPublicKeyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_summary_hash')) {
+      context.handle(
+        _lastSummaryHashMeta,
+        lastSummaryHash.isAcceptableOrUnknown(
+          data['last_summary_hash']!,
+          _lastSummaryHashMeta,
+        ),
       );
     }
     return context;
@@ -1459,6 +1601,10 @@ class $PartnerConnectionsTable extends PartnerConnections
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      )!,
       partnerDeviceId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}partner_device_id'],
@@ -1467,13 +1613,37 @@ class $PartnerConnectionsTable extends PartnerConnections
         DriftSqlType.string,
         data['${effectivePrefix}connection_code'],
       )!,
+      scopePreset: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scope_preset'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      expiresAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}expires_at'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
       revokedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}revoked_at'],
+      ),
+      peerPublicKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}peer_public_key'],
+      ),
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_synced_at'],
+      ),
+      lastSummaryHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_summary_hash'],
       ),
     );
   }
@@ -1487,26 +1657,78 @@ class $PartnerConnectionsTable extends PartnerConnections
 class PartnerConnection extends DataClass
     implements Insertable<PartnerConnection> {
   final int id;
+
+  /// Owner-chosen display name shown to the partner ("Shared by [name]")
+  /// and in the owner's dashboard. Free text, never a phone number.
+  final String displayName;
   final String partnerDeviceId;
+
+  /// The 6-char manual fallback code for the CURRENT pairing session.
+  /// Regenerated for every pairing/QR; verified against the live session,
+  /// not just the row.
   final String connectionCode;
+
+  /// Consent scope preset: 'period_timing' | 'cycle_phases' | 'custom'.
+  /// Per-field toggles live in shared_scopes.
+  final String scopePreset;
   final DateTime createdAt;
+
+  /// Consent expiry. Null = until revoked. Past expiry => sharing stops;
+  /// the owner gets a discreet renewal prompt. No auto-renewal, ever.
+  final DateTime? expiresAt;
+
+  /// 'active' | 'revoked' | 'expired'. Derived from revokedAt/expiresAt at
+  /// read time where possible; stamped here so list queries stay simple.
+  final String status;
   final DateTime? revokedAt;
+
+  /// Peer's X25519 public key (base64url) for re-sync sessions.
+  final String? peerPublicKey;
+
+  /// Last successful sync time, for the "updated 2h ago" copy.
+  final DateTime? lastSyncedAt;
+
+  /// SHA-256 hex of the last sent summary JSON (content never stored —
+  /// the summary is visible in the mirror preview anyway).
+  final String? lastSummaryHash;
   const PartnerConnection({
     required this.id,
+    required this.displayName,
     required this.partnerDeviceId,
     required this.connectionCode,
+    required this.scopePreset,
     required this.createdAt,
+    this.expiresAt,
+    required this.status,
     this.revokedAt,
+    this.peerPublicKey,
+    this.lastSyncedAt,
+    this.lastSummaryHash,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    map['display_name'] = Variable<String>(displayName);
     map['partner_device_id'] = Variable<String>(partnerDeviceId);
     map['connection_code'] = Variable<String>(connectionCode);
+    map['scope_preset'] = Variable<String>(scopePreset);
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || expiresAt != null) {
+      map['expires_at'] = Variable<DateTime>(expiresAt);
+    }
+    map['status'] = Variable<String>(status);
     if (!nullToAbsent || revokedAt != null) {
       map['revoked_at'] = Variable<DateTime>(revokedAt);
+    }
+    if (!nullToAbsent || peerPublicKey != null) {
+      map['peer_public_key'] = Variable<String>(peerPublicKey);
+    }
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<DateTime>(lastSyncedAt);
+    }
+    if (!nullToAbsent || lastSummaryHash != null) {
+      map['last_summary_hash'] = Variable<String>(lastSummaryHash);
     }
     return map;
   }
@@ -1514,12 +1736,27 @@ class PartnerConnection extends DataClass
   PartnerConnectionsCompanion toCompanion(bool nullToAbsent) {
     return PartnerConnectionsCompanion(
       id: Value(id),
+      displayName: Value(displayName),
       partnerDeviceId: Value(partnerDeviceId),
       connectionCode: Value(connectionCode),
+      scopePreset: Value(scopePreset),
       createdAt: Value(createdAt),
+      expiresAt: expiresAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expiresAt),
+      status: Value(status),
       revokedAt: revokedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(revokedAt),
+      peerPublicKey: peerPublicKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(peerPublicKey),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
+      lastSummaryHash: lastSummaryHash == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSummaryHash),
     );
   }
 
@@ -1530,10 +1767,17 @@ class PartnerConnection extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return PartnerConnection(
       id: serializer.fromJson<int>(json['id']),
+      displayName: serializer.fromJson<String>(json['displayName']),
       partnerDeviceId: serializer.fromJson<String>(json['partnerDeviceId']),
       connectionCode: serializer.fromJson<String>(json['connectionCode']),
+      scopePreset: serializer.fromJson<String>(json['scopePreset']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      expiresAt: serializer.fromJson<DateTime?>(json['expiresAt']),
+      status: serializer.fromJson<String>(json['status']),
       revokedAt: serializer.fromJson<DateTime?>(json['revokedAt']),
+      peerPublicKey: serializer.fromJson<String?>(json['peerPublicKey']),
+      lastSyncedAt: serializer.fromJson<DateTime?>(json['lastSyncedAt']),
+      lastSummaryHash: serializer.fromJson<String?>(json['lastSummaryHash']),
     );
   }
   @override
@@ -1541,37 +1785,79 @@ class PartnerConnection extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'displayName': serializer.toJson<String>(displayName),
       'partnerDeviceId': serializer.toJson<String>(partnerDeviceId),
       'connectionCode': serializer.toJson<String>(connectionCode),
+      'scopePreset': serializer.toJson<String>(scopePreset),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'expiresAt': serializer.toJson<DateTime?>(expiresAt),
+      'status': serializer.toJson<String>(status),
       'revokedAt': serializer.toJson<DateTime?>(revokedAt),
+      'peerPublicKey': serializer.toJson<String?>(peerPublicKey),
+      'lastSyncedAt': serializer.toJson<DateTime?>(lastSyncedAt),
+      'lastSummaryHash': serializer.toJson<String?>(lastSummaryHash),
     };
   }
 
   PartnerConnection copyWith({
     int? id,
+    String? displayName,
     String? partnerDeviceId,
     String? connectionCode,
+    String? scopePreset,
     DateTime? createdAt,
+    Value<DateTime?> expiresAt = const Value.absent(),
+    String? status,
     Value<DateTime?> revokedAt = const Value.absent(),
+    Value<String?> peerPublicKey = const Value.absent(),
+    Value<DateTime?> lastSyncedAt = const Value.absent(),
+    Value<String?> lastSummaryHash = const Value.absent(),
   }) => PartnerConnection(
     id: id ?? this.id,
+    displayName: displayName ?? this.displayName,
     partnerDeviceId: partnerDeviceId ?? this.partnerDeviceId,
     connectionCode: connectionCode ?? this.connectionCode,
+    scopePreset: scopePreset ?? this.scopePreset,
     createdAt: createdAt ?? this.createdAt,
+    expiresAt: expiresAt.present ? expiresAt.value : this.expiresAt,
+    status: status ?? this.status,
     revokedAt: revokedAt.present ? revokedAt.value : this.revokedAt,
+    peerPublicKey: peerPublicKey.present
+        ? peerPublicKey.value
+        : this.peerPublicKey,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
+    lastSummaryHash: lastSummaryHash.present
+        ? lastSummaryHash.value
+        : this.lastSummaryHash,
   );
   PartnerConnection copyWithCompanion(PartnerConnectionsCompanion data) {
     return PartnerConnection(
       id: data.id.present ? data.id.value : this.id,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
       partnerDeviceId: data.partnerDeviceId.present
           ? data.partnerDeviceId.value
           : this.partnerDeviceId,
       connectionCode: data.connectionCode.present
           ? data.connectionCode.value
           : this.connectionCode,
+      scopePreset: data.scopePreset.present
+          ? data.scopePreset.value
+          : this.scopePreset,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      expiresAt: data.expiresAt.present ? data.expiresAt.value : this.expiresAt,
+      status: data.status.present ? data.status.value : this.status,
       revokedAt: data.revokedAt.present ? data.revokedAt.value : this.revokedAt,
+      peerPublicKey: data.peerPublicKey.present
+          ? data.peerPublicKey.value
+          : this.peerPublicKey,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
+      lastSummaryHash: data.lastSummaryHash.present
+          ? data.lastSummaryHash.value
+          : this.lastSummaryHash,
     );
   }
 
@@ -1579,78 +1865,153 @@ class PartnerConnection extends DataClass
   String toString() {
     return (StringBuffer('PartnerConnection(')
           ..write('id: $id, ')
+          ..write('displayName: $displayName, ')
           ..write('partnerDeviceId: $partnerDeviceId, ')
           ..write('connectionCode: $connectionCode, ')
+          ..write('scopePreset: $scopePreset, ')
           ..write('createdAt: $createdAt, ')
-          ..write('revokedAt: $revokedAt')
+          ..write('expiresAt: $expiresAt, ')
+          ..write('status: $status, ')
+          ..write('revokedAt: $revokedAt, ')
+          ..write('peerPublicKey: $peerPublicKey, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
+          ..write('lastSummaryHash: $lastSummaryHash')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, partnerDeviceId, connectionCode, createdAt, revokedAt);
+  int get hashCode => Object.hash(
+    id,
+    displayName,
+    partnerDeviceId,
+    connectionCode,
+    scopePreset,
+    createdAt,
+    expiresAt,
+    status,
+    revokedAt,
+    peerPublicKey,
+    lastSyncedAt,
+    lastSummaryHash,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is PartnerConnection &&
           other.id == this.id &&
+          other.displayName == this.displayName &&
           other.partnerDeviceId == this.partnerDeviceId &&
           other.connectionCode == this.connectionCode &&
+          other.scopePreset == this.scopePreset &&
           other.createdAt == this.createdAt &&
-          other.revokedAt == this.revokedAt);
+          other.expiresAt == this.expiresAt &&
+          other.status == this.status &&
+          other.revokedAt == this.revokedAt &&
+          other.peerPublicKey == this.peerPublicKey &&
+          other.lastSyncedAt == this.lastSyncedAt &&
+          other.lastSummaryHash == this.lastSummaryHash);
 }
 
 class PartnerConnectionsCompanion extends UpdateCompanion<PartnerConnection> {
   final Value<int> id;
+  final Value<String> displayName;
   final Value<String> partnerDeviceId;
   final Value<String> connectionCode;
+  final Value<String> scopePreset;
   final Value<DateTime> createdAt;
+  final Value<DateTime?> expiresAt;
+  final Value<String> status;
   final Value<DateTime?> revokedAt;
+  final Value<String?> peerPublicKey;
+  final Value<DateTime?> lastSyncedAt;
+  final Value<String?> lastSummaryHash;
   const PartnerConnectionsCompanion({
     this.id = const Value.absent(),
+    this.displayName = const Value.absent(),
     this.partnerDeviceId = const Value.absent(),
     this.connectionCode = const Value.absent(),
+    this.scopePreset = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.expiresAt = const Value.absent(),
+    this.status = const Value.absent(),
     this.revokedAt = const Value.absent(),
+    this.peerPublicKey = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
+    this.lastSummaryHash = const Value.absent(),
   });
   PartnerConnectionsCompanion.insert({
     this.id = const Value.absent(),
+    this.displayName = const Value.absent(),
     required String partnerDeviceId,
     required String connectionCode,
+    this.scopePreset = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.expiresAt = const Value.absent(),
+    this.status = const Value.absent(),
     this.revokedAt = const Value.absent(),
+    this.peerPublicKey = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
+    this.lastSummaryHash = const Value.absent(),
   }) : partnerDeviceId = Value(partnerDeviceId),
        connectionCode = Value(connectionCode);
   static Insertable<PartnerConnection> custom({
     Expression<int>? id,
+    Expression<String>? displayName,
     Expression<String>? partnerDeviceId,
     Expression<String>? connectionCode,
+    Expression<String>? scopePreset,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? expiresAt,
+    Expression<String>? status,
     Expression<DateTime>? revokedAt,
+    Expression<String>? peerPublicKey,
+    Expression<DateTime>? lastSyncedAt,
+    Expression<String>? lastSummaryHash,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (displayName != null) 'display_name': displayName,
       if (partnerDeviceId != null) 'partner_device_id': partnerDeviceId,
       if (connectionCode != null) 'connection_code': connectionCode,
+      if (scopePreset != null) 'scope_preset': scopePreset,
       if (createdAt != null) 'created_at': createdAt,
+      if (expiresAt != null) 'expires_at': expiresAt,
+      if (status != null) 'status': status,
       if (revokedAt != null) 'revoked_at': revokedAt,
+      if (peerPublicKey != null) 'peer_public_key': peerPublicKey,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
+      if (lastSummaryHash != null) 'last_summary_hash': lastSummaryHash,
     });
   }
 
   PartnerConnectionsCompanion copyWith({
     Value<int>? id,
+    Value<String>? displayName,
     Value<String>? partnerDeviceId,
     Value<String>? connectionCode,
+    Value<String>? scopePreset,
     Value<DateTime>? createdAt,
+    Value<DateTime?>? expiresAt,
+    Value<String>? status,
     Value<DateTime?>? revokedAt,
+    Value<String?>? peerPublicKey,
+    Value<DateTime?>? lastSyncedAt,
+    Value<String?>? lastSummaryHash,
   }) {
     return PartnerConnectionsCompanion(
       id: id ?? this.id,
+      displayName: displayName ?? this.displayName,
       partnerDeviceId: partnerDeviceId ?? this.partnerDeviceId,
       connectionCode: connectionCode ?? this.connectionCode,
+      scopePreset: scopePreset ?? this.scopePreset,
       createdAt: createdAt ?? this.createdAt,
+      expiresAt: expiresAt ?? this.expiresAt,
+      status: status ?? this.status,
       revokedAt: revokedAt ?? this.revokedAt,
+      peerPublicKey: peerPublicKey ?? this.peerPublicKey,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+      lastSummaryHash: lastSummaryHash ?? this.lastSummaryHash,
     );
   }
 
@@ -1660,17 +2021,38 @@ class PartnerConnectionsCompanion extends UpdateCompanion<PartnerConnection> {
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
     if (partnerDeviceId.present) {
       map['partner_device_id'] = Variable<String>(partnerDeviceId.value);
     }
     if (connectionCode.present) {
       map['connection_code'] = Variable<String>(connectionCode.value);
     }
+    if (scopePreset.present) {
+      map['scope_preset'] = Variable<String>(scopePreset.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (expiresAt.present) {
+      map['expires_at'] = Variable<DateTime>(expiresAt.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
     if (revokedAt.present) {
       map['revoked_at'] = Variable<DateTime>(revokedAt.value);
+    }
+    if (peerPublicKey.present) {
+      map['peer_public_key'] = Variable<String>(peerPublicKey.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<DateTime>(lastSyncedAt.value);
+    }
+    if (lastSummaryHash.present) {
+      map['last_summary_hash'] = Variable<String>(lastSummaryHash.value);
     }
     return map;
   }
@@ -1679,10 +2061,17 @@ class PartnerConnectionsCompanion extends UpdateCompanion<PartnerConnection> {
   String toString() {
     return (StringBuffer('PartnerConnectionsCompanion(')
           ..write('id: $id, ')
+          ..write('displayName: $displayName, ')
           ..write('partnerDeviceId: $partnerDeviceId, ')
           ..write('connectionCode: $connectionCode, ')
+          ..write('scopePreset: $scopePreset, ')
           ..write('createdAt: $createdAt, ')
-          ..write('revokedAt: $revokedAt')
+          ..write('expiresAt: $expiresAt, ')
+          ..write('status: $status, ')
+          ..write('revokedAt: $revokedAt, ')
+          ..write('peerPublicKey: $peerPublicKey, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
+          ..write('lastSummaryHash: $lastSummaryHash')
           ..write(')'))
         .toString();
   }
@@ -2001,6 +2390,918 @@ class SharedScopesCompanion extends UpdateCompanion<SharedScope> {
           ..write('connectionId: $connectionId, ')
           ..write('fieldName: $fieldName, ')
           ..write('isEnabled: $isEnabled')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PartnerAuditLogTable extends PartnerAuditLog
+    with TableInfo<$PartnerAuditLogTable, PartnerAuditLogData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PartnerAuditLogTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _connectionIdMeta = const VerificationMeta(
+    'connectionId',
+  );
+  @override
+  late final GeneratedColumn<int> connectionId = GeneratedColumn<int>(
+    'connection_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES partner_connections (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _eventTypeMeta = const VerificationMeta(
+    'eventType',
+  );
+  @override
+  late final GeneratedColumn<String> eventType = GeneratedColumn<String>(
+    'event_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _detailMeta = const VerificationMeta('detail');
+  @override
+  late final GeneratedColumn<String> detail = GeneratedColumn<String>(
+    'detail',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _summaryHashMeta = const VerificationMeta(
+    'summaryHash',
+  );
+  @override
+  late final GeneratedColumn<String> summaryHash = GeneratedColumn<String>(
+    'summary_hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    connectionId,
+    createdAt,
+    eventType,
+    detail,
+    summaryHash,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'partner_audit_log';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PartnerAuditLogData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('connection_id')) {
+      context.handle(
+        _connectionIdMeta,
+        connectionId.isAcceptableOrUnknown(
+          data['connection_id']!,
+          _connectionIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('event_type')) {
+      context.handle(
+        _eventTypeMeta,
+        eventType.isAcceptableOrUnknown(data['event_type']!, _eventTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_eventTypeMeta);
+    }
+    if (data.containsKey('detail')) {
+      context.handle(
+        _detailMeta,
+        detail.isAcceptableOrUnknown(data['detail']!, _detailMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_detailMeta);
+    }
+    if (data.containsKey('summary_hash')) {
+      context.handle(
+        _summaryHashMeta,
+        summaryHash.isAcceptableOrUnknown(
+          data['summary_hash']!,
+          _summaryHashMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PartnerAuditLogData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PartnerAuditLogData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      connectionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}connection_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      eventType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_type'],
+      )!,
+      detail: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}detail'],
+      )!,
+      summaryHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}summary_hash'],
+      ),
+    );
+  }
+
+  @override
+  $PartnerAuditLogTable createAlias(String alias) {
+    return $PartnerAuditLogTable(attachedDatabase, alias);
+  }
+}
+
+class PartnerAuditLogData extends DataClass
+    implements Insertable<PartnerAuditLogData> {
+  final int id;
+  final int? connectionId;
+  final DateTime createdAt;
+
+  /// 'grant' | 'scope_change' | 'renewal' | 'revoked' | 'expired' |
+  /// 'summary_sent' | 'pairing_started' | 'pairing_failed'
+  final String eventType;
+
+  /// Plain-language, human-readable detail, e.g.
+  /// "Scope changed: fertile_window turned on".
+  final String detail;
+
+  /// SHA-256 hex of a sent summary payload (eventType 'summary_sent' only).
+  final String? summaryHash;
+  const PartnerAuditLogData({
+    required this.id,
+    this.connectionId,
+    required this.createdAt,
+    required this.eventType,
+    required this.detail,
+    this.summaryHash,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || connectionId != null) {
+      map['connection_id'] = Variable<int>(connectionId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['event_type'] = Variable<String>(eventType);
+    map['detail'] = Variable<String>(detail);
+    if (!nullToAbsent || summaryHash != null) {
+      map['summary_hash'] = Variable<String>(summaryHash);
+    }
+    return map;
+  }
+
+  PartnerAuditLogCompanion toCompanion(bool nullToAbsent) {
+    return PartnerAuditLogCompanion(
+      id: Value(id),
+      connectionId: connectionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(connectionId),
+      createdAt: Value(createdAt),
+      eventType: Value(eventType),
+      detail: Value(detail),
+      summaryHash: summaryHash == null && nullToAbsent
+          ? const Value.absent()
+          : Value(summaryHash),
+    );
+  }
+
+  factory PartnerAuditLogData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PartnerAuditLogData(
+      id: serializer.fromJson<int>(json['id']),
+      connectionId: serializer.fromJson<int?>(json['connectionId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      eventType: serializer.fromJson<String>(json['eventType']),
+      detail: serializer.fromJson<String>(json['detail']),
+      summaryHash: serializer.fromJson<String?>(json['summaryHash']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'connectionId': serializer.toJson<int?>(connectionId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'eventType': serializer.toJson<String>(eventType),
+      'detail': serializer.toJson<String>(detail),
+      'summaryHash': serializer.toJson<String?>(summaryHash),
+    };
+  }
+
+  PartnerAuditLogData copyWith({
+    int? id,
+    Value<int?> connectionId = const Value.absent(),
+    DateTime? createdAt,
+    String? eventType,
+    String? detail,
+    Value<String?> summaryHash = const Value.absent(),
+  }) => PartnerAuditLogData(
+    id: id ?? this.id,
+    connectionId: connectionId.present ? connectionId.value : this.connectionId,
+    createdAt: createdAt ?? this.createdAt,
+    eventType: eventType ?? this.eventType,
+    detail: detail ?? this.detail,
+    summaryHash: summaryHash.present ? summaryHash.value : this.summaryHash,
+  );
+  PartnerAuditLogData copyWithCompanion(PartnerAuditLogCompanion data) {
+    return PartnerAuditLogData(
+      id: data.id.present ? data.id.value : this.id,
+      connectionId: data.connectionId.present
+          ? data.connectionId.value
+          : this.connectionId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      eventType: data.eventType.present ? data.eventType.value : this.eventType,
+      detail: data.detail.present ? data.detail.value : this.detail,
+      summaryHash: data.summaryHash.present
+          ? data.summaryHash.value
+          : this.summaryHash,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PartnerAuditLogData(')
+          ..write('id: $id, ')
+          ..write('connectionId: $connectionId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('eventType: $eventType, ')
+          ..write('detail: $detail, ')
+          ..write('summaryHash: $summaryHash')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, connectionId, createdAt, eventType, detail, summaryHash);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PartnerAuditLogData &&
+          other.id == this.id &&
+          other.connectionId == this.connectionId &&
+          other.createdAt == this.createdAt &&
+          other.eventType == this.eventType &&
+          other.detail == this.detail &&
+          other.summaryHash == this.summaryHash);
+}
+
+class PartnerAuditLogCompanion extends UpdateCompanion<PartnerAuditLogData> {
+  final Value<int> id;
+  final Value<int?> connectionId;
+  final Value<DateTime> createdAt;
+  final Value<String> eventType;
+  final Value<String> detail;
+  final Value<String?> summaryHash;
+  const PartnerAuditLogCompanion({
+    this.id = const Value.absent(),
+    this.connectionId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.eventType = const Value.absent(),
+    this.detail = const Value.absent(),
+    this.summaryHash = const Value.absent(),
+  });
+  PartnerAuditLogCompanion.insert({
+    this.id = const Value.absent(),
+    this.connectionId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    required String eventType,
+    required String detail,
+    this.summaryHash = const Value.absent(),
+  }) : eventType = Value(eventType),
+       detail = Value(detail);
+  static Insertable<PartnerAuditLogData> custom({
+    Expression<int>? id,
+    Expression<int>? connectionId,
+    Expression<DateTime>? createdAt,
+    Expression<String>? eventType,
+    Expression<String>? detail,
+    Expression<String>? summaryHash,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (connectionId != null) 'connection_id': connectionId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (eventType != null) 'event_type': eventType,
+      if (detail != null) 'detail': detail,
+      if (summaryHash != null) 'summary_hash': summaryHash,
+    });
+  }
+
+  PartnerAuditLogCompanion copyWith({
+    Value<int>? id,
+    Value<int?>? connectionId,
+    Value<DateTime>? createdAt,
+    Value<String>? eventType,
+    Value<String>? detail,
+    Value<String?>? summaryHash,
+  }) {
+    return PartnerAuditLogCompanion(
+      id: id ?? this.id,
+      connectionId: connectionId ?? this.connectionId,
+      createdAt: createdAt ?? this.createdAt,
+      eventType: eventType ?? this.eventType,
+      detail: detail ?? this.detail,
+      summaryHash: summaryHash ?? this.summaryHash,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (connectionId.present) {
+      map['connection_id'] = Variable<int>(connectionId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (eventType.present) {
+      map['event_type'] = Variable<String>(eventType.value);
+    }
+    if (detail.present) {
+      map['detail'] = Variable<String>(detail.value);
+    }
+    if (summaryHash.present) {
+      map['summary_hash'] = Variable<String>(summaryHash.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PartnerAuditLogCompanion(')
+          ..write('id: $id, ')
+          ..write('connectionId: $connectionId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('eventType: $eventType, ')
+          ..write('detail: $detail, ')
+          ..write('summaryHash: $summaryHash')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ReceivedSharesTable extends ReceivedShares
+    with TableInfo<$ReceivedSharesTable, ReceivedShare> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReceivedSharesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _ownerDisplayNameMeta = const VerificationMeta(
+    'ownerDisplayName',
+  );
+  @override
+  late final GeneratedColumn<String> ownerDisplayName = GeneratedColumn<String>(
+    'owner_display_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ownerPublicKeyMeta = const VerificationMeta(
+    'ownerPublicKey',
+  );
+  @override
+  late final GeneratedColumn<String> ownerPublicKey = GeneratedColumn<String>(
+    'owner_public_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _summaryJsonMeta = const VerificationMeta(
+    'summaryJson',
+  );
+  @override
+  late final GeneratedColumn<String> summaryJson = GeneratedColumn<String>(
+    'summary_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _receivedAtMeta = const VerificationMeta(
+    'receivedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> receivedAt = GeneratedColumn<DateTime>(
+    'received_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _grantExpiresAtMeta = const VerificationMeta(
+    'grantExpiresAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> grantExpiresAt =
+      GeneratedColumn<DateTime>(
+        'grant_expires_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _endedAtMeta = const VerificationMeta(
+    'endedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> endedAt = GeneratedColumn<DateTime>(
+    'ended_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    ownerDisplayName,
+    ownerPublicKey,
+    summaryJson,
+    receivedAt,
+    grantExpiresAt,
+    endedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'received_shares';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReceivedShare> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('owner_display_name')) {
+      context.handle(
+        _ownerDisplayNameMeta,
+        ownerDisplayName.isAcceptableOrUnknown(
+          data['owner_display_name']!,
+          _ownerDisplayNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerDisplayNameMeta);
+    }
+    if (data.containsKey('owner_public_key')) {
+      context.handle(
+        _ownerPublicKeyMeta,
+        ownerPublicKey.isAcceptableOrUnknown(
+          data['owner_public_key']!,
+          _ownerPublicKeyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerPublicKeyMeta);
+    }
+    if (data.containsKey('summary_json')) {
+      context.handle(
+        _summaryJsonMeta,
+        summaryJson.isAcceptableOrUnknown(
+          data['summary_json']!,
+          _summaryJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('received_at')) {
+      context.handle(
+        _receivedAtMeta,
+        receivedAt.isAcceptableOrUnknown(data['received_at']!, _receivedAtMeta),
+      );
+    }
+    if (data.containsKey('grant_expires_at')) {
+      context.handle(
+        _grantExpiresAtMeta,
+        grantExpiresAt.isAcceptableOrUnknown(
+          data['grant_expires_at']!,
+          _grantExpiresAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('ended_at')) {
+      context.handle(
+        _endedAtMeta,
+        endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ReceivedShare map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReceivedShare(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      ownerDisplayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_display_name'],
+      )!,
+      ownerPublicKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_public_key'],
+      )!,
+      summaryJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}summary_json'],
+      )!,
+      receivedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}received_at'],
+      )!,
+      grantExpiresAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}grant_expires_at'],
+      ),
+      endedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}ended_at'],
+      ),
+    );
+  }
+
+  @override
+  $ReceivedSharesTable createAlias(String alias) {
+    return $ReceivedSharesTable(attachedDatabase, alias);
+  }
+}
+
+class ReceivedShare extends DataClass implements Insertable<ReceivedShare> {
+  final int id;
+
+  /// Owner-chosen display name, shown in the consent banner:
+  /// "Shared by [name]. They can stop sharing anytime."
+  final String ownerDisplayName;
+
+  /// Owner's X25519 public key (base64url) for re-sync sessions.
+  final String ownerPublicKey;
+
+  /// The decrypted derived summary (PartnerSummary JSON). Derived fields
+  /// only — the owner cannot send anything outside the whitelist, and
+  /// fromJson strips unknown keys on receipt anyway.
+  final String summaryJson;
+  final DateTime receivedAt;
+
+  /// Mirror of the grant expiry. Past this, the banner reads
+  /// "This share has ended" — the data stays visible (it was already
+  /// shown) but no further updates arrive.
+  final DateTime? grantExpiresAt;
+
+  /// Set when the owner revokes or the share otherwise ends. Null = live.
+  final DateTime? endedAt;
+  const ReceivedShare({
+    required this.id,
+    required this.ownerDisplayName,
+    required this.ownerPublicKey,
+    required this.summaryJson,
+    required this.receivedAt,
+    this.grantExpiresAt,
+    this.endedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['owner_display_name'] = Variable<String>(ownerDisplayName);
+    map['owner_public_key'] = Variable<String>(ownerPublicKey);
+    map['summary_json'] = Variable<String>(summaryJson);
+    map['received_at'] = Variable<DateTime>(receivedAt);
+    if (!nullToAbsent || grantExpiresAt != null) {
+      map['grant_expires_at'] = Variable<DateTime>(grantExpiresAt);
+    }
+    if (!nullToAbsent || endedAt != null) {
+      map['ended_at'] = Variable<DateTime>(endedAt);
+    }
+    return map;
+  }
+
+  ReceivedSharesCompanion toCompanion(bool nullToAbsent) {
+    return ReceivedSharesCompanion(
+      id: Value(id),
+      ownerDisplayName: Value(ownerDisplayName),
+      ownerPublicKey: Value(ownerPublicKey),
+      summaryJson: Value(summaryJson),
+      receivedAt: Value(receivedAt),
+      grantExpiresAt: grantExpiresAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(grantExpiresAt),
+      endedAt: endedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endedAt),
+    );
+  }
+
+  factory ReceivedShare.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReceivedShare(
+      id: serializer.fromJson<int>(json['id']),
+      ownerDisplayName: serializer.fromJson<String>(json['ownerDisplayName']),
+      ownerPublicKey: serializer.fromJson<String>(json['ownerPublicKey']),
+      summaryJson: serializer.fromJson<String>(json['summaryJson']),
+      receivedAt: serializer.fromJson<DateTime>(json['receivedAt']),
+      grantExpiresAt: serializer.fromJson<DateTime?>(json['grantExpiresAt']),
+      endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'ownerDisplayName': serializer.toJson<String>(ownerDisplayName),
+      'ownerPublicKey': serializer.toJson<String>(ownerPublicKey),
+      'summaryJson': serializer.toJson<String>(summaryJson),
+      'receivedAt': serializer.toJson<DateTime>(receivedAt),
+      'grantExpiresAt': serializer.toJson<DateTime?>(grantExpiresAt),
+      'endedAt': serializer.toJson<DateTime?>(endedAt),
+    };
+  }
+
+  ReceivedShare copyWith({
+    int? id,
+    String? ownerDisplayName,
+    String? ownerPublicKey,
+    String? summaryJson,
+    DateTime? receivedAt,
+    Value<DateTime?> grantExpiresAt = const Value.absent(),
+    Value<DateTime?> endedAt = const Value.absent(),
+  }) => ReceivedShare(
+    id: id ?? this.id,
+    ownerDisplayName: ownerDisplayName ?? this.ownerDisplayName,
+    ownerPublicKey: ownerPublicKey ?? this.ownerPublicKey,
+    summaryJson: summaryJson ?? this.summaryJson,
+    receivedAt: receivedAt ?? this.receivedAt,
+    grantExpiresAt: grantExpiresAt.present
+        ? grantExpiresAt.value
+        : this.grantExpiresAt,
+    endedAt: endedAt.present ? endedAt.value : this.endedAt,
+  );
+  ReceivedShare copyWithCompanion(ReceivedSharesCompanion data) {
+    return ReceivedShare(
+      id: data.id.present ? data.id.value : this.id,
+      ownerDisplayName: data.ownerDisplayName.present
+          ? data.ownerDisplayName.value
+          : this.ownerDisplayName,
+      ownerPublicKey: data.ownerPublicKey.present
+          ? data.ownerPublicKey.value
+          : this.ownerPublicKey,
+      summaryJson: data.summaryJson.present
+          ? data.summaryJson.value
+          : this.summaryJson,
+      receivedAt: data.receivedAt.present
+          ? data.receivedAt.value
+          : this.receivedAt,
+      grantExpiresAt: data.grantExpiresAt.present
+          ? data.grantExpiresAt.value
+          : this.grantExpiresAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReceivedShare(')
+          ..write('id: $id, ')
+          ..write('ownerDisplayName: $ownerDisplayName, ')
+          ..write('ownerPublicKey: $ownerPublicKey, ')
+          ..write('summaryJson: $summaryJson, ')
+          ..write('receivedAt: $receivedAt, ')
+          ..write('grantExpiresAt: $grantExpiresAt, ')
+          ..write('endedAt: $endedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    ownerDisplayName,
+    ownerPublicKey,
+    summaryJson,
+    receivedAt,
+    grantExpiresAt,
+    endedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReceivedShare &&
+          other.id == this.id &&
+          other.ownerDisplayName == this.ownerDisplayName &&
+          other.ownerPublicKey == this.ownerPublicKey &&
+          other.summaryJson == this.summaryJson &&
+          other.receivedAt == this.receivedAt &&
+          other.grantExpiresAt == this.grantExpiresAt &&
+          other.endedAt == this.endedAt);
+}
+
+class ReceivedSharesCompanion extends UpdateCompanion<ReceivedShare> {
+  final Value<int> id;
+  final Value<String> ownerDisplayName;
+  final Value<String> ownerPublicKey;
+  final Value<String> summaryJson;
+  final Value<DateTime> receivedAt;
+  final Value<DateTime?> grantExpiresAt;
+  final Value<DateTime?> endedAt;
+  const ReceivedSharesCompanion({
+    this.id = const Value.absent(),
+    this.ownerDisplayName = const Value.absent(),
+    this.ownerPublicKey = const Value.absent(),
+    this.summaryJson = const Value.absent(),
+    this.receivedAt = const Value.absent(),
+    this.grantExpiresAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+  });
+  ReceivedSharesCompanion.insert({
+    this.id = const Value.absent(),
+    required String ownerDisplayName,
+    required String ownerPublicKey,
+    this.summaryJson = const Value.absent(),
+    this.receivedAt = const Value.absent(),
+    this.grantExpiresAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+  }) : ownerDisplayName = Value(ownerDisplayName),
+       ownerPublicKey = Value(ownerPublicKey);
+  static Insertable<ReceivedShare> custom({
+    Expression<int>? id,
+    Expression<String>? ownerDisplayName,
+    Expression<String>? ownerPublicKey,
+    Expression<String>? summaryJson,
+    Expression<DateTime>? receivedAt,
+    Expression<DateTime>? grantExpiresAt,
+    Expression<DateTime>? endedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (ownerDisplayName != null) 'owner_display_name': ownerDisplayName,
+      if (ownerPublicKey != null) 'owner_public_key': ownerPublicKey,
+      if (summaryJson != null) 'summary_json': summaryJson,
+      if (receivedAt != null) 'received_at': receivedAt,
+      if (grantExpiresAt != null) 'grant_expires_at': grantExpiresAt,
+      if (endedAt != null) 'ended_at': endedAt,
+    });
+  }
+
+  ReceivedSharesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? ownerDisplayName,
+    Value<String>? ownerPublicKey,
+    Value<String>? summaryJson,
+    Value<DateTime>? receivedAt,
+    Value<DateTime?>? grantExpiresAt,
+    Value<DateTime?>? endedAt,
+  }) {
+    return ReceivedSharesCompanion(
+      id: id ?? this.id,
+      ownerDisplayName: ownerDisplayName ?? this.ownerDisplayName,
+      ownerPublicKey: ownerPublicKey ?? this.ownerPublicKey,
+      summaryJson: summaryJson ?? this.summaryJson,
+      receivedAt: receivedAt ?? this.receivedAt,
+      grantExpiresAt: grantExpiresAt ?? this.grantExpiresAt,
+      endedAt: endedAt ?? this.endedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (ownerDisplayName.present) {
+      map['owner_display_name'] = Variable<String>(ownerDisplayName.value);
+    }
+    if (ownerPublicKey.present) {
+      map['owner_public_key'] = Variable<String>(ownerPublicKey.value);
+    }
+    if (summaryJson.present) {
+      map['summary_json'] = Variable<String>(summaryJson.value);
+    }
+    if (receivedAt.present) {
+      map['received_at'] = Variable<DateTime>(receivedAt.value);
+    }
+    if (grantExpiresAt.present) {
+      map['grant_expires_at'] = Variable<DateTime>(grantExpiresAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<DateTime>(endedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReceivedSharesCompanion(')
+          ..write('id: $id, ')
+          ..write('ownerDisplayName: $ownerDisplayName, ')
+          ..write('ownerPublicKey: $ownerPublicKey, ')
+          ..write('summaryJson: $summaryJson, ')
+          ..write('receivedAt: $receivedAt, ')
+          ..write('grantExpiresAt: $grantExpiresAt, ')
+          ..write('endedAt: $endedAt')
           ..write(')'))
         .toString();
   }
@@ -2419,6 +3720,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PartnerConnectionsTable partnerConnections =
       $PartnerConnectionsTable(this);
   late final $SharedScopesTable sharedScopes = $SharedScopesTable(this);
+  late final $PartnerAuditLogTable partnerAuditLog = $PartnerAuditLogTable(
+    this,
+  );
+  late final $ReceivedSharesTable receivedShares = $ReceivedSharesTable(this);
   late final $McpActionsTable mcpActions = $McpActionsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -2430,6 +3735,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     symptoms,
     partnerConnections,
     sharedScopes,
+    partnerAuditLog,
+    receivedShares,
     mcpActions,
   ];
   @override
@@ -2454,6 +3761,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('shared_scopes', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'partner_connections',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('partner_audit_log', kind: UpdateKind.update)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -3557,18 +4871,32 @@ typedef $$SymptomsTableProcessedTableManager =
 typedef $$PartnerConnectionsTableCreateCompanionBuilder =
     PartnerConnectionsCompanion Function({
       Value<int> id,
+      Value<String> displayName,
       required String partnerDeviceId,
       required String connectionCode,
+      Value<String> scopePreset,
       Value<DateTime> createdAt,
+      Value<DateTime?> expiresAt,
+      Value<String> status,
       Value<DateTime?> revokedAt,
+      Value<String?> peerPublicKey,
+      Value<DateTime?> lastSyncedAt,
+      Value<String?> lastSummaryHash,
     });
 typedef $$PartnerConnectionsTableUpdateCompanionBuilder =
     PartnerConnectionsCompanion Function({
       Value<int> id,
+      Value<String> displayName,
       Value<String> partnerDeviceId,
       Value<String> connectionCode,
+      Value<String> scopePreset,
       Value<DateTime> createdAt,
+      Value<DateTime?> expiresAt,
+      Value<String> status,
       Value<DateTime?> revokedAt,
+      Value<String?> peerPublicKey,
+      Value<DateTime?> lastSyncedAt,
+      Value<String?> lastSummaryHash,
     });
 
 final class $$PartnerConnectionsTableReferences
@@ -3597,6 +4925,26 @@ final class $$PartnerConnectionsTableReferences
     ).filter((f) => f.connectionId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_sharedScopesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PartnerAuditLogTable, List<PartnerAuditLogData>>
+  _partnerAuditLogRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.partnerAuditLog,
+    aliasName: 'partner_connections__id__partner_audit_log__connection_id',
+  );
+
+  $$PartnerAuditLogTableProcessedTableManager get partnerAuditLogRefs {
+    final manager = $$PartnerAuditLogTableTableManager(
+      $_db,
+      $_db.partnerAuditLog,
+    ).filter((f) => f.connectionId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _partnerAuditLogRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -3635,6 +4983,11 @@ class $$PartnerConnectionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get partnerDeviceId => $composableBuilder(
     column: $table.partnerDeviceId,
     builder: (column) => ColumnFilters(column),
@@ -3645,13 +4998,43 @@ class $$PartnerConnectionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get scopePreset => $composableBuilder(
+    column: $table.scopePreset,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<DateTime> get expiresAt => $composableBuilder(
+    column: $table.expiresAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get revokedAt => $composableBuilder(
     column: $table.revokedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get peerPublicKey => $composableBuilder(
+    column: $table.peerPublicKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSummaryHash => $composableBuilder(
+    column: $table.lastSummaryHash,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3671,6 +5054,31 @@ class $$PartnerConnectionsTableFilterComposer
           }) => $$SharedScopesTableFilterComposer(
             $db: $db,
             $table: $db.sharedScopes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> partnerAuditLogRefs(
+    Expression<bool> Function($$PartnerAuditLogTableFilterComposer f) f,
+  ) {
+    final $$PartnerAuditLogTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.partnerAuditLog,
+      getReferencedColumn: (t) => t.connectionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PartnerAuditLogTableFilterComposer(
+            $db: $db,
+            $table: $db.partnerAuditLog,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3720,6 +5128,11 @@ class $$PartnerConnectionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get partnerDeviceId => $composableBuilder(
     column: $table.partnerDeviceId,
     builder: (column) => ColumnOrderings(column),
@@ -3730,13 +5143,43 @@ class $$PartnerConnectionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get scopePreset => $composableBuilder(
+    column: $table.scopePreset,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get expiresAt => $composableBuilder(
+    column: $table.expiresAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get revokedAt => $composableBuilder(
     column: $table.revokedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get peerPublicKey => $composableBuilder(
+    column: $table.peerPublicKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSummaryHash => $composableBuilder(
+    column: $table.lastSummaryHash,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -3753,6 +5196,11 @@ class $$PartnerConnectionsTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get partnerDeviceId => $composableBuilder(
     column: $table.partnerDeviceId,
     builder: (column) => column,
@@ -3763,11 +5211,37 @@ class $$PartnerConnectionsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get scopePreset => $composableBuilder(
+    column: $table.scopePreset,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
+  GeneratedColumn<DateTime> get expiresAt =>
+      $composableBuilder(column: $table.expiresAt, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
   GeneratedColumn<DateTime> get revokedAt =>
       $composableBuilder(column: $table.revokedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get peerPublicKey => $composableBuilder(
+    column: $table.peerPublicKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastSummaryHash => $composableBuilder(
+    column: $table.lastSummaryHash,
+    builder: (column) => column,
+  );
 
   Expression<T> sharedScopesRefs<T extends Object>(
     Expression<T> Function($$SharedScopesTableAnnotationComposer a) f,
@@ -3785,6 +5259,31 @@ class $$PartnerConnectionsTableAnnotationComposer
           }) => $$SharedScopesTableAnnotationComposer(
             $db: $db,
             $table: $db.sharedScopes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> partnerAuditLogRefs<T extends Object>(
+    Expression<T> Function($$PartnerAuditLogTableAnnotationComposer a) f,
+  ) {
+    final $$PartnerAuditLogTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.partnerAuditLog,
+      getReferencedColumn: (t) => t.connectionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PartnerAuditLogTableAnnotationComposer(
+            $db: $db,
+            $table: $db.partnerAuditLog,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3833,7 +5332,11 @@ class $$PartnerConnectionsTableTableManager
           $$PartnerConnectionsTableUpdateCompanionBuilder,
           (PartnerConnection, $$PartnerConnectionsTableReferences),
           PartnerConnection,
-          PrefetchHooks Function({bool sharedScopesRefs, bool mcpActionsRefs})
+          PrefetchHooks Function({
+            bool sharedScopesRefs,
+            bool partnerAuditLogRefs,
+            bool mcpActionsRefs,
+          })
         > {
   $$PartnerConnectionsTableTableManager(
     _$AppDatabase db,
@@ -3854,30 +5357,58 @@ class $$PartnerConnectionsTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<String> displayName = const Value.absent(),
                 Value<String> partnerDeviceId = const Value.absent(),
                 Value<String> connectionCode = const Value.absent(),
+                Value<String> scopePreset = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> expiresAt = const Value.absent(),
+                Value<String> status = const Value.absent(),
                 Value<DateTime?> revokedAt = const Value.absent(),
+                Value<String?> peerPublicKey = const Value.absent(),
+                Value<DateTime?> lastSyncedAt = const Value.absent(),
+                Value<String?> lastSummaryHash = const Value.absent(),
               }) => PartnerConnectionsCompanion(
                 id: id,
+                displayName: displayName,
                 partnerDeviceId: partnerDeviceId,
                 connectionCode: connectionCode,
+                scopePreset: scopePreset,
                 createdAt: createdAt,
+                expiresAt: expiresAt,
+                status: status,
                 revokedAt: revokedAt,
+                peerPublicKey: peerPublicKey,
+                lastSyncedAt: lastSyncedAt,
+                lastSummaryHash: lastSummaryHash,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<String> displayName = const Value.absent(),
                 required String partnerDeviceId,
                 required String connectionCode,
+                Value<String> scopePreset = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> expiresAt = const Value.absent(),
+                Value<String> status = const Value.absent(),
                 Value<DateTime?> revokedAt = const Value.absent(),
+                Value<String?> peerPublicKey = const Value.absent(),
+                Value<DateTime?> lastSyncedAt = const Value.absent(),
+                Value<String?> lastSummaryHash = const Value.absent(),
               }) => PartnerConnectionsCompanion.insert(
                 id: id,
+                displayName: displayName,
                 partnerDeviceId: partnerDeviceId,
                 connectionCode: connectionCode,
+                scopePreset: scopePreset,
                 createdAt: createdAt,
+                expiresAt: expiresAt,
+                status: status,
                 revokedAt: revokedAt,
+                peerPublicKey: peerPublicKey,
+                lastSyncedAt: lastSyncedAt,
+                lastSummaryHash: lastSummaryHash,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -3890,11 +5421,16 @@ class $$PartnerConnectionsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({sharedScopesRefs = false, mcpActionsRefs = false}) {
+              ({
+                sharedScopesRefs = false,
+                partnerAuditLogRefs = false,
+                mcpActionsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (sharedScopesRefs) db.sharedScopes,
+                    if (partnerAuditLogRefs) db.partnerAuditLog,
                     if (mcpActionsRefs) db.mcpActions,
                   ],
                   addJoins: null,
@@ -3915,6 +5451,27 @@ class $$PartnerConnectionsTableTableManager
                                 table,
                                 p0,
                               ).sharedScopesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.connectionId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (partnerAuditLogRefs)
+                        await $_getPrefetchedData<
+                          PartnerConnection,
+                          $PartnerConnectionsTable,
+                          PartnerAuditLogData
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PartnerConnectionsTableReferences
+                              ._partnerAuditLogRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PartnerConnectionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).partnerAuditLogRefs,
                           referencedItemsForCurrentItem:
                               (item, referencedItems) => referencedItems.where(
                                 (e) => e.connectionId == item.id,
@@ -3962,7 +5519,11 @@ typedef $$PartnerConnectionsTableProcessedTableManager =
       $$PartnerConnectionsTableUpdateCompanionBuilder,
       (PartnerConnection, $$PartnerConnectionsTableReferences),
       PartnerConnection,
-      PrefetchHooks Function({bool sharedScopesRefs, bool mcpActionsRefs})
+      PrefetchHooks Function({
+        bool sharedScopesRefs,
+        bool partnerAuditLogRefs,
+        bool mcpActionsRefs,
+      })
     >;
 typedef $$SharedScopesTableCreateCompanionBuilder =
     SharedScopesCompanion Function({
@@ -4255,6 +5816,604 @@ typedef $$SharedScopesTableProcessedTableManager =
       (SharedScope, $$SharedScopesTableReferences),
       SharedScope,
       PrefetchHooks Function({bool connectionId})
+    >;
+typedef $$PartnerAuditLogTableCreateCompanionBuilder =
+    PartnerAuditLogCompanion Function({
+      Value<int> id,
+      Value<int?> connectionId,
+      Value<DateTime> createdAt,
+      required String eventType,
+      required String detail,
+      Value<String?> summaryHash,
+    });
+typedef $$PartnerAuditLogTableUpdateCompanionBuilder =
+    PartnerAuditLogCompanion Function({
+      Value<int> id,
+      Value<int?> connectionId,
+      Value<DateTime> createdAt,
+      Value<String> eventType,
+      Value<String> detail,
+      Value<String?> summaryHash,
+    });
+
+final class $$PartnerAuditLogTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $PartnerAuditLogTable,
+          PartnerAuditLogData
+        > {
+  $$PartnerAuditLogTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PartnerConnectionsTable _connectionIdTable(_$AppDatabase db) => db
+      .partnerConnections
+      .createAlias('partner_audit_log__connection_id__partner_connections__id');
+
+  $$PartnerConnectionsTableProcessedTableManager? get connectionId {
+    final $_column = $_itemColumn<int>('connection_id');
+    if ($_column == null) return null;
+    final manager = $$PartnerConnectionsTableTableManager(
+      $_db,
+      $_db.partnerConnections,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_connectionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PartnerAuditLogTableFilterComposer
+    extends Composer<_$AppDatabase, $PartnerAuditLogTable> {
+  $$PartnerAuditLogTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eventType => $composableBuilder(
+    column: $table.eventType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get detail => $composableBuilder(
+    column: $table.detail,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get summaryHash => $composableBuilder(
+    column: $table.summaryHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PartnerConnectionsTableFilterComposer get connectionId {
+    final $$PartnerConnectionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.connectionId,
+      referencedTable: $db.partnerConnections,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PartnerConnectionsTableFilterComposer(
+            $db: $db,
+            $table: $db.partnerConnections,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PartnerAuditLogTableOrderingComposer
+    extends Composer<_$AppDatabase, $PartnerAuditLogTable> {
+  $$PartnerAuditLogTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get eventType => $composableBuilder(
+    column: $table.eventType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get detail => $composableBuilder(
+    column: $table.detail,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get summaryHash => $composableBuilder(
+    column: $table.summaryHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PartnerConnectionsTableOrderingComposer get connectionId {
+    final $$PartnerConnectionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.connectionId,
+      referencedTable: $db.partnerConnections,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PartnerConnectionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.partnerConnections,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PartnerAuditLogTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PartnerAuditLogTable> {
+  $$PartnerAuditLogTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get eventType =>
+      $composableBuilder(column: $table.eventType, builder: (column) => column);
+
+  GeneratedColumn<String> get detail =>
+      $composableBuilder(column: $table.detail, builder: (column) => column);
+
+  GeneratedColumn<String> get summaryHash => $composableBuilder(
+    column: $table.summaryHash,
+    builder: (column) => column,
+  );
+
+  $$PartnerConnectionsTableAnnotationComposer get connectionId {
+    final $$PartnerConnectionsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.connectionId,
+          referencedTable: $db.partnerConnections,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PartnerConnectionsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.partnerConnections,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$PartnerAuditLogTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PartnerAuditLogTable,
+          PartnerAuditLogData,
+          $$PartnerAuditLogTableFilterComposer,
+          $$PartnerAuditLogTableOrderingComposer,
+          $$PartnerAuditLogTableAnnotationComposer,
+          $$PartnerAuditLogTableCreateCompanionBuilder,
+          $$PartnerAuditLogTableUpdateCompanionBuilder,
+          (PartnerAuditLogData, $$PartnerAuditLogTableReferences),
+          PartnerAuditLogData,
+          PrefetchHooks Function({bool connectionId})
+        > {
+  $$PartnerAuditLogTableTableManager(
+    _$AppDatabase db,
+    $PartnerAuditLogTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PartnerAuditLogTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PartnerAuditLogTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PartnerAuditLogTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> connectionId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<String> eventType = const Value.absent(),
+                Value<String> detail = const Value.absent(),
+                Value<String?> summaryHash = const Value.absent(),
+              }) => PartnerAuditLogCompanion(
+                id: id,
+                connectionId: connectionId,
+                createdAt: createdAt,
+                eventType: eventType,
+                detail: detail,
+                summaryHash: summaryHash,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> connectionId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                required String eventType,
+                required String detail,
+                Value<String?> summaryHash = const Value.absent(),
+              }) => PartnerAuditLogCompanion.insert(
+                id: id,
+                connectionId: connectionId,
+                createdAt: createdAt,
+                eventType: eventType,
+                detail: detail,
+                summaryHash: summaryHash,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PartnerAuditLogTable, PartnerAuditLogData>(
+                    table,
+                  ),
+                  $$PartnerAuditLogTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({connectionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (connectionId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.connectionId,
+                        referencedTable: $$PartnerAuditLogTableReferences
+                            ._connectionIdTable(db),
+                        referencedColumn: $$PartnerAuditLogTableReferences
+                            ._connectionIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PartnerAuditLogTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PartnerAuditLogTable,
+      PartnerAuditLogData,
+      $$PartnerAuditLogTableFilterComposer,
+      $$PartnerAuditLogTableOrderingComposer,
+      $$PartnerAuditLogTableAnnotationComposer,
+      $$PartnerAuditLogTableCreateCompanionBuilder,
+      $$PartnerAuditLogTableUpdateCompanionBuilder,
+      (PartnerAuditLogData, $$PartnerAuditLogTableReferences),
+      PartnerAuditLogData,
+      PrefetchHooks Function({bool connectionId})
+    >;
+typedef $$ReceivedSharesTableCreateCompanionBuilder =
+    ReceivedSharesCompanion Function({
+      Value<int> id,
+      required String ownerDisplayName,
+      required String ownerPublicKey,
+      Value<String> summaryJson,
+      Value<DateTime> receivedAt,
+      Value<DateTime?> grantExpiresAt,
+      Value<DateTime?> endedAt,
+    });
+typedef $$ReceivedSharesTableUpdateCompanionBuilder =
+    ReceivedSharesCompanion Function({
+      Value<int> id,
+      Value<String> ownerDisplayName,
+      Value<String> ownerPublicKey,
+      Value<String> summaryJson,
+      Value<DateTime> receivedAt,
+      Value<DateTime?> grantExpiresAt,
+      Value<DateTime?> endedAt,
+    });
+
+class $$ReceivedSharesTableFilterComposer
+    extends Composer<_$AppDatabase, $ReceivedSharesTable> {
+  $$ReceivedSharesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerDisplayName => $composableBuilder(
+    column: $table.ownerDisplayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerPublicKey => $composableBuilder(
+    column: $table.ownerPublicKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get summaryJson => $composableBuilder(
+    column: $table.summaryJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get receivedAt => $composableBuilder(
+    column: $table.receivedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get grantExpiresAt => $composableBuilder(
+    column: $table.grantExpiresAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ReceivedSharesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ReceivedSharesTable> {
+  $$ReceivedSharesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerDisplayName => $composableBuilder(
+    column: $table.ownerDisplayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerPublicKey => $composableBuilder(
+    column: $table.ownerPublicKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get summaryJson => $composableBuilder(
+    column: $table.summaryJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get receivedAt => $composableBuilder(
+    column: $table.receivedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get grantExpiresAt => $composableBuilder(
+    column: $table.grantExpiresAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ReceivedSharesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ReceivedSharesTable> {
+  $$ReceivedSharesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerDisplayName => $composableBuilder(
+    column: $table.ownerDisplayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get ownerPublicKey => $composableBuilder(
+    column: $table.ownerPublicKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get summaryJson => $composableBuilder(
+    column: $table.summaryJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get receivedAt => $composableBuilder(
+    column: $table.receivedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get grantExpiresAt => $composableBuilder(
+    column: $table.grantExpiresAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
+}
+
+class $$ReceivedSharesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ReceivedSharesTable,
+          ReceivedShare,
+          $$ReceivedSharesTableFilterComposer,
+          $$ReceivedSharesTableOrderingComposer,
+          $$ReceivedSharesTableAnnotationComposer,
+          $$ReceivedSharesTableCreateCompanionBuilder,
+          $$ReceivedSharesTableUpdateCompanionBuilder,
+          (
+            ReceivedShare,
+            BaseReferences<_$AppDatabase, $ReceivedSharesTable, ReceivedShare>,
+          ),
+          ReceivedShare,
+          PrefetchHooks Function()
+        > {
+  $$ReceivedSharesTableTableManager(
+    _$AppDatabase db,
+    $ReceivedSharesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReceivedSharesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReceivedSharesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ReceivedSharesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> ownerDisplayName = const Value.absent(),
+                Value<String> ownerPublicKey = const Value.absent(),
+                Value<String> summaryJson = const Value.absent(),
+                Value<DateTime> receivedAt = const Value.absent(),
+                Value<DateTime?> grantExpiresAt = const Value.absent(),
+                Value<DateTime?> endedAt = const Value.absent(),
+              }) => ReceivedSharesCompanion(
+                id: id,
+                ownerDisplayName: ownerDisplayName,
+                ownerPublicKey: ownerPublicKey,
+                summaryJson: summaryJson,
+                receivedAt: receivedAt,
+                grantExpiresAt: grantExpiresAt,
+                endedAt: endedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String ownerDisplayName,
+                required String ownerPublicKey,
+                Value<String> summaryJson = const Value.absent(),
+                Value<DateTime> receivedAt = const Value.absent(),
+                Value<DateTime?> grantExpiresAt = const Value.absent(),
+                Value<DateTime?> endedAt = const Value.absent(),
+              }) => ReceivedSharesCompanion.insert(
+                id: id,
+                ownerDisplayName: ownerDisplayName,
+                ownerPublicKey: ownerPublicKey,
+                summaryJson: summaryJson,
+                receivedAt: receivedAt,
+                grantExpiresAt: grantExpiresAt,
+                endedAt: endedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ReceivedSharesTable, ReceivedShare>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ReceivedSharesTable,
+                    ReceivedShare
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ReceivedSharesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ReceivedSharesTable,
+      ReceivedShare,
+      $$ReceivedSharesTableFilterComposer,
+      $$ReceivedSharesTableOrderingComposer,
+      $$ReceivedSharesTableAnnotationComposer,
+      $$ReceivedSharesTableCreateCompanionBuilder,
+      $$ReceivedSharesTableUpdateCompanionBuilder,
+      (
+        ReceivedShare,
+        BaseReferences<_$AppDatabase, $ReceivedSharesTable, ReceivedShare>,
+      ),
+      ReceivedShare,
+      PrefetchHooks Function()
     >;
 typedef $$McpActionsTableCreateCompanionBuilder = McpActionsCompanion Function({
   Value<int> id,
@@ -4600,6 +6759,10 @@ class $AppDatabaseManager {
       $$PartnerConnectionsTableTableManager(_db, _db.partnerConnections);
   $$SharedScopesTableTableManager get sharedScopes =>
       $$SharedScopesTableTableManager(_db, _db.sharedScopes);
+  $$PartnerAuditLogTableTableManager get partnerAuditLog =>
+      $$PartnerAuditLogTableTableManager(_db, _db.partnerAuditLog);
+  $$ReceivedSharesTableTableManager get receivedShares =>
+      $$ReceivedSharesTableTableManager(_db, _db.receivedShares);
   $$McpActionsTableTableManager get mcpActions =>
       $$McpActionsTableTableManager(_db, _db.mcpActions);
 }

@@ -32,6 +32,9 @@ abstract final class ReminderIds {
 
   /// Log nudges occupy [logNudgeBase] .. [logNudgeBase] + 6 (one per day).
   static const int logNudgeBase = 200;
+
+  /// Partner-mode consent expiry reminder (one per active grant).
+  static const int partnerExpiry = 300;
 }
 
 /// Predicted fertile window (date-only) from a period start and cycle length.

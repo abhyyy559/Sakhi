@@ -14,6 +14,9 @@ import 'package:sakhi/features/cycle_tracking/presentation/screens/log_period_sc
 import 'package:sakhi/features/cycle_tracking/presentation/screens/onboarding_screen.dart';
 import 'package:sakhi/features/cycle_tracking/domain/irregularity_flags.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/irregularity_cards.dart';
+import 'package:sakhi/features/partner_mode/domain/partner_summary.dart';
+import 'package:sakhi/features/partner_mode/presentation/screens/partner_setup_screen.dart';
+import 'package:sakhi/features/partner_mode/presentation/widgets/mirror_preview.dart';
 import 'package:sakhi/features/settings/presentation/settings_screen.dart';
 
 /// Renders each Sakhi screen at phone size and saves PNG screenshots.
@@ -157,6 +160,49 @@ void main() {
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: IrregularityCards(evaluation: evaluation, onDismiss: (_) {}),
+        ),
+      ),
+    );
+  });
+
+  testWidgets('screenshot: partner consent', (tester) async {
+    // Step 0 of the setup flow: the explicit standalone consent screen.
+    // Nothing is shared or generated from this screen.
+    await snap(tester, 'partner_consent', const PartnerSetupScreen());
+  });
+
+  testWidgets('screenshot: partner mirror preview', (tester) async {
+    // Deterministic summary: fixed dates so the golden is stable.
+    final input = PartnerSummaryInput.derive(
+      latestPeriodStart: DateTime(2026, 9, 1),
+      avgCycleLength: 28,
+      currentPeriodDates: [
+        DateTime(2026, 9, 1),
+        DateTime(2026, 9, 2),
+        DateTime(2026, 9, 3),
+        DateTime(2026, 9, 4),
+        DateTime(2026, 9, 5),
+      ],
+      now: DateTime(2026, 9, 20),
+    );
+    final summary = buildPartnerSummary(
+      input: input,
+      enabledFields: {
+        PartnerFields.nextPeriodEta,
+        PartnerFields.periodDates,
+        PartnerFields.fertileWindow,
+      },
+    );
+    await snap(
+      tester,
+      'partner_mirror',
+      Scaffold(
+        backgroundColor: const Color(0xFFFDF7F4),
+        body: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: MirrorPreview(summary: summary, viewerName: 'Aarav'),
+          ),
         ),
       ),
     );
