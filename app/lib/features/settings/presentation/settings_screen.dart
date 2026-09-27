@@ -145,6 +145,11 @@ class _SettingsBody extends ConsumerWidget {
     );
     if (confirm == true) {
       await ref.read(userRoleStateProvider.notifier).setRole(picked);
+      // A new tracker/explorer must not be left on the supporter Settings
+      // screen (no tab bar there): take them straight to their new home.
+      if (context.mounted && picked != UserRole.supporter) {
+        context.go('/home');
+      }
     }
   }
 

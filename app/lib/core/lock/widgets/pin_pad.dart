@@ -15,11 +15,16 @@ class PinPad extends StatefulWidget {
     required this.onCompleted,
     this.showError = false,
     this.errorText,
+    this.enabled = true,
   });
 
   final ValueChanged<String> onCompleted;
   final bool showError;
   final String? errorText;
+
+  /// When false (e.g. during a brute-force lockout) taps are ignored and
+  /// the pad renders dimmed.
+  final bool enabled;
 
   @override
   State<PinPad> createState() => _PinPadState();
@@ -29,6 +34,7 @@ class _PinPadState extends State<PinPad> {
   String _pin = '';
 
   void _tap(String digit) {
+    if (!widget.enabled) return;
     if (_pin.length >= AppLockController.pinLength) return;
     HapticFeedback.lightImpact();
     setState(() => _pin += digit);
@@ -42,6 +48,7 @@ class _PinPadState extends State<PinPad> {
   }
 
   void _backspace() {
+    if (!widget.enabled) return;
     if (_pin.isEmpty) return;
     HapticFeedback.lightImpact();
     setState(() => _pin = _pin.substring(0, _pin.length - 1));
@@ -50,58 +57,61 @@ class _PinPadState extends State<PinPad> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(AppLockController.pinLength, (i) {
-            final filled = i < _pin.length;
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 120),
-              width: 18,
-              height: 18,
-              margin: const EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: filled ? SakhiColors.primary : Colors.transparent,
-                border: Border.all(
-                  color: widget.showError
-                      ? theme.colorScheme.error
-                      : filled
-                      ? SakhiColors.primary
-                      : SakhiColors.border,
-                  width: 1.5,
+    return Opacity(
+      opacity: widget.enabled ? 1.0 : 0.4,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(AppLockController.pinLength, (i) {
+              final filled = i < _pin.length;
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 120),
+                width: 18,
+                height: 18,
+                margin: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: filled ? SakhiColors.primary : Colors.transparent,
+                  border: Border.all(
+                    color: widget.showError
+                        ? theme.colorScheme.error
+                        : filled
+                        ? SakhiColors.primary
+                        : SakhiColors.border,
+                    width: 1.5,
+                  ),
                 ),
+              );
+            }),
+          ),
+          if (widget.showError && widget.errorText != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              widget.errorText!,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.error,
               ),
-            );
-          }),
-        ),
-        if (widget.showError && widget.errorText != null) ...[
-          const SizedBox(height: 12),
-          Text(
-            widget.errorText!,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.error,
             ),
+          ],
+          const SizedBox(height: 28),
+          _KeypadRow(labels: const ['1', '2', '3'], onTap: _tap),
+          _KeypadRow(labels: const ['4', '5', '6'], onTap: _tap),
+          _KeypadRow(labels: const ['7', '8', '9'], onTap: _tap),
+          _KeypadRow(
+            labels: const ['', '0', '⌫'],
+            onTap: (label) {
+              if (label == '⌫') {
+                _backspace();
+              } else if (label.isNotEmpty) {
+                _tap(label);
+              }
+            },
+            isAction: (label) => label == '⌫',
           ),
         ],
-        const SizedBox(height: 28),
-        _KeypadRow(labels: const ['1', '2', '3'], onTap: _tap),
-        _KeypadRow(labels: const ['4', '5', '6'], onTap: _tap),
-        _KeypadRow(labels: const ['7', '8', '9'], onTap: _tap),
-        _KeypadRow(
-          labels: const ['', '0', '⌫'],
-          onTap: (label) {
-            if (label == '⌫') {
-              _backspace();
-            } else if (label.isNotEmpty) {
-              _tap(label);
-            }
-          },
-          isAction: (label) => label == '⌫',
-        ),
-      ],
+      ),
     );
   }
 }

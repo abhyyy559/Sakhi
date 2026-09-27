@@ -18,6 +18,9 @@ part 'partner_providers.g.dart';
 PartnerSummaryInput partnerSummaryInput(Ref ref) {
   final latest = ref.watch(latestCycleStreamProvider).value;
   final avgLength = ref.watch(averageCycleLengthValueProvider);
+  // The owner's own prediction — the partner summary must never contradict
+  // what the owner sees on Home.
+  final predictedNext = ref.watch(nextPeriodEtaProvider);
   if (latest == null) return PartnerSummaryInput();
   final start = dateOnly(latest.startDate);
   final today = dateOnly(DateTime.now());
@@ -35,6 +38,7 @@ PartnerSummaryInput partnerSummaryInput(Ref ref) {
     latestPeriodStart: start,
     avgCycleLength: avgLength,
     currentPeriodDates: periodDates,
+    predictedNext: predictedNext,
     now: today,
   );
 }

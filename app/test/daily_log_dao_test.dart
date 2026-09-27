@@ -1,0 +1,65 @@
+import 'package:drift/drift.dart' hide isNotNull;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:sakhi/core/database/app_database.dart';
+
+/// Regression tests for the P0 upsert crash: saving a daily log twice for
+/// the same date (double-tap, concurrent saves) used to throw a
+/// UNIQUE-constraint error because drift's default conflict target is the
+/// primary key, not the unique date column. Same story for symptoms.
+void main() {
+  late AppDatabase db;
+
+  setUp(() async {
+    db = AppDatabase(NativeDatabase.memory());
+    // Mirror the app's open path: foreign keys are enforced via PRAGMA.
+    await db.customStatement('PRAGMA foreign_keys = ON;');
+    addTearDown(db.close);
+  });
+
+  DailyLogsCompanion logOn(DateTime date, {int? mood}) =>
+      DailyLogsCompanion.insert(date: date, mood: Value(mood));
+
+  test('double save for the same date converges instead of crashing', () async {
+    final date = DateTime(2026, 9, 27);
+    await db.dailyLogDao.upsert(logOn(date, mood: 2));
+    // Second save for the same day — e.g. a double-tap or a concurrent
+    // write racing the first.
+    await db.dailyLogDao.upsert(logOn(date, mood: 4));
+
+    final logs = await db.dailyLogDao.watchByDate(date).first;
+    expect(logs, isNotNull);
+    expect(logs!.mood, 4);
+  });
+
+  test('duplicate symptom upsert updates instead of crashing', () async {
+    final date = DateTime(2026, 9, 27);
+    final logId = await db.dailyLogDao.upsert(logOn(date));
+
+    SymptomsCompanion symptom(int severity) => SymptomsCompanion.insert(
+      dailyLogId: logId,
+      symptomType: 'cramps',
+      severity: Value(severity),
+    );
+
+    await db.dailyLogDao.upsertSymptom(symptom(2));
+    await db.dailyLogDao.upsertSymptom(symptom(5));
+
+    final symptoms = await db.dailyLogDao.getSymptoms(logId);
+    expect(symptoms, hasLength(1));
+    expect(symptoms.single.severity, 5);
+  });
+
+  test('deleting a daily log cascades to its symptoms', () async {
+    final date = DateTime(2026, 9, 27);
+    final logId = await db.dailyLogDao.upsert(logOn(date));
+    await db.dailyLogDao.upsertSymptom(
+      SymptomsCompanion.insert(dailyLogId: logId, symptomType: 'cramps'),
+    );
+
+    await (db.delete(db.dailyLogs)..where((l) => l.id.equals(logId))).go();
+
+    expect(await db.dailyLogDao.getSymptoms(logId), isEmpty);
+  });
+}

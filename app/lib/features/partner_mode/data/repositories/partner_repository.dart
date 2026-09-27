@@ -113,25 +113,29 @@ class PartnerRepository {
         'A share is already active. Stop sharing first to start a new one.',
       );
     }
-    final id = await _dao.createConnection(
-      PartnerConnectionsCompanion.insert(
-        displayName: Value(displayName),
-        partnerDeviceId: partnerDeviceId,
-        connectionCode: connectionCode,
-        scopePreset: Value(scopePreset.storageKey),
-        expiresAt: Value(expiresAt),
-      ),
-    );
-    await _dao.seedScopes(id);
-    await _applyFields(id, scopePreset, enabledFields);
-    await _audit(
-      id,
-      PartnerAuditEvents.grant,
-      'Sharing started with $displayName '
-      '(${scopePreset.label}, '
-      '${expiresAt == null ? 'until stopped' : 'expires ${_fmtDate(expiresAt)}'}).',
-    );
-    return id;
+    // One transaction: a crash must never leave a grant row without its
+    // scope rows (or vice versa) — half-created consent is a privacy bug.
+    return _dao.transaction(() async {
+      final id = await _dao.createConnection(
+        PartnerConnectionsCompanion.insert(
+          displayName: Value(displayName),
+          partnerDeviceId: partnerDeviceId,
+          connectionCode: connectionCode,
+          scopePreset: Value(scopePreset.storageKey),
+          expiresAt: Value(expiresAt),
+        ),
+      );
+      await _dao.seedScopes(id);
+      await _applyFields(id, scopePreset, enabledFields);
+      await _audit(
+        id,
+        PartnerAuditEvents.grant,
+        'Sharing started with $displayName '
+        '(${scopePreset.label}, '
+        '${expiresAt == null ? 'until stopped' : 'expires ${_fmtDate(expiresAt)}'}).',
+      );
+      return id;
+    });
   }
 
   Future<void> _applyFields(
@@ -151,16 +155,18 @@ class PartnerRepository {
   Future<void> setScopePreset(int id, PartnerScopePreset preset) async {
     final conn = await _dao.getConnection(id);
     if (conn == null) return;
-    await _dao.updateConnection(
-      id,
-      PartnerConnectionsCompanion(scopePreset: Value(preset.storageKey)),
-    );
-    await _applyFields(id, preset, const {});
-    await _audit(
-      id,
-      PartnerAuditEvents.scopeChange,
-      'Scope changed to "${preset.label}".',
-    );
+    await _dao.transaction(() async {
+      await _dao.updateConnection(
+        id,
+        PartnerConnectionsCompanion(scopePreset: Value(preset.storageKey)),
+      );
+      await _applyFields(id, preset, const {});
+      await _audit(
+        id,
+        PartnerAuditEvents.scopeChange,
+        'Scope changed to "${preset.label}".',
+      );
+    });
   }
 
   /// Flips one field toggle (custom scope). Audited with the plain-language
@@ -169,21 +175,23 @@ class PartnerRepository {
     if (!SharedScopeFields.all.contains(fieldName)) return;
     final conn = await _dao.getConnection(id);
     if (conn == null) return;
-    if (conn.scopePreset != PartnerScopePreset.custom.storageKey) {
-      await _dao.updateConnection(
+    await _dao.transaction(() async {
+      if (conn.scopePreset != PartnerScopePreset.custom.storageKey) {
+        await _dao.updateConnection(
+          id,
+          PartnerConnectionsCompanion(
+            scopePreset: Value(PartnerScopePreset.custom.storageKey),
+          ),
+        );
+      }
+      await _dao.setScope(id, fieldName, enabled);
+      final info = PartnerFieldInfo.all[fieldName];
+      await _audit(
         id,
-        PartnerConnectionsCompanion(
-          scopePreset: Value(PartnerScopePreset.custom.storageKey),
-        ),
+        PartnerAuditEvents.scopeChange,
+        '"${info?.title ?? fieldName}" ${enabled ? 'turned on' : 'turned off'}.',
       );
-    }
-    await _dao.setScope(id, fieldName, enabled);
-    final info = PartnerFieldInfo.all[fieldName];
-    await _audit(
-      id,
-      PartnerAuditEvents.scopeChange,
-      '"${info?.title ?? fieldName}" ${enabled ? 'turned on' : 'turned off'}.',
-    );
+    });
   }
 
   Future<Set<String>> enabledFields(int connectionId) async {
@@ -206,12 +214,14 @@ class PartnerRepository {
         !at.isAfter(active.expiresAt!)) {
       return const [];
     }
-    await _dao.markExpired(active.id, at);
-    await _audit(
-      active.id,
-      PartnerAuditEvents.expired,
-      'Sharing with ${active.displayName} expired.',
-    );
+    await _dao.transaction(() async {
+      await _dao.markExpired(active.id, at);
+      await _audit(
+        active.id,
+        PartnerAuditEvents.expired,
+        'Sharing with ${active.displayName} expired.',
+      );
+    });
     return [active.id];
   }
 
@@ -225,20 +235,22 @@ class PartnerRepository {
     final names = fields
         .map((f) => PartnerFieldInfo.all[f]?.title ?? f)
         .join(', ');
-    await _dao.updateConnection(
-      id,
-      PartnerConnectionsCompanion(
-        expiresAt: Value(newExpiry),
-        status: const Value('active'),
-      ),
-    );
-    await _audit(
-      id,
-      PartnerAuditEvents.renewal,
-      'Sharing renewed '
-      '(${newExpiry == null ? 'until stopped' : 'until ${_fmtDate(newExpiry)}'}). '
-      'Current scope: ${names.isEmpty ? 'nothing selected' : names}.',
-    );
+    await _dao.transaction(() async {
+      await _dao.updateConnection(
+        id,
+        PartnerConnectionsCompanion(
+          expiresAt: Value(newExpiry),
+          status: const Value('active'),
+        ),
+      );
+      await _audit(
+        id,
+        PartnerAuditEvents.renewal,
+        'Sharing renewed '
+        '(${newExpiry == null ? 'until stopped' : 'until ${_fmtDate(newExpiry)}'}). '
+        'Current scope: ${names.isEmpty ? 'nothing selected' : names}.',
+      );
+    });
   }
 
   // -- Revocation -----------------------------------------------------------
@@ -254,16 +266,22 @@ class PartnerRepository {
   /// partner's phone can't be taken back.
   Future<void> revokeConnection(int id) async {
     final conn = await _dao.getConnection(id);
-    await _dao.revoke(id, DateTime.now());
+    // Unknown id: nothing to revoke and nothing honest to audit — a
+    // phantom audit row would imply a grant that never existed.
+    if (conn == null) return;
+    // Keys first: the safety invariant is "no key = no future sync", so the
+    // dangerous direction (keys survive a DB failure) must be impossible.
+    // These are secure-storage writes, outside the DB transaction below.
     await _keys.delete(PartnerKeyStore.connectionKey(id));
     await _keys.delete(PartnerKeyStore.pairingKey());
-    await _audit(
-      id,
-      PartnerAuditEvents.revoked,
-      conn == null
-          ? 'Sharing stopped.'
-          : 'Sharing with ${conn.displayName} stopped. Future updates blocked.',
-    );
+    await _dao.transaction(() async {
+      await _dao.revoke(id, DateTime.now());
+      await _audit(
+        id,
+        PartnerAuditEvents.revoked,
+        'Sharing with ${conn.displayName} stopped. Future updates blocked.',
+      );
+    });
   }
 
   /// One-tap "Stop sharing" for the currently active grant, if any.
@@ -285,19 +303,21 @@ class PartnerRepository {
   Future<void> recordSync(int connectionId, String summaryJson) async {
     final hash = sha256.convert(utf8.encode(summaryJson)).toString();
     final now = DateTime.now();
-    await _dao.updateConnection(
-      connectionId,
-      PartnerConnectionsCompanion(
-        lastSyncedAt: Value(now),
-        lastSummaryHash: Value<String?>(hash),
-      ),
-    );
-    await _audit(
-      connectionId,
-      PartnerAuditEvents.summarySent,
-      'Summary synced.',
-      summaryHash: hash,
-    );
+    await _dao.transaction(() async {
+      await _dao.updateConnection(
+        connectionId,
+        PartnerConnectionsCompanion(
+          lastSyncedAt: Value(now),
+          lastSummaryHash: Value<String?>(hash),
+        ),
+      );
+      await _audit(
+        connectionId,
+        PartnerAuditEvents.summarySent,
+        'Summary synced.',
+        summaryHash: hash,
+      );
+    });
   }
 
   Future<void> recordPairing(int? connectionId, String detail) =>
@@ -305,6 +325,15 @@ class PartnerRepository {
 
   Future<void> recordPairingFailure(int? connectionId, String detail) =>
       _audit(connectionId, PartnerAuditEvents.pairingFailed, detail);
+
+  /// Optimistic audit row written BEFORE the summary bytes leave the
+  /// device. [recordSync] completes the pair afterwards; if the app dies
+  /// in between, the trail still shows the attempt.
+  Future<void> recordSummarySending(int? connectionId) => _audit(
+    connectionId,
+    PartnerAuditEvents.summarySending,
+    'Sending summary…',
+  );
 
   // -- Partner side ----------------------------------------------------------
 

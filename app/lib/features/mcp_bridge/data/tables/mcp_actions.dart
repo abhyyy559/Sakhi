@@ -4,6 +4,12 @@ import '../../../partner_mode/data/tables/partner_connections.dart';
 
 /// Append-only audit log of care actions. In MVP the "MCP bridge" is a stub:
 /// rows record intent + deep-link handoff, NOT a live MCP tool call.
+///
+/// NOTE (v1 schema review): this table currently has no writers — the
+/// partner care-action UI is not built yet. It is kept deliberately as
+/// reserved schema for that feature (dropping it would force a v3
+/// migration for zero runtime benefit). Before v1 ships, either wire the
+/// writers or drop the table.
 class McpActions extends Table {
   @override
   String get tableName => 'mcp_actions';

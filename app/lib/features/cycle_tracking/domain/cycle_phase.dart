@@ -33,8 +33,16 @@ extension CyclePhaseLabel on CyclePhase {
 
 DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
-int _daysBetween(DateTime a, DateTime b) =>
-    _dateOnly(b).difference(_dateOnly(a)).inDays;
+/// Calendar-day difference, DST-safe.
+///
+/// Uses UTC construction so a 23/25-hour local day (spring-forward /
+/// fall-back) still counts as exactly one calendar day. The old
+/// `difference(...).inDays` approach truncated those to 0 on spring-forward.
+int _daysBetween(DateTime a, DateTime b) {
+  final ua = DateTime.utc(a.year, a.month, a.day);
+  final ub = DateTime.utc(b.year, b.month, b.day);
+  return ub.difference(ua).inDays;
+}
 
 /// Returns the cycle phase for [date] given the [cycleStart] date.
 ///
@@ -74,25 +82,38 @@ class PeriodCycle {
 ///
 /// Uses at most the last 3 observed intervals; falls back to [fallback]
 /// (default 28) when fewer than 2 period starts are known.
+///
+/// Defensive: non-positive intervals (duplicate or out-of-order starts that
+/// slipped past validation) are dropped, and a mean outside 10–90 days —
+/// not a plausible cycle length — falls back rather than poisoning
+/// predictions (a zero/negative average previously sent
+/// [predictedNextPeriod] into an infinite loop; a huge one would push
+/// predictions years out).
 int averageCycleLength(List<PeriodCycle> cycles, {int fallback = 28}) {
   final sorted = List<PeriodCycle>.from(cycles)
     ..sort((a, b) => a.startDate.compareTo(b.startDate));
   final intervals = <int>[];
   for (var i = 1; i < sorted.length; i++) {
-    intervals.add(_daysBetween(sorted[i - 1].startDate, sorted[i].startDate));
+    final days = _daysBetween(sorted[i - 1].startDate, sorted[i].startDate);
+    if (days > 0) intervals.add(days);
   }
   if (intervals.isEmpty) return fallback;
   final recent = intervals.length > 3
       ? intervals.sublist(intervals.length - 3)
       : intervals;
-  return (recent.reduce((a, b) => a + b) / recent.length).round();
+  final mean = (recent.reduce((a, b) => a + b) / recent.length).round();
+  if (mean < 10 || mean > 90) return fallback;
+  return mean;
 }
 
 /// Predicted next period start date (date-normalized).
 ///
-/// Based on the last known period start + [averageCycleLength]. If the
-/// prediction falls before [from] (defaults to today) the user is late, so
-/// whole average-length steps are added until the date is today or later.
+/// Based on the last known period start + [averageCycleLength]. The true
+/// predicted date is returned even when it lies before [from] (defaults to
+/// today) — that is exactly how the UI knows the user is late (the Home
+/// "N days late" copy and the partner summary both key off a past date).
+/// Stepping the prediction forward past today would hide lateness, the
+/// single most important state for a period tracker.
 DateTime predictedNextPeriod(
   List<PeriodCycle> cycles, {
   DateTime? from,
@@ -104,10 +125,7 @@ DateTime predictedNextPeriod(
   }
   final sorted = List<PeriodCycle>.from(cycles)
     ..sort((a, b) => a.startDate.compareTo(b.startDate));
-  final avg = averageCycleLength(sorted, fallback: fallback);
-  var predicted = _dateOnly(sorted.last.startDate).add(Duration(days: avg));
-  while (predicted.isBefore(today)) {
-    predicted = predicted.add(Duration(days: avg));
-  }
-  return predicted;
+  var avg = averageCycleLength(sorted, fallback: fallback);
+  if (avg <= 0) avg = fallback;
+  return _dateOnly(sorted.last.startDate.add(Duration(days: avg)));
 }

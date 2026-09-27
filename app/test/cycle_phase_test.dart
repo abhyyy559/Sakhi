@@ -1,0 +1,135 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
+
+/// Regression tests for the prediction helpers.
+///
+/// This file guards the P0 that once lived here: a zero/negative average
+/// cycle length sent [predictedNextPeriod] into an infinite loop. It also
+/// pins the lateness contract — the true predicted date is returned even
+/// when it lies in the past, because hiding lateness would defeat the
+/// tracker's core job.
+PeriodCycle _c(int year, int month, int day) =>
+    PeriodCycle(startDate: DateTime(year, month, day));
+
+void main() {
+  group('averageCycleLength', () {
+    test('empty list falls back', () {
+      expect(averageCycleLength([]), 28);
+      expect(averageCycleLength([], fallback: 30), 30);
+    });
+
+    test('single cycle falls back — no interval observed yet', () {
+      expect(averageCycleLength([_c(2026, 9, 1)]), 28);
+    });
+
+    test('measures the observed interval', () {
+      expect(averageCycleLength([_c(2026, 8, 4), _c(2026, 9, 1)]), 28);
+    });
+
+    test('sorts out-of-order starts defensively', () {
+      expect(averageCycleLength([_c(2026, 9, 1), _c(2026, 8, 4)]), 28);
+    });
+
+    test('drops non-positive intervals instead of poisoning the mean', () {
+      // Duplicate start + one real interval: the zero-day gap must not
+      // drag the mean toward zero (the old P0).
+      expect(
+        averageCycleLength([_c(2026, 8, 4), _c(2026, 8, 4), _c(2026, 9, 1)]),
+        28,
+      );
+    });
+
+    test('implausibly short mean falls back', () {
+      expect(averageCycleLength([_c(2026, 9, 20), _c(2026, 9, 25)]), 28);
+    });
+
+    test('implausibly long mean falls back', () {
+      expect(averageCycleLength([_c(2026, 1, 1), _c(2026, 9, 1)]), 28);
+    });
+
+    test('uses at most the last 3 intervals', () {
+      final cycles = [
+        _c(2026, 1, 1),
+        _c(2026, 1, 29), // 28
+        _c(2026, 2, 26), // 28
+        _c(2026, 4, 7), // 40 — must not skew the mean beyond the window
+        _c(2026, 5, 5), // 28
+      ];
+      // Last three intervals: 28, 40, 28 → mean 32.
+      expect(averageCycleLength(cycles), 32);
+    });
+  });
+
+  group('predictedNextPeriod', () {
+    test('empty list: today + fallback', () {
+      expect(
+        predictedNextPeriod([], from: DateTime(2026, 9, 27)),
+        DateTime(2026, 10, 25),
+      );
+    });
+
+    test(
+      'late user: the true past date is returned, never stepped forward',
+      () {
+        // Last start 40 days ago on a 28-day average → expected 12 days ago.
+        // Advancing the prediction past today would hide lateness.
+        final from = DateTime(2026, 9, 27);
+        final predicted = predictedNextPeriod([_c(2026, 8, 18)], from: from);
+        expect(predicted, DateTime(2026, 9, 15));
+        expect(predicted.isBefore(from), isTrue);
+      },
+    );
+
+    test('late across several cycles keeps the earliest missed date', () {
+      final from = DateTime(2026, 9, 27);
+      final predicted = predictedNextPeriod([
+        _c(2026, 7, 21),
+        _c(2026, 8, 18),
+      ], from: from);
+      // 28-day average from Aug 18 → Sep 15, still the past.
+      expect(predicted, DateTime(2026, 9, 15));
+    });
+
+    test('on-time user: future date', () {
+      expect(
+        predictedNextPeriod([_c(2026, 9, 10)], from: DateTime(2026, 9, 27)),
+        DateTime(2026, 10, 8),
+      );
+    });
+
+    test('result is date-normalized even with timed inputs', () {
+      final predicted = predictedNextPeriod([
+        PeriodCycle(startDate: DateTime(2026, 9, 10, 15, 30)),
+      ], from: DateTime(2026, 9, 27, 8, 45));
+      expect(predicted, DateTime(2026, 10, 8));
+    });
+  });
+
+  group('phaseForDay', () {
+    test('day boundaries follow the product spec', () {
+      final start = DateTime(2026, 9, 1);
+      expect(
+        phaseForDay(cycleStart: start, date: DateTime(2026, 9, 1)),
+        CyclePhase.menstrual,
+      );
+      expect(
+        phaseForDay(cycleStart: start, date: DateTime(2026, 9, 6)),
+        CyclePhase.follicular,
+      );
+      expect(
+        phaseForDay(cycleStart: start, date: DateTime(2026, 9, 14)),
+        CyclePhase.ovulatory,
+      );
+      expect(
+        phaseForDay(cycleStart: start, date: DateTime(2026, 9, 17)),
+        CyclePhase.luteal,
+      );
+      // Late days past any cycle length stay luteal ("late").
+      expect(
+        phaseForDay(cycleStart: start, date: DateTime(2026, 10, 15)),
+        CyclePhase.luteal,
+      );
+    });
+  });
+}

@@ -14,6 +14,14 @@ class PartnerDao {
 
   final AppDatabase _db;
 
+  /// Runs [action] in a single database transaction. Multi-step consent
+  /// writes (grant, scope change, renew, revoke, sync bookkeeping, share
+  /// replacement) must go through this so a crash mid-sequence can never
+  /// leave consent half-applied — e.g. an ended share with no replacement
+  /// inserted, or a grant row with no scope rows.
+  Future<T> transaction<T>(Future<T> Function() action) =>
+      _db.transaction(action);
+
   // -- Connections --------------------------------------------------------
 
   /// Active (non-revoked, non-expired-status) connections, newest first.
@@ -186,10 +194,14 @@ class PartnerDao {
   }
 
   /// One active share at a time: ends any existing share before inserting.
-  Future<int> replaceActiveShare(ReceivedSharesCompanion entry) async {
-    await (_db.update(_db.receivedShares)..where((s) => s.endedAt.isNull()))
-        .write(ReceivedSharesCompanion(endedAt: Value(DateTime.now())));
-    return _db.into(_db.receivedShares).insert(entry);
+  /// Atomic: ending the old share and inserting the new one are one
+  /// transaction, so a crash can't leave the partner with no active share.
+  Future<int> replaceActiveShare(ReceivedSharesCompanion entry) {
+    return _db.transaction(() async {
+      await (_db.update(_db.receivedShares)..where((s) => s.endedAt.isNull()))
+          .write(ReceivedSharesCompanion(endedAt: Value(DateTime.now())));
+      return _db.into(_db.receivedShares).insert(entry);
+    });
   }
 
   Future<int> updateShare(int id, ReceivedSharesCompanion entry) {

@@ -70,9 +70,13 @@ GoRouter appRouter(Ref ref) {
     initialLocation: '/home',
     refreshListenable: Listenable.merge([onboardingRefresh, roleRefresh]),
     redirect: (context, state) {
-      final done = onboardingRefresh.value ?? false;
+      final done = onboardingRefresh.value;
       final path = state.uri.path;
       final onOnboarding = path == '/onboarding';
+      // Onboarding state still loading: park on the neutral boot screen,
+      // same as the role below. Never guess — treating "unknown" as false
+      // flashes onboarding at returning users on every cold start.
+      if (done == null) return path == '/boot' ? null : '/boot';
       if (!done && !onOnboarding) return '/onboarding';
       if (!done) return null;
       // Onboarding is complete from here.

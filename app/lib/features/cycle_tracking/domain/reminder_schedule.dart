@@ -42,14 +42,21 @@ abstract final class ReminderIds {
 ///
 /// Ovulation is estimated at `cycleLength - 14` days after the period starts;
 /// the fertile window spans the 5 days before ovulation through the day after.
+/// The ovulation offset is clamped to >= 0 so degenerate inputs (e.g. a zero
+/// cycle length from corrupt data) can't push ovulation before the period,
+/// and the window start is clamped to the period start itself: for very
+/// short cycles the raw fertile window would otherwise begin days before
+/// the period it belongs to, which is confusing and not actionable.
 ({DateTime start, DateTime end}) predictedFertileWindow({
   required DateTime periodStart,
   required int cycleLength,
 }) {
   final start = DateTime(periodStart.year, periodStart.month, periodStart.day);
-  final ovulation = start.add(Duration(days: cycleLength - 14));
+  final ovulationOffset = (cycleLength - 14).clamp(0, 1 << 30);
+  final ovulation = start.add(Duration(days: ovulationOffset));
+  final windowStart = ovulation.subtract(const Duration(days: 5));
   return (
-    start: ovulation.subtract(const Duration(days: 5)),
+    start: windowStart.isBefore(start) ? start : windowStart,
     end: ovulation.add(const Duration(days: 1)),
   );
 }

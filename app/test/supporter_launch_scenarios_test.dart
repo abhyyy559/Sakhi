@@ -206,17 +206,18 @@ void main() {
         findsOneWidget,
       );
       await tester.tap(find.text('Switch'));
-      await tester.pumpAndSettle();
+      // No pumpAndSettle: /home owns repeating animations, so it never
+      // settles (see pumpRouter above). Fixed pumps instead.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('sakhi_user_role'), 'tracker');
 
-      // Re-rendered in place for the tracker role: no bottom bar on
-      // Settings (trackers use the app-bar back to Home), and the
-      // leading button now targets /home.
-      expect(find.byType(NavigationDestination), findsNothing);
-
-      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      // The role switch takes the new tracker straight to /home — nobody
+      // is left stranded on the supporter Settings screen, and no manual
+      // back-tap is needed.
       // HomeScreen has async init (Drift reads); wait for it to land.
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 300));

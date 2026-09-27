@@ -79,7 +79,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       final roleState = ref.read(userRoleStateProvider.notifier);
       await roleState.setRole(role);
       await roleState.saveIdentity(_identity);
-      ref.read(onboardingStateProvider.notifier).complete();
+      // Awaited: the router redirect listens to this state, and navigating
+      // before the flag commits makes the redirect bounce back to
+      // onboarding for a frame.
+      await ref.read(onboardingStateProvider.notifier).complete();
       if (mounted) {
         context.go(role == UserRole.supporter ? '/partner' : '/home');
       }
@@ -574,7 +577,9 @@ class _ChoiceCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: Colors.white,
+          // Theme-aware: hard white cards are unreadable in dark mode
+          // (near-white text on white).
+          color: theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(sakhiCardRadius),
           border: Border.all(
             color: selected ? sakhiBlushRose : theme.colorScheme.outlineVariant,
@@ -791,7 +796,8 @@ class _PrivacyRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        // Theme-aware (see _ChoiceCard): hard white is unreadable in dark.
+        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(sakhiCardRadius),
         border: Border.all(color: theme.colorScheme.outlineVariant),
         boxShadow: const [sakhiSoftShadow],
@@ -1124,7 +1130,9 @@ class _DatePage extends StatelessWidget {
                             horizontal: 24,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            // Theme-aware (see _ChoiceCard): hard white is
+                            // unreadable in dark mode.
+                            color: theme.colorScheme.surface,
                             borderRadius: BorderRadius.circular(28),
                             border: Border.all(
                               color: theme.colorScheme.outlineVariant,

@@ -39,7 +39,11 @@ class CycleStats {
     final periodLengths = <int>[];
     for (final c in sortedAsc) {
       if (c.endDate != null) {
-        periodLengths.add(daysBetween(c.startDate, c.endDate!) + 1);
+        final days = daysBetween(c.startDate, c.endDate!) + 1;
+        // Sane range only: an end date before the start (or an absurdly long
+        // bleed) is corrupt input, not data. Home's stats apply the same
+        // filter so both surfaces always agree.
+        if (days > 0 && days <= 14) periodLengths.add(days);
       }
     }
 
@@ -64,7 +68,10 @@ class CycleStats {
         regularityLabel = 'Very regular';
       } else if (variation <= 5) {
         regularityLabel = 'Fairly regular';
-      } else if (variation <= 8) {
+      } else if (variation <= 9) {
+        // FIGO threshold used by the flag engine and the doctor PDF is
+        // "variation > 9 days = irregular" — the label must agree with it,
+        // otherwise Insights says "Irregular" while no flag fires.
         regularityLabel = 'Somewhat irregular';
       } else {
         regularityLabel = 'Irregular';

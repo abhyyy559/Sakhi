@@ -12,6 +12,7 @@ import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
+import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
@@ -158,7 +159,11 @@ class _CycleHome extends ConsumerWidget {
         const SizedBox(height: 20),
         _HeroCard(day: day, avgLength: avgLength, phase: phase),
         const SizedBox(height: 16),
-        _PredictionPills(eta: nextEta, cycleStart: cycle.startDate),
+        _PredictionPills(
+          eta: nextEta,
+          cycleStart: cycle.startDate,
+          cycleLength: avgLength,
+        ),
         if (!minimalHome) ...[
           const SizedBox(height: 16),
           const _QuickLogCard(),
@@ -320,10 +325,15 @@ String _phaseSubtext(CyclePhase phase, int day, int avgLength) {
 
 /// Two tappable prediction pills: next period + fertile window.
 class _PredictionPills extends StatelessWidget {
-  const _PredictionPills({required this.eta, required this.cycleStart});
+  const _PredictionPills({
+    required this.eta,
+    required this.cycleStart,
+    required this.cycleLength,
+  });
 
   final DateTime? eta;
   final DateTime cycleStart;
+  final int cycleLength;
 
   @override
   Widget build(BuildContext context) {
@@ -344,7 +354,7 @@ class _PredictionPills extends StatelessWidget {
             icon: Icons.spa_outlined,
             color: CyclePhase.ovulatory.color,
             title: 'Fertile window',
-            subtitle: _fertileSubtitle(cycleStart),
+            subtitle: _fertileSubtitle(cycleStart, cycleLength),
             onTap: () => context.go('/calendar'),
           ),
         ),
@@ -367,10 +377,17 @@ String _periodSubtitle(DateTime? eta) {
   return DateFormat('EEE, MMM d').format(eta);
 }
 
-/// Fertile window ≈ cycle days 12–16 (ovulation ~day 14).
-String _fertileSubtitle(DateTime cycleStart) {
-  final start = dateOnly(cycleStart).add(const Duration(days: 11));
-  final end = dateOnly(cycleStart).add(const Duration(days: 15));
+/// Fertile window from the same engine that drives reminders
+/// ([predictedFertileWindow]) — the Home card and the reminder schedule can
+/// never disagree again. (The phase model's fixed day-14–16 ovulatory band is
+/// a separate documented simplification.)
+String _fertileSubtitle(DateTime cycleStart, int cycleLength) {
+  final window = predictedFertileWindow(
+    periodStart: cycleStart,
+    cycleLength: cycleLength,
+  );
+  final start = dateOnly(window.start);
+  final end = dateOnly(window.end);
   final now = today();
   final range =
       '${DateFormat('MMM d').format(start)}–${DateFormat('MMM d').format(end)}';

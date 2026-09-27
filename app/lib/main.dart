@@ -1,20 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:sakhi/core/database/database_provider.dart';
 import 'package:sakhi/core/database/encrypted_database.dart';
 import 'package:sakhi/core/lock/widgets/app_lock_gate.dart';
 import 'package:sakhi/core/notifications/reminder_providers.dart';
 import 'package:sakhi/core/routing/app_router.dart';
 import 'package:sakhi/core/theme/app_theme.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/providers/age_range_provider.dart';
+import 'package:sakhi/features/partner_mode/data/repositories/partner_repository.dart';
 
 /// App bootstrap gate.
 ///
-/// TODO: await the app database open here (the database provider from
-/// the data layer) and show [BootstrapSplash] until it is ready. Surfaces a
-/// retry / start-fresh path on unrecoverable errors. Note: the database is
-/// NOT encrypted yet (stock sqlite; SQLCipher is on the roadmap) — no copy
-/// in this file may claim otherwise.
-final appBootstrapProvider = FutureProvider<bool>((ref) async => true);
+/// Verifies the database actually opens before the app renders: corruption
+/// or file-lock failures land on the retry/start-fresh screen instead of
+/// surfacing as a crash at the first query. Also runs the partner-expiry
+/// sweep at launch (idempotent — the partner screen re-reads the stamped
+/// state for its renewal prompt).
+///
+/// Note: the database is NOT encrypted yet (stock sqlite; SQLCipher is on
+/// the roadmap) — no copy in this file may claim otherwise.
+final appBootstrapProvider = FutureProvider<bool>((ref) async {
+  final db = ref.watch(appDatabaseProvider);
+  await db.customSelect('SELECT 1').get();
+  await ref.watch(partnerRepositoryProvider).sweepExpired();
+  return true;
+});
 
 void main() {
   runApp(const ProviderScope(child: SakhiApp()));
@@ -135,7 +146,23 @@ class BootstrapError extends ConsumerWidget {
               const SizedBox(height: 8),
               OutlinedButton(
                 onPressed: () async {
+                  // Close the open database BEFORE deleting its file: on
+                  // Android, unlinking an open sqlite file leaves the old
+                  // handle writing to a ghost inode while a fresh open
+                  // creates a new file — a split-brain the next launch
+                  // would inherit.
+                  try {
+                    await ref.read(appDatabaseProvider).close();
+                  } catch (_) {
+                    // Already closed/broken — that's why we're here.
+                  }
+                  ref.invalidate(appDatabaseProvider);
                   await deleteAppDatabase();
+                  // A true fresh start must not inherit the previous
+                  // install's age range — it drives the adolescent guard
+                  // for irregular-cycle flags.
+                  await saveAgeRange(null);
+                  ref.invalidate(ageRangeProvider);
                   ref.invalidate(appBootstrapProvider);
                 },
                 child: const Text('Start fresh'),

@@ -43,6 +43,11 @@ abstract final class PartnerAuditEvents {
   static const revoked = 'revoked';
   static const expired = 'expired';
   static const summarySent = 'summary_sent';
+
+  /// Written BEFORE the summary bytes leave the device. If the app crashes
+  /// mid-send, the trail still shows an attempt — a missing row must never
+  /// be the only evidence a partner received data.
+  static const summarySending = 'summary_sending';
   static const pairingStarted = 'pairing_started';
   static const pairingFailed = 'pairing_failed';
 }

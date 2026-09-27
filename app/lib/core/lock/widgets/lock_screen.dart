@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,9 +11,10 @@ import 'package:sakhi/core/theme/sakhi_design.dart';
 /// Full-screen lock shown when [lockedProvider] is true.
 ///
 /// Deliberately discreet: no cycle imagery, no health words — just the
-/// Sakhi wordmark. Supports PIN entry, one-tap biometric unlock (when
-/// enabled), and a "forgot PIN" path that removes the lock without touching
-/// logged data.
+/// Sakhi wordmark. Supports PIN entry (with brute-force lockout), one-tap
+/// biometric unlock (when enabled), and a "forgot PIN" path that first
+/// requires the device credential and then removes the lock without
+/// touching logged data.
 class LockScreen extends ConsumerStatefulWidget {
   const LockScreen({super.key});
 
@@ -23,6 +27,43 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   bool _biometricBusy = false;
   bool _autoTried = false;
   int _padKey = 0; // bump to reset the PinPad after a wrong entry
+
+  // Brute-force throttling: after 5 wrong PINs the pad locks out, doubling
+  // each further failure (30s → 60s → …) up to 5 minutes. The counter
+  // resets on a correct PIN. Kept in memory only — a reinstall/restart
+  // clears it, which is acceptable for a casual-glance guard.
+  static const _maxAttemptsBeforeLockout = 5;
+  static const _maxLockoutSeconds = 300;
+  int _failedAttempts = 0;
+  DateTime? _lockoutUntil;
+  Timer? _lockoutTicker;
+
+  bool get _isLockedOut =>
+      _lockoutUntil != null && DateTime.now().isBefore(_lockoutUntil!);
+
+  int get _lockoutRemainingSeconds {
+    final until = _lockoutUntil;
+    if (until == null) return 0;
+    return max(0, until.difference(DateTime.now()).inSeconds + 1);
+  }
+
+  @override
+  void dispose() {
+    _lockoutTicker?.cancel();
+    super.dispose();
+  }
+
+  void _startLockoutTicker() {
+    _lockoutTicker?.cancel();
+    _lockoutTicker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      if (!_isLockedOut) {
+        _lockoutTicker?.cancel();
+        _lockoutTicker = null;
+      }
+      setState(() {});
+    });
+  }
 
   @override
   void initState() {
@@ -57,11 +98,25 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   }
 
   Future<void> _onPin(String pin) async {
+    if (_isLockedOut) return;
     final ok = await ref.read(appLockProvider.notifier).verifyPin(pin);
     if (!mounted) return;
     if (ok) {
+      _failedAttempts = 0;
+      _lockoutUntil = null;
+      _lockoutTicker?.cancel();
+      _lockoutTicker = null;
       _unlock();
     } else {
+      _failedAttempts++;
+      if (_failedAttempts >= _maxAttemptsBeforeLockout) {
+        final seconds = min(
+          30 * (1 << (_failedAttempts - _maxAttemptsBeforeLockout)),
+          _maxLockoutSeconds,
+        );
+        _lockoutUntil = DateTime.now().add(Duration(seconds: seconds));
+        _startLockoutTicker();
+      }
       setState(() {
         _wrongPin = true;
         _padKey++;
@@ -73,6 +128,13 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   }
 
   Future<void> _forgotPin() async {
+    // "Forgot PIN?" must not be a two-tap bypass: require the device
+    // credential (biometric or device PIN) first. The app PIN itself can't
+    // be the gate — it's exactly what the user forgot.
+    final authed = await ref
+        .read(appLockProvider.notifier)
+        .authenticateWithDeviceCredential();
+    if (!mounted || !authed) return;
     final remove = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -143,11 +205,24 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                   ),
                 ),
                 const SizedBox(height: 28),
+                if (_isLockedOut)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      'Too many wrong PINs — try again in '
+                      '${_lockoutRemainingSeconds}s',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
                 PinPad(
                   key: ValueKey(_padKey),
                   onCompleted: _onPin,
                   showError: _wrongPin,
                   errorText: 'Wrong PIN — try again',
+                  enabled: !_isLockedOut,
                 ),
                 const SizedBox(height: 8),
                 if (showBiometric)

@@ -90,6 +90,25 @@ void main() {
       final inner = Map<String, dynamic>.from(summary.fields['fields'] as Map);
       expect(inner.keys.toList(), equals([PartnerFields.nextPeriodEta]));
     });
+
+    test('fromJson rejects a future version outright', () {
+      final v2 = jsonEncode({
+        'v': 2,
+        'generated_at': '2026-09-26T00:00:00.000',
+        'fields': {
+          PartnerFields.nextPeriodEta: {'date': '2026-10-24', 'due_in_days': 5},
+        },
+      });
+      expect(() => PartnerSummary.fromJson(v2), throwsFormatException);
+    });
+
+    test('fromJson rejects a payload with no version', () {
+      final noVersion = jsonEncode({
+        'generated_at': '2026-09-26T00:00:00.000',
+        'fields': <String, dynamic>{},
+      });
+      expect(() => PartnerSummary.fromJson(noVersion), throwsFormatException);
+    });
   });
 
   group('scope presets', () {

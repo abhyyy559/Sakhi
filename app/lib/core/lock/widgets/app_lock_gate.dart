@@ -19,7 +19,9 @@ class AppLockGate extends ConsumerStatefulWidget {
 
 class _AppLockGateState extends ConsumerState<AppLockGate>
     with WidgetsBindingObserver {
-  DateTime? _backgroundedAt;
+  /// Monotonic clock for the background timeout — wall-clock time can jump
+  /// (NTP corrections, timezone changes), which would lock too early/late.
+  final Stopwatch _backgroundStopwatch = Stopwatch();
   bool _coldStartLockApplied = false;
 
   @override
@@ -34,27 +36,20 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
     super.dispose();
   }
 
-  void _applyColdStartLock(AppLockSettings settings) {
-    if (_coldStartLockApplied) return;
-    _coldStartLockApplied = true;
-    if (settings.lockEnabled && settings.hasPin) {
-      ref.read(lockedProvider.notifier).state = true;
-    }
-  }
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
-      _backgroundedAt = DateTime.now();
+      _backgroundStopwatch
+        ..reset()
+        ..start();
     } else if (state == AppLifecycleState.resumed) {
-      final wentBackgroundAt = _backgroundedAt;
-      _backgroundedAt = null;
-      if (wentBackgroundAt == null) return;
+      _backgroundStopwatch.stop();
+      final away = _backgroundStopwatch.elapsed;
+      _backgroundStopwatch.reset();
       final settings = ref.read(appLockProvider).value;
       if (settings == null || !settings.lockEnabled || !settings.hasPin) {
         return;
       }
-      final away = DateTime.now().difference(wentBackgroundAt);
       if (away.inSeconds >= settings.lockTimeout.seconds) {
         ref.read(lockedProvider.notifier).state = true;
       }
@@ -63,23 +58,38 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
 
   @override
   Widget build(BuildContext context) {
+    final lockAsync = ref.watch(appLockProvider);
     final locked = ref.watch(lockedProvider);
-    // Lock on cold start as soon as settings load (ref.listen in build is
-    // auto-disposed on rebuild — the documented pattern).
-    ref.listen(appLockProvider, (_, next) {
-      final settings = next.value;
-      if (settings != null) _applyColdStartLock(settings);
-    });
+    // Cold start: resolve the tri-state lock exactly once, as soon as the
+    // settings arrive. While it is null the veil below covers everything —
+    // the lock state is never guessed. Deferred past build because the
+    // widget may have built after settings already resolved (in which case
+    // the old listen-based approach never fired).
+    final settings = lockAsync.value;
+    if (!_coldStartLockApplied && (settings != null || lockAsync.hasError)) {
+      _coldStartLockApplied = true;
+      // Fail-open on storage errors (matching previous behavior): a broken
+      // secure store can't verify a PIN anyway, so a permanent lock-out
+      // would be worse than showing the app.
+      final shouldLock =
+          !lockAsync.hasError && settings!.lockEnabled && settings.hasPin;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref.read(lockedProvider.notifier).state = shouldLock;
+      });
+    }
     // Explicit LTR for the overlay stack; the gate lives inside
     // MaterialApp.builder, so Directionality is also ambient.
     return Stack(
       textDirection: TextDirection.ltr,
       children: [
         widget.child,
+        // Opaque veil while the lock state is unknown: no content flash,
+        // no hint whether a lock is even configured.
+        if (locked == null) const Positioned.fill(child: _LockVeil()),
         // The overlay gets its own Navigator: with MaterialApp.router, the
         // app's Navigator lives *below* the builder, so without this the
         // forgot-PIN showDialog would find no Navigator ancestor.
-        if (locked)
+        if (locked == true)
           Positioned.fill(
             child: Navigator(
               onGenerateRoute: (_) =>
@@ -88,5 +98,17 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
           ),
       ],
     );
+  }
+}
+
+/// Opaque neutral surface shown while the lock state is still loading.
+/// Deliberately blank — reveals nothing about the user's data or whether
+/// a lock is configured.
+class _LockVeil extends StatelessWidget {
+  const _LockVeil();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(body: Center(child: CircularProgressIndicator()));
   }
 }

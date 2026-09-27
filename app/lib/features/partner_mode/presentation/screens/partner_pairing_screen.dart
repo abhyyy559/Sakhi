@@ -115,6 +115,10 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
       _awaitPartner();
     } catch (e) {
       if (!mounted) return;
+      // The grant row exists (we loaded it above) — the failure is auditable.
+      await ref
+          .read(partnerRepositoryProvider)
+          .recordPairingFailure(widget.connectionId, 'Pairing failed: $e');
       setState(() {
         _phase = _Phase.error;
         _error = 'Could not start pairing: $e';
@@ -144,12 +148,21 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
       });
     } on PairingExpiredException {
       if (!mounted) return;
+      await ref
+          .read(partnerRepositoryProvider)
+          .recordPairingFailure(
+            widget.connectionId,
+            'Pairing code expired before the partner connected.',
+          );
       setState(() {
         _phase = _Phase.error;
         _error = 'The code expired. Go back and generate a fresh one.';
       });
     } catch (e) {
       if (!mounted) return;
+      await ref
+          .read(partnerRepositoryProvider)
+          .recordPairingFailure(widget.connectionId, 'Pairing failed: $e');
       setState(() {
         _phase = _Phase.error;
         _error = 'Pairing failed: $e';
@@ -168,6 +181,9 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
       final summary = (await ref.read(
         livePartnerSummaryProvider(widget.connectionId).future,
       )).withExpiry(_connection?.expiresAt);
+      // Audit the attempt BEFORE the bytes leave: a crash mid-send must
+      // still leave evidence the partner may have received data.
+      await repo.recordSummarySending(widget.connectionId);
       await session.sendSummary(key, summary);
       final keys = _partnerKeys();
       if (!_resync) {
@@ -194,6 +210,9 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
       setState(() => _phase = _Phase.done);
     } catch (e) {
       if (!mounted) return;
+      await ref
+          .read(partnerRepositoryProvider)
+          .recordPairingFailure(widget.connectionId, 'Summary send failed: $e');
       setState(() {
         _phase = _Phase.error;
         _error = 'Could not send the summary: $e';

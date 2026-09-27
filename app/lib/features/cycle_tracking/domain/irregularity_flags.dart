@@ -117,8 +117,10 @@ String _closingWithCauses(String causes) =>
 
 /// Evaluates irregular-cycle rules over logged period starts.
 ///
-/// [periodStartsAsc] must be ascending by start date (duplicates are
-/// harmless — a zero-length interval simply never triggers a rule).
+/// [periodStartsAsc] should be ascending by start date; it is sorted
+/// defensively anyway so a future caller passing unsorted input can't
+/// silently produce garbage flags. Duplicates are harmless — a zero-length
+/// interval simply never triggers a rule.
 /// [ageRange] of null/[AgeRange.undisclosed]/[AgeRange.under18] engages
 /// the adolescent guard: no flags, [IrregularityEvaluation.adolescentNote]
 /// is true. Pass [now] in tests to control the long-gap rule.
@@ -127,7 +129,8 @@ IrregularityEvaluation evaluateIrregularity({
   AgeRange? ageRange,
   DateTime? now,
 }) {
-  final starts = periodStartsAsc.map(dateOnly).toList();
+  final starts = periodStartsAsc.map(dateOnly).toList()
+    ..sort((a, b) => a.compareTo(b));
   final intervals = <int>[
     for (var i = 1; i < starts.length; i++)
       daysBetween(starts[i - 1], starts[i]),

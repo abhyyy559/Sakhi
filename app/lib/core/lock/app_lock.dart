@@ -70,7 +70,13 @@ enum LockTimeout {
 }
 
 /// Whether the app content is currently behind the lock screen.
-final lockedProvider = StateProvider<bool>((ref) => false);
+///
+/// Tri-state: `null` while the lock settings are still loading on cold
+/// start. The gate renders an opaque veil for null — private content must
+/// never flash before the lock state is known, and the state must never be
+/// guessed (a wrong guess either leaks content or flashes a lock screen at
+/// users who have no lock).
+final lockedProvider = StateProvider<bool?>((ref) => null);
 
 /// Whether this device can do biometric auth (best-effort: false in tests
 /// and on devices without the hardware).
@@ -228,6 +234,24 @@ class AppLockController extends Notifier<AsyncValue<AppLockSettings>> {
       return await LocalAuthentication().authenticate(
         localizedReason: 'Unlock Sakhi',
         biometricOnly: true,
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Device-credential gate for destructive lock actions (the "forgot PIN"
+  /// path). Accepts biometrics OR the device PIN/pattern/password — never
+  /// the app PIN, which is exactly what the user forgot. Returns false
+  /// (never throws) when unavailable, declined, or dismissed.
+  ///
+  /// Without this, "Forgot PIN?" would be a two-tap lock bypass for anyone
+  /// holding the unlocked phone.
+  Future<bool> authenticateWithDeviceCredential() async {
+    try {
+      return await LocalAuthentication().authenticate(
+        localizedReason: 'Confirm it\u2019s you to remove the app lock',
+        biometricOnly: false,
       );
     } catch (_) {
       return false;

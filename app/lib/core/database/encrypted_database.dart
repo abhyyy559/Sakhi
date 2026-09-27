@@ -88,5 +88,14 @@ Future<DatabaseConnection> openEncryptedDatabase() async {
   final file = File(p.join(dir.path, 'sakhi.sqlite'));
 
   // MVP preview: stock sqlite. See TODO(SQLCipher) above.
-  return DatabaseConnection(NativeDatabase.createInBackground(file));
+  return DatabaseConnection(
+    NativeDatabase.createInBackground(
+      file,
+      // SQLite does NOT enforce foreign keys unless asked — without this,
+      // every onDelete: cascade / setNull in the schema is silently inert
+      // and invalid FK references insert without error. Keep this inside the
+      // SQLCipher TODO block when the swap lands so it doesn't regress.
+      setup: (db) => db.execute('PRAGMA foreign_keys = ON;'),
+    ),
+  );
 }

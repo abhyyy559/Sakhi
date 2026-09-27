@@ -29,6 +29,29 @@ void main() {
       );
       expect(window.start, DateTime(2026, 1, 10));
     });
+
+    test('short cycle: window start never precedes the period start', () {
+      // 14-day cycle → ovulation offset clamps to 0, so the raw window
+      // would begin 5 days before the period it belongs to. Clamped.
+      final window = predictedFertileWindow(
+        periodStart: DateTime(2026, 1, 1),
+        cycleLength: 14,
+      );
+      expect(window.start, DateTime(2026, 1, 1));
+      expect(window.end, DateTime(2026, 1, 2));
+    });
+
+    test(
+      'degenerate cycle length cannot push the window before the period',
+      () {
+        final window = predictedFertileWindow(
+          periodStart: DateTime(2026, 1, 1),
+          cycleLength: 0,
+        );
+        expect(window.start.isBefore(DateTime(2026, 1, 1)), isFalse);
+        expect(window.start, DateTime(2026, 1, 1));
+      },
+    );
   });
 
   group('computeReminders', () {

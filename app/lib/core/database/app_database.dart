@@ -96,6 +96,25 @@ class AppDatabase extends _$AppDatabase {
           "('period_dates', 'fertile_window', 'ovulation_day', "
           "'pms_window', 'next_period_eta')",
         );
+        // v1 databases predate the explicit indexes created in onCreate —
+        // upgraded installs must get them too, or query plans diverge
+        // between fresh and upgraded devices.
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_daily_logs_date '
+          'ON daily_logs (date);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_symptoms_log '
+          'ON symptoms (daily_log_id);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_scopes_conn '
+          'ON shared_scopes (connection_id);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_actions_conn '
+          'ON mcp_actions (connection_id);',
+        );
       }
     },
   );

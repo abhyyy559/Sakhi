@@ -2,7 +2,7 @@ import 'package:intl/intl.dart';
 
 /// Date helpers used across features. All day-granular logic works on
 /// date-normalized ([dateOnly]) values — times are stripped so "same day"
-/// comparisons behave across timezones/DST.
+/// comparisons behave across timezones.
 
 /// Strips the time component (local midnight).
 DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -19,8 +19,15 @@ bool isSameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 
 /// Whole days from [a] to [b], both date-normalized. Can be negative.
-int daysBetween(DateTime a, DateTime b) =>
-    dateOnly(b).difference(dateOnly(a)).inDays;
+///
+/// Computed via UTC construction so DST transitions (23/25-hour local days)
+/// still count as exactly one calendar day — `difference().inDays` on local
+/// midnights truncates spring-forward days to 0.
+int daysBetween(DateTime a, DateTime b) {
+  final ua = DateTime.utc(a.year, a.month, a.day);
+  final ub = DateTime.utc(b.year, b.month, b.day);
+  return ub.difference(ua).inDays;
+}
 
 /// Short day label, e.g. "Fri, Sep 26".
 String formatDay(DateTime d) => DateFormat('EEE, MMM d').format(d);

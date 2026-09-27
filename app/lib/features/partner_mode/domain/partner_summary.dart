@@ -150,10 +150,16 @@ class PartnerSummaryInput {
 
   /// Derives shareable values from cycle predictions. All inputs are
   /// aggregates — no raw logs cross this boundary.
+  ///
+  /// [predictedNext] should be the owner's own next-period prediction
+  /// ([predictedNextPeriod]) so the partner never sees a date that
+  /// contradicts the owner's Home screen. When omitted, falls back to
+  /// `latestPeriodStart + avgCycleLength` (kept for tests / simple callers).
   static PartnerSummaryInput derive({
     required DateTime? latestPeriodStart,
     required int avgCycleLength,
     required List<DateTime> currentPeriodDates,
+    DateTime? predictedNext,
     DateTime? now,
   }) {
     final today = dateOnly(now ?? DateTime.now());
@@ -161,12 +167,15 @@ class PartnerSummaryInput {
       return PartnerSummaryInput(generatedAt: today);
     }
     final start = dateOnly(latestPeriodStart);
-    final next = start.add(Duration(days: avgCycleLength));
+    final next = predictedNext != null
+        ? dateOnly(predictedNext)
+        : start.add(Duration(days: avgCycleLength));
     final fertile = predictedFertileWindow(
       periodStart: start,
       cycleLength: avgCycleLength,
     );
-    final ovulation = start.add(Duration(days: avgCycleLength - 14));
+    final ovulationOffset = (avgCycleLength - 14).clamp(0, 1 << 30);
+    final ovulation = start.add(Duration(days: ovulationOffset));
     return PartnerSummaryInput(
       nextPeriodStart: next,
       dueInDays: daysBetween(today, next),
@@ -220,8 +229,16 @@ class PartnerSummary {
 
   /// Parses a received summary, dropping/rejecting anything outside the
   /// whitelist — a malicious or buggy sender cannot widen the schema.
+  ///
+  /// Payloads whose `'v'` is not 1 are rejected outright: a future v2
+  /// sender's fields must never be silently misparsed as v1.
   factory PartnerSummary.fromJson(String raw) {
     final map = jsonDecode(raw) as Map<String, dynamic>;
+    if (map['v'] != 1) {
+      throw FormatException(
+        'Unsupported partner summary version: ${map['v']} (expected 1).',
+      );
+    }
     final inner = Map<String, dynamic>.from(map['fields'] as Map);
     inner.removeWhere((k, _) => !PartnerFields.all.contains(k));
     return PartnerSummary._({

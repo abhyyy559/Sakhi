@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:sakhi/core/lock/app_lock.dart';
@@ -53,7 +54,15 @@ List<ScheduledReminder> cycleReminders(Ref ref) {
 @riverpod
 Future<void> notificationSync(Ref ref) async {
   final service = ref.watch(notificationServiceProvider);
-  await service.init();
+  try {
+    await service.init();
+  } catch (e) {
+    // Reminders are best-effort, but a dead init must not be silent:
+    // without this log there is no signal at all that scheduling never
+    // started (previously the failure vanished into an unobserved provider).
+    debugPrint('[notifications] init failed, reminders disabled: $e');
+    return;
+  }
   // Watched (not read): re-runs whenever predictions change, so newly
   // logged periods automatically move the reminders.
   final reminders = ref.watch(cycleRemindersProvider);

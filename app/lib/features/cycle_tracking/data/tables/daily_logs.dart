@@ -10,6 +10,9 @@ class DailyLogs extends Table {
   IntColumn get id => integer().autoIncrement()();
   // One log per calendar day. Store as date-only (midnight local normalized).
   DateTimeColumn get date => dateTime().unique()();
+  // NOTE (v1 schema review): reserved, currently never written. Which cycle
+  // a log belongs to is derived at read time from dates; if cycle-scoped
+  // queries ever need an index, wire this — otherwise drop before v1.
   IntColumn get cycleId => integer().nullable().references(
     Cycles,
     #id,

@@ -55,7 +55,10 @@ class PartnerScreen extends ConsumerWidget {
     // Enforce expiry every time the area is opened.
     ref.watch(partnerExpirySweepProvider);
     final connection = ref.watch(activeConnectionProvider).value;
-    final role = ref.watch(userRoleStateProvider).value ?? UserRole.tracker;
+    // Don't guess the role while it's loading: the tab count differs per
+    // role, and swapping the tab list under an already-built NavigationBar
+    // glitches its selection indicator. The bar inserts fresh once known.
+    final role = ref.watch(userRoleStateProvider).value;
     final theme = Theme.of(context);
     return Scaffold(
       backgroundColor: SakhiColors.background,
@@ -69,12 +72,13 @@ class PartnerScreen extends ConsumerWidget {
             ? _landing(context, theme, ref)
             : _dashboard(context, theme, ref, connection),
       ),
-      // Supporter mode: the partner dashboard is home, so it gets the
-      // role-aware tab bar (Partner · Settings). The tracker layout is
-      // untouched — its partner-screen copy is rewritten in Task B.
-      bottomNavigationBar: role == UserRole.supporter
-          ? const SakhiNavBar(currentIndex: 0)
-          : null,
+      // Every role gets the tab bar: supporters see Partner · Settings;
+      // trackers see the full five-tab bar with Partner selected, so the
+      // Partner tab is never a dead end (go_router replaces the stack, so
+      // without this the system back button would exit the app).
+      bottomNavigationBar: role == null
+          ? null
+          : SakhiNavBar(currentIndex: role == UserRole.supporter ? 0 : 4),
     );
   }
 

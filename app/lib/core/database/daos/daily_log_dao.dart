@@ -24,8 +24,17 @@ class DailyLogDao {
   }
 
   /// Insert or update the log for its date (date column is unique).
+  ///
+  /// The conflict target is explicit: drift's [insertOnConflictUpdate]
+  /// defaults to the primary key, which would turn a duplicate *date* into
+  /// a UNIQUE-constraint crash instead of an update.
   Future<int> upsert(DailyLogsCompanion entry) {
-    return _db.into(_db.dailyLogs).insertOnConflictUpdate(entry);
+    return _db
+        .into(_db.dailyLogs)
+        .insert(
+          entry,
+          onConflict: DoUpdate((_) => entry, target: [_db.dailyLogs.date]),
+        );
   }
 
   Future<bool> replace(DailyLogsCompanion entry) =>
@@ -53,8 +62,19 @@ class DailyLogDao {
   }
 
   /// Insert or update severity for a (log, symptom) pair.
+  ///
+  /// Explicit conflict target on the (log, symptom) unique pair — the
+  /// default PK target would crash on duplicates instead of updating.
   Future<int> upsertSymptom(SymptomsCompanion entry) {
-    return _db.into(_db.symptoms).insertOnConflictUpdate(entry);
+    return _db
+        .into(_db.symptoms)
+        .insert(
+          entry,
+          onConflict: DoUpdate(
+            (_) => entry,
+            target: [_db.symptoms.dailyLogId, _db.symptoms.symptomType],
+          ),
+        );
   }
 
   Future<int> removeSymptom(int dailyLogId, String symptomType) {
