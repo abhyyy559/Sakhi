@@ -88,7 +88,7 @@ class HealthConnectContextCard extends ConsumerWidget {
                   label: 'Workout',
                   display: '${session.minutes.toStringAsFixed(0)} min',
                   source: session.sourceLabel,
-                  fresh: true,
+                  fresh: session.isFresh,
                 ),
             ],
           ),

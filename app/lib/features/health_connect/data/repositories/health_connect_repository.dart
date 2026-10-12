@@ -84,11 +84,17 @@ class HealthConnectExerciseSession {
     required this.minutes,
     required this.sourceLabel,
     required this.startLocal,
+    required this.isFresh,
   });
 
   final double minutes;
   final String sourceLabel;
   final DateTime startLocal;
+
+  /// Whether the exercise type is currently granted (imported while
+  /// granted). After revocation, sessions render with the stale
+  /// "reconnect" label like every other type.
+  final bool isFresh;
 }
 
 /// Display-only daily context from Health Connect. Manual entries always
@@ -328,6 +334,8 @@ class HealthConnectRepository {
       day,
     );
 
+    final exerciseFresh = await isFresh(HealthConnectDataType.exercise, day);
+
     return HealthConnectDayContext(
       steps: await _sumValue(stepsRows, HealthConnectDataType.steps, day),
       sleep: await _sumValue(sleepRows, HealthConnectDataType.sleep, day),
@@ -345,6 +353,7 @@ class HealthConnectRepository {
               r.startTimeUtcMs,
               isUtc: true,
             ).toLocal(),
+            isFresh: exerciseFresh,
           ),
       ],
     );

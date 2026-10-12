@@ -63,7 +63,9 @@ dependencies:
   # (manual entries stay the source of truth); nothing is ever written back
   # to the OS health store. No network I/O — all data stays on-device in
   # the encrypted database. See lib/features/health_connect/.
-  health: ^13.3.1
+  # Pinned EXACTLY (no caret): 13.3.2 conflicts with share_plus's win32 pin
+  # and breaks `flutter pub get`, so the caret range must not admit it.
+  health: 13.3.1
 
 dev_dependencies:
   flutter_test:
