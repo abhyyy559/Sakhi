@@ -269,6 +269,40 @@ class _SettingsBody extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 24),
+        if (role != UserRole.supporter) ...[
+          _SectionTitle('Connected data'),
+          Container(
+            decoration: sakhiCardDecoration(),
+            clipBehavior: Clip.antiAlias,
+            child: Material(
+              color: Colors.transparent,
+              child: ListTile(
+                leading: const Icon(
+                  Icons.health_and_safety_outlined,
+                  color: SakhiColors.primary,
+                ),
+                title: const Text('Health Connect'),
+                subtitle: const Text(
+                  'Optional: steps, sleep, water and workouts as context',
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.push('/settings/health-connect'),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              'Read-only. Imports are labeled by source and never change '
+              'your manual logs.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: SakhiColors.muted,
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+        ],
         _SectionTitle('Your role'),
         Container(
           decoration: sakhiCardDecoration(),

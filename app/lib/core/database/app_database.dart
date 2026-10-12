@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../features/cycle_tracking/data/tables/cycles.dart';
 import '../../features/cycle_tracking/data/tables/daily_logs.dart';
 import '../../features/cycle_tracking/data/tables/symptoms.dart';
+import '../../features/health_connect/data/tables/health_connect_records.dart';
 import '../../features/mcp_bridge/data/tables/mcp_actions.dart';
 import '../../features/partner_mode/data/tables/partner_audit_log.dart';
 import '../../features/partner_mode/data/tables/partner_connections.dart';
@@ -10,11 +11,12 @@ import '../../features/partner_mode/data/tables/received_shares.dart';
 import '../../features/partner_mode/data/tables/shared_scopes.dart';
 import 'daos/cycle_dao.dart';
 import 'daos/daily_log_dao.dart';
+import 'daos/health_connect_dao.dart';
 import 'daos/partner_dao.dart';
 
 part 'app_database.g.dart';
 
-/// Sakhi's local-first database. Eight tables, zero network calls.
+/// Sakhi's local-first database. Nine tables, zero network calls.
 ///
 /// Encryption: the file is opened via [openEncryptedDatabase]
 /// (see `encrypted_database.dart`): SQLCipher v4-compatible encryption
@@ -35,13 +37,14 @@ part 'app_database.g.dart';
     PartnerAuditLog,
     ReceivedShares,
     McpActions,
+    HealthConnectRecords,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -117,11 +120,18 @@ class AppDatabase extends _$AppDatabase {
           'ON mcp_actions (connection_id);',
         );
       }
+      if (from < 3) {
+        // Health Connect (Android) read-only cache: steps, sleep,
+        // hydration, exercise as display-only context. Fresh installs get
+        // it from onCreate/createAll; upgraded installs get it here.
+        await m.createTable(healthConnectRecords);
+      }
     },
   );
 
   // DAOs — the only way repositories touch tables.
   late final cycleDao = CycleDao(this);
   late final dailyLogDao = DailyLogDao(this);
+  late final healthConnectDao = HealthConnectDao(this);
   late final partnerDao = PartnerDao(this);
 }

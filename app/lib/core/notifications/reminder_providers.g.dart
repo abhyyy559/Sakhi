@@ -170,4 +170,4 @@ final class NotificationSyncProvider
   }
 }
 
-String _$notificationSyncHash() => r'1632009702af2d96ba2239edd58ddb13581f2b29';
+String _$notificationSyncHash() => r'ec4338962645b05e638c87f4d98dab0557a7bc92';

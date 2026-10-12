@@ -13,6 +13,7 @@ import 'package:sakhi/features/cycle_tracking/data/repositories/daily_log_reposi
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/symptom_chip.dart';
+import 'package:sakhi/features/health_connect/presentation/widgets/health_connect_context_card.dart';
 
 /// Premium daily log screen: period flow, mood, energy, sleep, symptoms, notes.
 ///
@@ -324,6 +325,14 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
               ],
             ),
           ),
+          // Imported Health Connect context for today only: steps, last
+          // night's sleep, water, workouts — display-only, labeled by
+          // source, never written into the log. Renders nothing when
+          // there is no imported data.
+          if (isSameDay(widget.date, today())) ...[
+            const SizedBox(height: 16),
+            HealthConnectContextCard(day: widget.date),
+          ],
           const SizedBox(height: 16),
           _SoftCard(
             title: 'Symptoms',

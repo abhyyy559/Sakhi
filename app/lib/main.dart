@@ -9,6 +9,7 @@ import 'package:sakhi/core/routing/app_router.dart';
 import 'package:sakhi/core/theme/app_theme.dart';
 import 'package:sakhi/core/utils/stale_temp_files.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/age_range_provider.dart';
+import 'package:sakhi/features/health_connect/presentation/widgets/health_connect_foreground_sync.dart';
 import 'package:sakhi/features/partner_mode/data/repositories/partner_repository.dart';
 
 /// App bootstrap gate.
@@ -50,6 +51,9 @@ class SakhiApp extends ConsumerWidget {
         // The lock overlay lives INSIDE MaterialApp (via builder) so it
         // gets Directionality, Theme, Localizations, and a Navigator —
         // LockScreen builds a Scaffold and uses showDialog for PIN reset.
+        // HealthConnectForegroundSync sits above the router: it reconciles
+        // Health Connect imports on launch and every foreground resume
+        // (best-effort, silent, never blocking).
         return MaterialApp.router(
           title: 'Sakhi',
           theme: buildAppTheme(),
@@ -57,7 +61,8 @@ class SakhiApp extends ConsumerWidget {
           themeMode: ThemeMode.system,
           routerConfig: router,
           debugShowCheckedModeBanner: false,
-          builder: (context, child) => AppLockGate(child: child!),
+          builder: (context, child) =>
+              AppLockGate(child: HealthConnectForegroundSync(child: child!)),
         );
       },
       loading: () => MaterialApp(

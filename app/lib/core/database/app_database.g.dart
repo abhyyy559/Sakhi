@@ -3711,6 +3711,586 @@ class McpActionsCompanion extends UpdateCompanion<McpAction> {
   }
 }
 
+class $HealthConnectRecordsTable extends HealthConnectRecords
+    with TableInfo<$HealthConnectRecordsTable, HealthConnectRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HealthConnectRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _dataTypeMeta = const VerificationMeta(
+    'dataType',
+  );
+  @override
+  late final GeneratedColumn<String> dataType = GeneratedColumn<String>(
+    'data_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startTimeUtcMsMeta = const VerificationMeta(
+    'startTimeUtcMs',
+  );
+  @override
+  late final GeneratedColumn<int> startTimeUtcMs = GeneratedColumn<int>(
+    'start_time_utc_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endTimeUtcMsMeta = const VerificationMeta(
+    'endTimeUtcMs',
+  );
+  @override
+  late final GeneratedColumn<int> endTimeUtcMs = GeneratedColumn<int>(
+    'end_time_utc_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<double> value = GeneratedColumn<double>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  @override
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+    'unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourcePackageMeta = const VerificationMeta(
+    'sourcePackage',
+  );
+  @override
+  late final GeneratedColumn<String> sourcePackage = GeneratedColumn<String>(
+    'source_package',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceAppNameMeta = const VerificationMeta(
+    'sourceAppName',
+  );
+  @override
+  late final GeneratedColumn<String> sourceAppName = GeneratedColumn<String>(
+    'source_app_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _importedAtMeta = const VerificationMeta(
+    'importedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> importedAt = GeneratedColumn<DateTime>(
+    'imported_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    dataType,
+    startTimeUtcMs,
+    endTimeUtcMs,
+    value,
+    unit,
+    sourcePackage,
+    sourceAppName,
+    importedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'health_connect_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HealthConnectRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('data_type')) {
+      context.handle(
+        _dataTypeMeta,
+        dataType.isAcceptableOrUnknown(data['data_type']!, _dataTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dataTypeMeta);
+    }
+    if (data.containsKey('start_time_utc_ms')) {
+      context.handle(
+        _startTimeUtcMsMeta,
+        startTimeUtcMs.isAcceptableOrUnknown(
+          data['start_time_utc_ms']!,
+          _startTimeUtcMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_startTimeUtcMsMeta);
+    }
+    if (data.containsKey('end_time_utc_ms')) {
+      context.handle(
+        _endTimeUtcMsMeta,
+        endTimeUtcMs.isAcceptableOrUnknown(
+          data['end_time_utc_ms']!,
+          _endTimeUtcMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_endTimeUtcMsMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+        _unitMeta,
+        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unitMeta);
+    }
+    if (data.containsKey('source_package')) {
+      context.handle(
+        _sourcePackageMeta,
+        sourcePackage.isAcceptableOrUnknown(
+          data['source_package']!,
+          _sourcePackageMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_sourcePackageMeta);
+    }
+    if (data.containsKey('source_app_name')) {
+      context.handle(
+        _sourceAppNameMeta,
+        sourceAppName.isAcceptableOrUnknown(
+          data['source_app_name']!,
+          _sourceAppNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('imported_at')) {
+      context.handle(
+        _importedAtMeta,
+        importedAt.isAcceptableOrUnknown(data['imported_at']!, _importedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {dataType, sourcePackage, startTimeUtcMs, endTimeUtcMs},
+  ];
+  @override
+  HealthConnectRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HealthConnectRecord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      dataType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data_type'],
+      )!,
+      startTimeUtcMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_time_utc_ms'],
+      )!,
+      endTimeUtcMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}end_time_utc_ms'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}value'],
+      )!,
+      unit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit'],
+      )!,
+      sourcePackage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_package'],
+      )!,
+      sourceAppName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_app_name'],
+      )!,
+      importedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}imported_at'],
+      )!,
+    );
+  }
+
+  @override
+  $HealthConnectRecordsTable createAlias(String alias) {
+    return $HealthConnectRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class HealthConnectRecord extends DataClass
+    implements Insertable<HealthConnectRecord> {
+  final int id;
+
+  /// One of: 'steps', 'sleep', 'hydration', 'exercise'.
+  final String dataType;
+
+  /// UTC epoch millis. Normalized on import (timezone normalization).
+  final int startTimeUtcMs;
+  final int endTimeUtcMs;
+
+  /// Steps: count. Sleep: hours. Hydration: liters. Exercise: minutes.
+  final double value;
+  final String unit;
+
+  /// Health Connect source, e.g. 'com.google.android.apps.fitness'.
+  /// Part of the dedup key: the same workout recorded by two apps is two
+  /// rows, each labeled — never silently merged.
+  final String sourcePackage;
+  final String sourceAppName;
+  final DateTime importedAt;
+  const HealthConnectRecord({
+    required this.id,
+    required this.dataType,
+    required this.startTimeUtcMs,
+    required this.endTimeUtcMs,
+    required this.value,
+    required this.unit,
+    required this.sourcePackage,
+    required this.sourceAppName,
+    required this.importedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['data_type'] = Variable<String>(dataType);
+    map['start_time_utc_ms'] = Variable<int>(startTimeUtcMs);
+    map['end_time_utc_ms'] = Variable<int>(endTimeUtcMs);
+    map['value'] = Variable<double>(value);
+    map['unit'] = Variable<String>(unit);
+    map['source_package'] = Variable<String>(sourcePackage);
+    map['source_app_name'] = Variable<String>(sourceAppName);
+    map['imported_at'] = Variable<DateTime>(importedAt);
+    return map;
+  }
+
+  HealthConnectRecordsCompanion toCompanion(bool nullToAbsent) {
+    return HealthConnectRecordsCompanion(
+      id: Value(id),
+      dataType: Value(dataType),
+      startTimeUtcMs: Value(startTimeUtcMs),
+      endTimeUtcMs: Value(endTimeUtcMs),
+      value: Value(value),
+      unit: Value(unit),
+      sourcePackage: Value(sourcePackage),
+      sourceAppName: Value(sourceAppName),
+      importedAt: Value(importedAt),
+    );
+  }
+
+  factory HealthConnectRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HealthConnectRecord(
+      id: serializer.fromJson<int>(json['id']),
+      dataType: serializer.fromJson<String>(json['dataType']),
+      startTimeUtcMs: serializer.fromJson<int>(json['startTimeUtcMs']),
+      endTimeUtcMs: serializer.fromJson<int>(json['endTimeUtcMs']),
+      value: serializer.fromJson<double>(json['value']),
+      unit: serializer.fromJson<String>(json['unit']),
+      sourcePackage: serializer.fromJson<String>(json['sourcePackage']),
+      sourceAppName: serializer.fromJson<String>(json['sourceAppName']),
+      importedAt: serializer.fromJson<DateTime>(json['importedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'dataType': serializer.toJson<String>(dataType),
+      'startTimeUtcMs': serializer.toJson<int>(startTimeUtcMs),
+      'endTimeUtcMs': serializer.toJson<int>(endTimeUtcMs),
+      'value': serializer.toJson<double>(value),
+      'unit': serializer.toJson<String>(unit),
+      'sourcePackage': serializer.toJson<String>(sourcePackage),
+      'sourceAppName': serializer.toJson<String>(sourceAppName),
+      'importedAt': serializer.toJson<DateTime>(importedAt),
+    };
+  }
+
+  HealthConnectRecord copyWith({
+    int? id,
+    String? dataType,
+    int? startTimeUtcMs,
+    int? endTimeUtcMs,
+    double? value,
+    String? unit,
+    String? sourcePackage,
+    String? sourceAppName,
+    DateTime? importedAt,
+  }) => HealthConnectRecord(
+    id: id ?? this.id,
+    dataType: dataType ?? this.dataType,
+    startTimeUtcMs: startTimeUtcMs ?? this.startTimeUtcMs,
+    endTimeUtcMs: endTimeUtcMs ?? this.endTimeUtcMs,
+    value: value ?? this.value,
+    unit: unit ?? this.unit,
+    sourcePackage: sourcePackage ?? this.sourcePackage,
+    sourceAppName: sourceAppName ?? this.sourceAppName,
+    importedAt: importedAt ?? this.importedAt,
+  );
+  HealthConnectRecord copyWithCompanion(HealthConnectRecordsCompanion data) {
+    return HealthConnectRecord(
+      id: data.id.present ? data.id.value : this.id,
+      dataType: data.dataType.present ? data.dataType.value : this.dataType,
+      startTimeUtcMs: data.startTimeUtcMs.present
+          ? data.startTimeUtcMs.value
+          : this.startTimeUtcMs,
+      endTimeUtcMs: data.endTimeUtcMs.present
+          ? data.endTimeUtcMs.value
+          : this.endTimeUtcMs,
+      value: data.value.present ? data.value.value : this.value,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      sourcePackage: data.sourcePackage.present
+          ? data.sourcePackage.value
+          : this.sourcePackage,
+      sourceAppName: data.sourceAppName.present
+          ? data.sourceAppName.value
+          : this.sourceAppName,
+      importedAt: data.importedAt.present
+          ? data.importedAt.value
+          : this.importedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HealthConnectRecord(')
+          ..write('id: $id, ')
+          ..write('dataType: $dataType, ')
+          ..write('startTimeUtcMs: $startTimeUtcMs, ')
+          ..write('endTimeUtcMs: $endTimeUtcMs, ')
+          ..write('value: $value, ')
+          ..write('unit: $unit, ')
+          ..write('sourcePackage: $sourcePackage, ')
+          ..write('sourceAppName: $sourceAppName, ')
+          ..write('importedAt: $importedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    dataType,
+    startTimeUtcMs,
+    endTimeUtcMs,
+    value,
+    unit,
+    sourcePackage,
+    sourceAppName,
+    importedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HealthConnectRecord &&
+          other.id == this.id &&
+          other.dataType == this.dataType &&
+          other.startTimeUtcMs == this.startTimeUtcMs &&
+          other.endTimeUtcMs == this.endTimeUtcMs &&
+          other.value == this.value &&
+          other.unit == this.unit &&
+          other.sourcePackage == this.sourcePackage &&
+          other.sourceAppName == this.sourceAppName &&
+          other.importedAt == this.importedAt);
+}
+
+class HealthConnectRecordsCompanion
+    extends UpdateCompanion<HealthConnectRecord> {
+  final Value<int> id;
+  final Value<String> dataType;
+  final Value<int> startTimeUtcMs;
+  final Value<int> endTimeUtcMs;
+  final Value<double> value;
+  final Value<String> unit;
+  final Value<String> sourcePackage;
+  final Value<String> sourceAppName;
+  final Value<DateTime> importedAt;
+  const HealthConnectRecordsCompanion({
+    this.id = const Value.absent(),
+    this.dataType = const Value.absent(),
+    this.startTimeUtcMs = const Value.absent(),
+    this.endTimeUtcMs = const Value.absent(),
+    this.value = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.sourcePackage = const Value.absent(),
+    this.sourceAppName = const Value.absent(),
+    this.importedAt = const Value.absent(),
+  });
+  HealthConnectRecordsCompanion.insert({
+    this.id = const Value.absent(),
+    required String dataType,
+    required int startTimeUtcMs,
+    required int endTimeUtcMs,
+    required double value,
+    required String unit,
+    required String sourcePackage,
+    this.sourceAppName = const Value.absent(),
+    this.importedAt = const Value.absent(),
+  }) : dataType = Value(dataType),
+       startTimeUtcMs = Value(startTimeUtcMs),
+       endTimeUtcMs = Value(endTimeUtcMs),
+       value = Value(value),
+       unit = Value(unit),
+       sourcePackage = Value(sourcePackage);
+  static Insertable<HealthConnectRecord> custom({
+    Expression<int>? id,
+    Expression<String>? dataType,
+    Expression<int>? startTimeUtcMs,
+    Expression<int>? endTimeUtcMs,
+    Expression<double>? value,
+    Expression<String>? unit,
+    Expression<String>? sourcePackage,
+    Expression<String>? sourceAppName,
+    Expression<DateTime>? importedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (dataType != null) 'data_type': dataType,
+      if (startTimeUtcMs != null) 'start_time_utc_ms': startTimeUtcMs,
+      if (endTimeUtcMs != null) 'end_time_utc_ms': endTimeUtcMs,
+      if (value != null) 'value': value,
+      if (unit != null) 'unit': unit,
+      if (sourcePackage != null) 'source_package': sourcePackage,
+      if (sourceAppName != null) 'source_app_name': sourceAppName,
+      if (importedAt != null) 'imported_at': importedAt,
+    });
+  }
+
+  HealthConnectRecordsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? dataType,
+    Value<int>? startTimeUtcMs,
+    Value<int>? endTimeUtcMs,
+    Value<double>? value,
+    Value<String>? unit,
+    Value<String>? sourcePackage,
+    Value<String>? sourceAppName,
+    Value<DateTime>? importedAt,
+  }) {
+    return HealthConnectRecordsCompanion(
+      id: id ?? this.id,
+      dataType: dataType ?? this.dataType,
+      startTimeUtcMs: startTimeUtcMs ?? this.startTimeUtcMs,
+      endTimeUtcMs: endTimeUtcMs ?? this.endTimeUtcMs,
+      value: value ?? this.value,
+      unit: unit ?? this.unit,
+      sourcePackage: sourcePackage ?? this.sourcePackage,
+      sourceAppName: sourceAppName ?? this.sourceAppName,
+      importedAt: importedAt ?? this.importedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (dataType.present) {
+      map['data_type'] = Variable<String>(dataType.value);
+    }
+    if (startTimeUtcMs.present) {
+      map['start_time_utc_ms'] = Variable<int>(startTimeUtcMs.value);
+    }
+    if (endTimeUtcMs.present) {
+      map['end_time_utc_ms'] = Variable<int>(endTimeUtcMs.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<double>(value.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (sourcePackage.present) {
+      map['source_package'] = Variable<String>(sourcePackage.value);
+    }
+    if (sourceAppName.present) {
+      map['source_app_name'] = Variable<String>(sourceAppName.value);
+    }
+    if (importedAt.present) {
+      map['imported_at'] = Variable<DateTime>(importedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HealthConnectRecordsCompanion(')
+          ..write('id: $id, ')
+          ..write('dataType: $dataType, ')
+          ..write('startTimeUtcMs: $startTimeUtcMs, ')
+          ..write('endTimeUtcMs: $endTimeUtcMs, ')
+          ..write('value: $value, ')
+          ..write('unit: $unit, ')
+          ..write('sourcePackage: $sourcePackage, ')
+          ..write('sourceAppName: $sourceAppName, ')
+          ..write('importedAt: $importedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3725,6 +4305,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $ReceivedSharesTable receivedShares = $ReceivedSharesTable(this);
   late final $McpActionsTable mcpActions = $McpActionsTable(this);
+  late final $HealthConnectRecordsTable healthConnectRecords =
+      $HealthConnectRecordsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3738,6 +4320,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     partnerAuditLog,
     receivedShares,
     mcpActions,
+    healthConnectRecords,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -6745,6 +7328,313 @@ typedef $$McpActionsTableProcessedTableManager =
       McpAction,
       PrefetchHooks Function({bool connectionId})
     >;
+typedef $$HealthConnectRecordsTableCreateCompanionBuilder =
+    HealthConnectRecordsCompanion Function({
+      Value<int> id,
+      required String dataType,
+      required int startTimeUtcMs,
+      required int endTimeUtcMs,
+      required double value,
+      required String unit,
+      required String sourcePackage,
+      Value<String> sourceAppName,
+      Value<DateTime> importedAt,
+    });
+typedef $$HealthConnectRecordsTableUpdateCompanionBuilder =
+    HealthConnectRecordsCompanion Function({
+      Value<int> id,
+      Value<String> dataType,
+      Value<int> startTimeUtcMs,
+      Value<int> endTimeUtcMs,
+      Value<double> value,
+      Value<String> unit,
+      Value<String> sourcePackage,
+      Value<String> sourceAppName,
+      Value<DateTime> importedAt,
+    });
+
+class $$HealthConnectRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $HealthConnectRecordsTable> {
+  $$HealthConnectRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dataType => $composableBuilder(
+    column: $table.dataType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startTimeUtcMs => $composableBuilder(
+    column: $table.startTimeUtcMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get endTimeUtcMs => $composableBuilder(
+    column: $table.endTimeUtcMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourcePackage => $composableBuilder(
+    column: $table.sourcePackage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceAppName => $composableBuilder(
+    column: $table.sourceAppName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get importedAt => $composableBuilder(
+    column: $table.importedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$HealthConnectRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $HealthConnectRecordsTable> {
+  $$HealthConnectRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dataType => $composableBuilder(
+    column: $table.dataType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startTimeUtcMs => $composableBuilder(
+    column: $table.startTimeUtcMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get endTimeUtcMs => $composableBuilder(
+    column: $table.endTimeUtcMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourcePackage => $composableBuilder(
+    column: $table.sourcePackage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceAppName => $composableBuilder(
+    column: $table.sourceAppName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get importedAt => $composableBuilder(
+    column: $table.importedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$HealthConnectRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HealthConnectRecordsTable> {
+  $$HealthConnectRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get dataType =>
+      $composableBuilder(column: $table.dataType, builder: (column) => column);
+
+  GeneratedColumn<int> get startTimeUtcMs => $composableBuilder(
+    column: $table.startTimeUtcMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get endTimeUtcMs => $composableBuilder(
+    column: $table.endTimeUtcMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+
+  GeneratedColumn<String> get unit =>
+      $composableBuilder(column: $table.unit, builder: (column) => column);
+
+  GeneratedColumn<String> get sourcePackage => $composableBuilder(
+    column: $table.sourcePackage,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceAppName => $composableBuilder(
+    column: $table.sourceAppName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get importedAt => $composableBuilder(
+    column: $table.importedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$HealthConnectRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $HealthConnectRecordsTable,
+          HealthConnectRecord,
+          $$HealthConnectRecordsTableFilterComposer,
+          $$HealthConnectRecordsTableOrderingComposer,
+          $$HealthConnectRecordsTableAnnotationComposer,
+          $$HealthConnectRecordsTableCreateCompanionBuilder,
+          $$HealthConnectRecordsTableUpdateCompanionBuilder,
+          (
+            HealthConnectRecord,
+            BaseReferences<
+              _$AppDatabase,
+              $HealthConnectRecordsTable,
+              HealthConnectRecord
+            >,
+          ),
+          HealthConnectRecord,
+          PrefetchHooks Function()
+        > {
+  $$HealthConnectRecordsTableTableManager(
+    _$AppDatabase db,
+    $HealthConnectRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HealthConnectRecordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HealthConnectRecordsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$HealthConnectRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> dataType = const Value.absent(),
+                Value<int> startTimeUtcMs = const Value.absent(),
+                Value<int> endTimeUtcMs = const Value.absent(),
+                Value<double> value = const Value.absent(),
+                Value<String> unit = const Value.absent(),
+                Value<String> sourcePackage = const Value.absent(),
+                Value<String> sourceAppName = const Value.absent(),
+                Value<DateTime> importedAt = const Value.absent(),
+              }) => HealthConnectRecordsCompanion(
+                id: id,
+                dataType: dataType,
+                startTimeUtcMs: startTimeUtcMs,
+                endTimeUtcMs: endTimeUtcMs,
+                value: value,
+                unit: unit,
+                sourcePackage: sourcePackage,
+                sourceAppName: sourceAppName,
+                importedAt: importedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String dataType,
+                required int startTimeUtcMs,
+                required int endTimeUtcMs,
+                required double value,
+                required String unit,
+                required String sourcePackage,
+                Value<String> sourceAppName = const Value.absent(),
+                Value<DateTime> importedAt = const Value.absent(),
+              }) => HealthConnectRecordsCompanion.insert(
+                id: id,
+                dataType: dataType,
+                startTimeUtcMs: startTimeUtcMs,
+                endTimeUtcMs: endTimeUtcMs,
+                value: value,
+                unit: unit,
+                sourcePackage: sourcePackage,
+                sourceAppName: sourceAppName,
+                importedAt: importedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$HealthConnectRecordsTable, HealthConnectRecord>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $HealthConnectRecordsTable,
+                    HealthConnectRecord
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$HealthConnectRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $HealthConnectRecordsTable,
+      HealthConnectRecord,
+      $$HealthConnectRecordsTableFilterComposer,
+      $$HealthConnectRecordsTableOrderingComposer,
+      $$HealthConnectRecordsTableAnnotationComposer,
+      $$HealthConnectRecordsTableCreateCompanionBuilder,
+      $$HealthConnectRecordsTableUpdateCompanionBuilder,
+      (
+        HealthConnectRecord,
+        BaseReferences<
+          _$AppDatabase,
+          $HealthConnectRecordsTable,
+          HealthConnectRecord
+        >,
+      ),
+      HealthConnectRecord,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6765,4 +7655,6 @@ class $AppDatabaseManager {
       $$ReceivedSharesTableTableManager(_db, _db.receivedShares);
   $$McpActionsTableTableManager get mcpActions =>
       $$McpActionsTableTableManager(_db, _db.mcpActions);
+  $$HealthConnectRecordsTableTableManager get healthConnectRecords =>
+      $$HealthConnectRecordsTableTableManager(_db, _db.healthConnectRecords);
 }

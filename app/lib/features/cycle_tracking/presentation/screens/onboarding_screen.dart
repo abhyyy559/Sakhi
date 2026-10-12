@@ -18,6 +18,8 @@ import 'package:sakhi/features/cycle_tracking/domain/irregularity_flags.dart';
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/age_range_provider.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
+import 'package:sakhi/features/health_connect/data/health_connect_gateway.dart';
+import 'package:sakhi/features/health_connect/data/repositories/health_connect_repository.dart';
 
 /// First-launch flow: welcome → role → identity → privacy → permissions →
 /// last period date (or a supporter welcome page instead of the date page).
@@ -1058,11 +1060,107 @@ class _PermissionsPageState extends ConsumerState<_PermissionsPage> {
                     ),
                   ],
                 ),
+              const _HealthConnectOptIn(),
               const SizedBox(height: 24),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Optional Health Connect opt-in on the permissions page.
+///
+/// Never blocks onboarding: it only offers the connection, and whatever
+/// the user chooses (connect, deny, dismiss), the main notification flow
+/// below is untouched. Renders nothing when Health Connect is unavailable
+/// on the device or when the check itself fails (e.g. widget tests).
+class _HealthConnectOptIn extends ConsumerStatefulWidget {
+  const _HealthConnectOptIn();
+
+  @override
+  ConsumerState<_HealthConnectOptIn> createState() =>
+      _HealthConnectOptInState();
+}
+
+class _HealthConnectOptInState extends ConsumerState<_HealthConnectOptIn> {
+  bool? _available;
+  bool _requesting = false;
+  bool _connected = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _check();
+  }
+
+  Future<void> _check() async {
+    try {
+      final available = await ref
+          .read(healthConnectGatewayProvider)
+          .isAvailable();
+      if (mounted) setState(() => _available = available);
+    } catch (_) {
+      // Leave _available null → renders nothing.
+    }
+  }
+
+  Future<void> _connect() async {
+    setState(() => _requesting = true);
+    try {
+      final repo = ref.read(healthConnectRepositoryProvider);
+      var anyGranted = false;
+      // Per-type asks: the user can grant some and skip others — partial
+      // grants are normal and fully supported.
+      for (final type in HealthConnectDataType.values) {
+        if (await repo.connectType(type)) anyGranted = true;
+        if (!mounted) return;
+      }
+      if (mounted) setState(() => _connected = anyGranted);
+    } catch (_) {
+      // Stay on the initial state; Settings offers this again later.
+    } finally {
+      if (mounted) setState(() => _requesting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_available != true) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    if (_connected) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.check_circle_rounded,
+              size: 16,
+              color: Colors.green,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              'Activity data connected',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: SakhiColors.muted,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return TextButton.icon(
+      onPressed: _requesting ? null : _connect,
+      icon: _requesting
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.health_and_safety_outlined, size: 18),
+      label: const Text('Connect activity data (optional)'),
     );
   }
 }

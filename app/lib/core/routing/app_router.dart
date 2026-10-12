@@ -13,6 +13,7 @@ import 'package:sakhi/features/cycle_tracking/presentation/screens/log_period_sc
 import 'package:sakhi/features/cycle_tracking/presentation/screens/home_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/onboarding_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/phase_hormone_screen.dart';
+import 'package:sakhi/features/health_connect/presentation/screens/health_connect_screen.dart';
 import 'package:sakhi/features/partner_mode/presentation/screens/partner_pairing_screen.dart';
 import 'package:sakhi/features/partner_mode/presentation/screens/partner_scan_screen.dart';
 import 'package:sakhi/features/partner_mode/presentation/screens/partner_screen.dart';
@@ -187,6 +188,12 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),
+        routes: [
+          GoRoute(
+            path: 'health-connect',
+            builder: (context, state) => const HealthConnectScreen(),
+          ),
+        ],
       ),
     ],
   );

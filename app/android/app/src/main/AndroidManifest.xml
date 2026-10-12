@@ -13,6 +13,15 @@
          contacted — core tracking makes zero network calls. Release builds
          need this explicitly; it is NOT only a debug/hot-reload permission. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Health Connect (Android): READ-ONLY import of steps, sleep,
+         hydration, and exercise as display-only context for the daily log.
+         One declaration per data type is mandatory. No WRITE permissions are
+         declared — Sakhi never writes cycle or health data back to the OS
+         health store, and manual entries stay the source of truth. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS"/>
+    <uses-permission android:name="android.permission.health.READ_SLEEP"/>
+    <uses-permission android:name="android.permission.health.READ_HYDRATION"/>
+    <uses-permission android:name="android.permission.health.READ_EXERCISE"/>
     <!-- No cloud backup of app data: the database holds intimate health
          data and is not yet encrypted at rest (SQLCipher lands before
          any store submission). Until then, Android Auto Backup must not
@@ -60,6 +69,11 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Lets the health plugin check whether Health Connect is installed. -->
+        <package android:name="com.google.android.apps.healthdata" />
+        <intent>
+            <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
         </intent>
     </queries>
 </manifest>
