@@ -684,6 +684,11 @@ class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
       final file = File('${dir.path}/$name');
       await file.writeAsBytes(bytes, flush: true);
 
+      // NOTE: the PDF is intentionally NOT deleted here. `share()` resolves
+      // when the chooser is launched, not when the receiving app finishes
+      // reading the FileProvider URI — deleting now would race the receiver
+      // and could deliver a missing/corrupt attachment. Stale reports are
+      // swept at the next app launch instead (see sweepStaleDoctorReportPdfs).
       await SharePlus.instance.share(
         ShareParams(files: [XFile(file.path)], subject: 'Sakhi cycle summary'),
       );

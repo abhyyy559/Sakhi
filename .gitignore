@@ -1,0 +1,7 @@
+# SEC-03: release signing keystore lives in secrets/ and must NEVER be
+# committed. CI gets it via GitHub Actions secrets (KEYSTORE_BASE64 etc.)
+# instead. If this file is ever bypassed with `git add -f`, rotate the
+# key immediately — the keystore is then compromised.
+secrets/
+*.jks
+*.keystore

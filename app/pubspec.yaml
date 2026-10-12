@@ -16,7 +16,9 @@ dependencies:
   flutter_riverpod: ^3.4.3
   riverpod_annotation: ^4.0.7
 
-  # Local-first encrypted database.
+  # Local-first database. Plain SQLite for now — NOT encrypted at rest.
+  # (The "encrypted" claim was removed here until SQLCipher actually lands;
+  # see the NOTE below. Never advertise encryption the build doesn't have.)
   # drift 2.35 pulls sqlite3 3.x, which bundles the native libs for Flutter —
   # sqlite3_flutter_libs is deprecated (0.6.0+eol is an empty stub) and NOT used.
   drift: ^2.35.0

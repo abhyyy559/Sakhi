@@ -31,11 +31,28 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            // SEC-03: real release signing. CI provides the keystore via env
+            // vars (GitHub Actions secrets decoded to SAKHI_KEYSTORE_PATH).
+            // When the env vars are absent (local dev), fall back to the
+            // debug keystore so `flutter run --release` keeps working —
+            // but NEVER ship a store/CI build on the fallback.
+            val keystorePath = System.getenv("SAKHI_KEYSTORE_PATH")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            } else {
+                initWith(signingConfigs.getByName("debug"))
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }

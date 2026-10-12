@@ -99,6 +99,56 @@ void main() {
       expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
     });
 
+    test('empty stats render a plain-text message, not dash cells', () async {
+      final data = DoctorReportData(
+        generatedAt: DateTime(2026, 9, 26),
+        stats: CycleStats(
+          avgCycle: null,
+          avgPeriod: null,
+          shortest: null,
+          longest: null,
+          regularityLabel: 'Not enough data',
+          regularityDetail: 'Log 2+ periods',
+          cycleCount: 0,
+          variation: null,
+        ),
+        history: const [],
+        symptomCounts: const {},
+      );
+      final bytes = await buildDoctorReportPdf(data);
+      final text = await _pdfText(bytes);
+      expect(text, contains('Not enough data yet'));
+      expect(text, contains('log 2-3 cycles'));
+    }, skip: !_hasPdftotext);
+
+    test('ongoing latest period shows days-so-far label', () async {
+      final data = DoctorReportData(
+        generatedAt: DateTime(2026, 9, 26),
+        stats: CycleStats(
+          avgCycle: null,
+          avgPeriod: 5.0,
+          shortest: null,
+          longest: null,
+          regularityLabel: 'Not enough data',
+          regularityDetail: 'Log 2+ periods',
+          cycleCount: 1,
+          variation: null,
+        ),
+        history: [
+          CycleHistoryRow(
+            startDate: DateTime(2026, 9, 24),
+            cycleLengthDays: null,
+            periodDays: null,
+            isLatest: true,
+          ),
+        ],
+        symptomCounts: const {},
+      );
+      final bytes = await buildDoctorReportPdf(data);
+      final text = await _pdfText(bytes);
+      expect(text, contains('ongoing (3 days so far)'));
+    }, skip: !_hasPdftotext);
+
     test('high variation still generates (talk-to-doctor flag path)', () async {
       final bytes = await buildDoctorReportPdf(_sampleData(variation: 12));
       expect(String.fromCharCodes(bytes.take(5)), '%PDF-');

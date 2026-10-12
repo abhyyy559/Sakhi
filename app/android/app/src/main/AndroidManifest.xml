@@ -7,10 +7,22 @@
          Requested at the moment of scanning, never at startup; no photos
          are taken or stored — the camera feed is used to read the code. -->
     <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- LAN-only networking for partner pairing: the owner and partner
+         exchange the encrypted summary over a direct local TCP socket while
+         pairing (see partner_sync.dart). No internet hosts are ever
+         contacted — core tracking makes zero network calls. Release builds
+         need this explicitly; it is NOT only a debug/hot-reload permission. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- No cloud backup of app data: the database holds intimate health
+         data and is not yet encrypted at rest (SQLCipher lands before
+         any store submission). Until then, Android Auto Backup must not
+         copy the database or preferences to Google Drive. Revisit with
+         scoped backup rules once SQLCipher is in place. -->
     <application
         android:label="sakhi"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"

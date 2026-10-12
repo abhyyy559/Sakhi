@@ -47,8 +47,27 @@ jobs:
 
       # arm64-only: keeps the APK small for direct phone transfer.
       # His test device is arm64-v8a; the fat APK tripled native libs.
+      #
+      # SEC-03: release signing + obfuscation. The keystore is stored as
+      # Actions secrets (KEYSTORE_BASE64/KEYSTORE_PASSWORD/KEY_ALIAS/
+      # KEY_PASSWORD) and decoded to a temp file here; build.gradle.kts
+      # picks it up from env, falling back to debug keys only for local
+      # dev (never in CI — the guard below fails the build instead).
       - name: Build release APK
-        run: flutter build apk --release --target-platform android-arm64
+        env:
+          SAKHI_KEYSTORE_PATH: ${{ github.workspace }}/sakhi-release.jks
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::KEYSTORE_BASE64 secret is not set — refusing to ship a debug-signed release"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$SAKHI_KEYSTORE_PATH"
+          flutter build apk --release --target-platform android-arm64 \
+            --obfuscate --split-debug-info=build/app-debug-info
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

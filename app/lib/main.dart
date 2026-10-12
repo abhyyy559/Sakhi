@@ -7,6 +7,7 @@ import 'package:sakhi/core/lock/widgets/app_lock_gate.dart';
 import 'package:sakhi/core/notifications/reminder_providers.dart';
 import 'package:sakhi/core/routing/app_router.dart';
 import 'package:sakhi/core/theme/app_theme.dart';
+import 'package:sakhi/core/utils/stale_temp_files.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/age_range_provider.dart';
 import 'package:sakhi/features/partner_mode/data/repositories/partner_repository.dart';
 
@@ -15,8 +16,8 @@ import 'package:sakhi/features/partner_mode/data/repositories/partner_repository
 /// Verifies the database actually opens before the app renders: corruption
 /// or file-lock failures land on the retry/start-fresh screen instead of
 /// surfacing as a crash at the first query. Also runs the partner-expiry
-/// sweep at launch (idempotent — the partner screen re-reads the stamped
-/// state for its renewal prompt).
+/// sweep and the stale doctor-report PDF sweep at launch (both idempotent —
+/// the partner screen re-reads the stamped state for its renewal prompt).
 ///
 /// Note: the database is NOT encrypted yet (stock sqlite; SQLCipher is on
 /// the roadmap) — no copy in this file may claim otherwise.
@@ -24,6 +25,7 @@ final appBootstrapProvider = FutureProvider<bool>((ref) async {
   final db = ref.watch(appDatabaseProvider);
   await db.customSelect('SELECT 1').get();
   await ref.watch(partnerRepositoryProvider).sweepExpired();
+  await sweepStaleDoctorReportPdfs();
   return true;
 });
 

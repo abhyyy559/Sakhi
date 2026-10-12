@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_stats.dart';
 
 /// One-tap doctor-visit summary, generated fully on-device as a PDF.
@@ -31,6 +32,19 @@ class DoctorReportData {
 
   /// Symptom label → times logged, pre-sorted by frequency.
   final Map<String, int> symptomCounts;
+}
+
+/// Label for the "Period days" column of the cycle-history table.
+///
+/// An ongoing latest period shows how far in it is ("ongoing (3 days so
+/// far)") instead of a bare count that reads as a finished period. [now] is
+/// the report's generation time so the label stays deterministic in tests.
+/// ASCII only — the PDF font has no en/em-dash glyphs.
+String _periodDaysLabel(CycleHistoryRow row, DateTime now) {
+  if (row.periodDays != null) return '${row.periodDays} days';
+  if (!row.isLatest) return '-';
+  final days = daysBetween(dateOnly(row.startDate), dateOnly(now)) + 1;
+  return 'ongoing ($days ${days == 1 ? 'day' : 'days'} so far)';
 }
 
 /// Builds the PDF bytes for [data].
@@ -141,33 +155,44 @@ Future<List<int>> buildDoctorReportPdf(DoctorReportData data) async {
           ),
         ),
         pw.SizedBox(height: 10),
-        pw.Row(
-          children: [
-            pw.Expanded(
-              child: statCell(
-                'Avg cycle',
-                stats.avgCycle == null ? '-' : '${stats.avgCycle} days',
+        // Empty state: a bare row of '-' cells with 'Not enough data' reads
+        // broken. Say it plainly instead. ASCII only — the PDF font has no
+        // en/em-dash glyphs.
+        if (stats.avgCycle == null &&
+            stats.avgPeriod == null &&
+            stats.shortest == null)
+          pw.Text(
+            'Not enough data yet - log 2-3 cycles to see your stats.',
+            style: pw.TextStyle(fontSize: 12, color: muted, height: 1.4),
+          )
+        else
+          pw.Row(
+            children: [
+              pw.Expanded(
+                child: statCell(
+                  'Avg cycle',
+                  stats.avgCycle == null ? '-' : '${stats.avgCycle} days',
+                ),
               ),
-            ),
-            pw.Expanded(
-              child: statCell(
-                'Avg period',
-                stats.avgPeriod == null
-                    ? '-'
-                    : '${stats.avgPeriod!.toStringAsFixed(1)} days',
+              pw.Expanded(
+                child: statCell(
+                  'Avg period',
+                  stats.avgPeriod == null
+                      ? '-'
+                      : '${stats.avgPeriod!.toStringAsFixed(1)} days',
+                ),
               ),
-            ),
-            pw.Expanded(
-              child: statCell(
-                'Range',
-                (stats.shortest == null || stats.longest == null)
-                    ? '-'
-                    : '${stats.shortest}-${stats.longest} days',
+              pw.Expanded(
+                child: statCell(
+                  'Range',
+                  (stats.shortest == null || stats.longest == null)
+                      ? '-'
+                      : '${stats.shortest}-${stats.longest} days',
+                ),
               ),
-            ),
-            pw.Expanded(child: statCell('Regularity', stats.regularityLabel)),
-          ],
-        ),
+              pw.Expanded(child: statCell('Regularity', stats.regularityLabel)),
+            ],
+          ),
         if (showFlag) ...[
           pw.SizedBox(height: 12),
           pw.Container(
@@ -255,9 +280,7 @@ Future<List<int>> buildDoctorReportPdf(DoctorReportData data) async {
                   pw.Padding(
                     padding: const pw.EdgeInsets.symmetric(vertical: 6),
                     child: pw.Text(
-                      row.periodDays == null
-                          ? (row.isLatest ? 'ongoing' : '-')
-                          : '${row.periodDays} days',
+                      _periodDaysLabel(row, data.generatedAt),
                       style: pw.TextStyle(fontSize: 11, color: ink),
                     ),
                   ),

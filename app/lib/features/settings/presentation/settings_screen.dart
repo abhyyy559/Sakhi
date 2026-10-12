@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:sakhi/core/lock/app_lock.dart';
+import 'package:sakhi/core/lock/secure_window.dart';
 import 'package:sakhi/core/lock/widgets/pin_pad.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
@@ -418,6 +419,19 @@ class _SetPinSheetState extends State<_SetPinSheet> {
   String? _first;
   bool _mismatch = false;
   int _padKey = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // The PIN is typed here: block screenshots while this sheet is open.
+    SecureWindow.setSecure(true);
+  }
+
+  @override
+  void dispose() {
+    SecureWindow.setSecure(false);
+    super.dispose();
+  }
 
   void _onCompleted(String pin) {
     if (_first == null) {

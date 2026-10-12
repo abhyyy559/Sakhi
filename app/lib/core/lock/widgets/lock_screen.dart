@@ -3,8 +3,10 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'package:sakhi/core/lock/app_lock.dart';
+import 'package:sakhi/core/lock/secure_window.dart';
 import 'package:sakhi/core/lock/widgets/pin_pad.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
 
@@ -30,10 +32,18 @@ class _LockScreenState extends ConsumerState<LockScreen> {
 
   // Brute-force throttling: after 5 wrong PINs the pad locks out, doubling
   // each further failure (30s → 60s → …) up to 5 minutes. The counter
-  // resets on a correct PIN. Kept in memory only — a reinstall/restart
-  // clears it, which is acceptable for a casual-glance guard.
+  // resets on a correct PIN or a successful biometric unlock.
+  //
+  // SEC-04: the counter and lockout deadline are persisted in secure
+  // storage, so killing the app no longer resets them — otherwise an
+  // attacker could brute-force the PIN 5 attempts at a time, forever.
+  // A reinstall still clears them (fresh keychain), which is acceptable:
+  // a reinstall also wipes the PIN hash itself.
   static const _maxAttemptsBeforeLockout = 5;
   static const _maxLockoutSeconds = 300;
+  static const _kAttemptsKey = 'sakhi_lock_failed_attempts';
+  static const _kLockoutUntilKey = 'sakhi_lock_lockout_until_ms';
+  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
   int _failedAttempts = 0;
   DateTime? _lockoutUntil;
   Timer? _lockoutTicker;
@@ -50,6 +60,9 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   @override
   void dispose() {
     _lockoutTicker?.cancel();
+    // Lock screen is going away (unlocked or dismissed): screenshots are
+    // allowed again.
+    SecureWindow.setSecure(false);
     super.dispose();
   }
 
@@ -68,8 +81,66 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   @override
   void initState() {
     super.initState();
+    // Block screenshots while the PIN pad is visible.
+    SecureWindow.setSecure(true);
+    // Restore brute-force state: a lockout in progress when the app was
+    // killed must still be enforced.
+    _loadPersistedLockout();
     // Auto-prompt biometrics once, on first show, when enabled.
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAutoBiometric());
+  }
+
+  /// Reads the persisted brute-force counters. If a lockout was in force
+  /// when the app died, it resumes here instead of resetting.
+  Future<void> _loadPersistedLockout() async {
+    try {
+      final attempts = await _secureStorage.read(key: _kAttemptsKey);
+      final untilMs = await _secureStorage.read(key: _kLockoutUntilKey);
+      if (!mounted) return;
+      setState(() {
+        _failedAttempts = int.tryParse(attempts ?? '') ?? 0;
+        final ms = int.tryParse(untilMs ?? '');
+        _lockoutUntil = ms == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(ms);
+      });
+      if (_isLockedOut) _startLockoutTicker();
+    } catch (_) {
+      // Best effort: a storage failure must never block the lock screen.
+    }
+  }
+
+  /// Persists the current brute-force counters so they survive an app kill.
+  Future<void> _persistLockout() async {
+    try {
+      await _secureStorage.write(key: _kAttemptsKey, value: '$_failedAttempts');
+      final until = _lockoutUntil;
+      if (until == null) {
+        await _secureStorage.delete(key: _kLockoutUntilKey);
+      } else {
+        await _secureStorage.write(
+          key: _kLockoutUntilKey,
+          value: '${until.millisecondsSinceEpoch}',
+        );
+      }
+    } catch (_) {
+      // Best effort: in-memory throttling still applies for this session.
+    }
+  }
+
+  /// Clears brute-force state, in memory and in storage. Called on every
+  /// successful authentication and when the lock is removed.
+  Future<void> _clearPersistedLockout() async {
+    _failedAttempts = 0;
+    _lockoutUntil = null;
+    _lockoutTicker?.cancel();
+    _lockoutTicker = null;
+    try {
+      await _secureStorage.delete(key: _kAttemptsKey);
+      await _secureStorage.delete(key: _kLockoutUntilKey);
+    } catch (_) {
+      // Best effort.
+    }
   }
 
   Future<void> _maybeAutoBiometric() async {
@@ -90,7 +161,13 @@ class _LockScreenState extends ConsumerState<LockScreen> {
         .authenticateWithBiometrics();
     if (!mounted) return;
     setState(() => _biometricBusy = false);
-    if (ok) _unlock();
+    if (ok) {
+      // A successful biometric auth resets brute-force state, same as a
+      // correct PIN.
+      await _clearPersistedLockout();
+      if (!mounted) return;
+      _unlock();
+    }
   }
 
   void _unlock() {
@@ -102,10 +179,8 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     final ok = await ref.read(appLockProvider.notifier).verifyPin(pin);
     if (!mounted) return;
     if (ok) {
-      _failedAttempts = 0;
-      _lockoutUntil = null;
-      _lockoutTicker?.cancel();
-      _lockoutTicker = null;
+      await _clearPersistedLockout();
+      if (!mounted) return;
       _unlock();
     } else {
       _failedAttempts++;
@@ -117,6 +192,10 @@ class _LockScreenState extends ConsumerState<LockScreen> {
         _lockoutUntil = DateTime.now().add(Duration(seconds: seconds));
         _startLockoutTicker();
       }
+      // Persist before updating the UI: a kill between the failed attempt
+      // and the write must not lose the counter.
+      await _persistLockout();
+      if (!mounted) return;
       setState(() {
         _wrongPin = true;
         _padKey++;
@@ -157,6 +236,9 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     );
     if (remove == true && mounted) {
       await ref.read(appLockProvider.notifier).clearLock();
+      // The lock (and its PIN hash) is gone: brute-force state goes with it.
+      await _clearPersistedLockout();
+      if (!mounted) return;
       _unlock();
     }
   }
