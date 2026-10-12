@@ -7,20 +7,56 @@ import 'package:drift/native.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite3;
 
 /// Secure-storage key for the per-install 256-bit database encryption key.
 const databaseKeyStorageKey = 'sakhi_db_key_v1';
+
+/// Name of the app's SQLite file inside the app documents directory.
+const databaseFileName = 'sakhi.sqlite';
+
+/// Suffix for the encrypted migration copy (deleted on success or retry).
+const migrationTempSuffix = '.migrating';
+
+/// Suffix for the pre-migration plaintext backup (deleted after verify).
+const plaintextBackupSuffix = '.plaintext-bak';
+
+/// The database file is encrypted but this install's key does not decrypt
+/// it — the key was lost/rotated (keychain cleared, restore edge case) or
+/// the file is damaged. Unrecoverable by design: the UI must offer the
+/// verified start-fresh path, never a key-recovery flow.
+class DatabaseKeyMismatchException implements Exception {
+  const DatabaseKeyMismatchException([this.detail = '']);
+  final String detail;
+
+  @override
+  String toString() =>
+      'DatabaseKeyMismatchException: this install cannot unlock the saved '
+      'database. ${detail.isEmpty ? '' : '($detail)'}';
+}
+
+/// The bundled SQLite cannot encrypt, or a database file that must be
+/// encrypted is plaintext. Thrown fail-closed: the app must NEVER silently
+/// write health data to a plaintext file (e.g. if a build ever ships without
+/// the sqlite3mc build-hook output).
+class DatabaseNotEncryptedException implements Exception {
+  const DatabaseNotEncryptedException([this.detail = '']);
+  final String detail;
+
+  @override
+  String toString() =>
+      'DatabaseNotEncryptedException: refusing to use a plaintext database. '
+      '${detail.isEmpty ? '' : '($detail)'}';
+}
 
 /// Reads the per-install 256-bit database key from secure storage
 /// (iOS Keychain / Android Keystore), generating and persisting it on first
 /// launch.
 ///
-/// The key is generated and stored NOW — before SQLCipher lands — so the
-/// SQLCipher swap is a pure mechanical change later: SQLCipher reads this
-/// same key via `PRAGMA key = "x'<hex>'"`.
-///
 /// If the key is ever lost (keychain cleared), the database is unrecoverable
-/// by design. Surface a "start fresh" flow, never a key-recovery flow.
+/// by design. Callers must surface the start-fresh flow, never key recovery.
+/// The key value is never logged.
 Future<String> ensureDatabaseKey() async {
   const storage = FlutterSecureStorage();
   var encoded = await storage.read(key: databaseKeyStorageKey);
@@ -32,70 +68,309 @@ Future<String> ensureDatabaseKey() async {
   return encoded;
 }
 
-/// Raw hex form of the database key, for `PRAGMA key = "x'<hex>'"`.
+/// Raw hex form of the database key, for `PRAGMA hexkey = '<hex>'`.
 String databaseKeyToHex(String base64Key) {
   return base64Decode(base64Key)
       .map((b) => b.toRadixString(16).padLeft(2, '0'))
       .join();
 }
 
-/// Opens the app database.
+/// Selects the SQLCipher v4-compatible cipher. Must run BEFORE any
+/// `PRAGMA hexkey` / `hexrekey` on every connection — the cipher choice is
+/// per-connection, so every open path (create, migrate, verify, tests) must
+/// apply it identically or files become unreadable.
+void applyCipherPragmas(sqlite3.Database db) {
+  db.execute("PRAGMA cipher = 'sqlcipher';");
+  db.execute('PRAGMA legacy = 4;');
+}
+
+/// True when [file] is a readable plaintext SQLite database (16-byte
+/// `"SQLite format 3\0"` header). Encrypted, empty, and non-database files
+/// all return false.
+bool isPlaintextDatabase(File file) {
+  if (!file.existsSync()) return false;
+  final bytes = file.readAsBytesSync();
+  if (bytes.length < 16) return false;
+  return String.fromCharCodes(bytes.take(16)) == 'SQLite format 3\x00';
+}
+
+/// Fail-closed guard against the silent-plaintext trap: if the bundled
+/// SQLite has no cipher support, `PRAGMA cipher` reads back empty (stock
+/// SQLite silently ignores the unknown pragma) and the database must NOT
+/// be used.
+void assertCipherAvailable(sqlite3.Database db) {
+  if (db.select('PRAGMA cipher;').isEmpty) {
+    throw const DatabaseNotEncryptedException(
+      'bundled SQLite reports no cipher — refusing to write plaintext',
+    );
+  }
+}
+
+/// Opens [file] with [hexKey] and verifies the key actually decrypts it.
+/// Throws [DatabaseKeyMismatchException] on a wrong key / damaged file and
+/// [DatabaseNotEncryptedException] when the file is plaintext at rest.
+void verifyDatabaseKey(File file, String hexKey) {
+  final db = sqlite3.sqlite3.open(file.path);
+  try {
+    applyCipherPragmas(db);
+    assertCipherAvailable(db);
+    db.execute("PRAGMA hexkey = '$hexKey';");
+    try {
+      db.execute('SELECT count(*) FROM sqlite_master;');
+    } on sqlite3.SqliteException catch (e) {
+      // SQLCipher reports "file is not a database" when the key is wrong.
+      throw DatabaseKeyMismatchException(e.message);
+    }
+    if (isPlaintextDatabase(file)) {
+      throw const DatabaseNotEncryptedException(
+        'key accepted but file is plaintext at rest',
+      );
+    }
+  } finally {
+    db.close();
+  }
+}
+
+/// Row counts for every user table — used to prove a migration moved all
+/// data. Schema-agnostic: reads table names from sqlite_master.
+Map<String, int> tableRowCounts(sqlite3.Database db) {
+  final counts = <String, int>{};
+  final tables = db.select(
+    "SELECT name FROM sqlite_master "
+    "WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+  );
+  for (final row in tables) {
+    final name = row['name'] as String;
+    final escaped = name.replaceAll('"', '""');
+    final result = db.select('SELECT COUNT(*) AS c FROM "$escaped";');
+    counts[name] = result.first['c'] as int;
+  }
+  return counts;
+}
+
+bool _mapsEqual(Map<String, int> a, Map<String, int> b) {
+  if (a.length != b.length) return false;
+  for (final key in a.keys) {
+    if (b[key] != a[key]) return false;
+  }
+  return true;
+}
+
+/// Crash-safe plaintext → encrypted migration.
 ///
-/// >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-/// TODO(SQLCipher) — MUST HAPPEN BEFORE ANY STORE SUBMISSION:
-/// Replace the stock `NativeDatabase` below with `sqlcipher_flutter_libs`.
-/// The key plumbing is already in place — the swap looks like this:
+/// Only call when [plaintext] is a readable plaintext SQLite file:
+///  1. Copy to `<name>.migrating` (the original is untouched).
+///  2. Open the copy WITHOUT a key and `PRAGMA hexrekey` it in place
+///     (sqlite3mc encrypts plaintext databases in place; the copy keeps
+///     the original safe).
+///  3. Verify: reopen the copy with the key, confirm every user table's
+///     row count matches the source, and the header is no longer plaintext.
+///  4. Rename the original to `<name>.plaintext-bak`, promote the copy,
+///     delete the backup. Renames are atomic; a crash between them is
+///     repaired by [prepareDatabaseFile] on the next launch.
 ///
-/// ```dart
-/// final hex = databaseKeyToHex(await ensureDatabaseKey());
-/// return DatabaseConnection(
-///   NativeDatabase.createInBackground(
-///     file,
-///     setup: (db) {
-///       // Requires a SQLCipher-enabled sqlite3.
-///       db.execute("PRAGMA key = \"x'$hex'\";");
-///       // Fails fast if the key is wrong — do not swallow this.
-///       db.execute('SELECT count(*) FROM sqlite_master;');
-///     },
-///   ),
-/// );
-/// ```
+/// Any failure deletes the temp copy and rethrows — the original plaintext
+/// file is left intact so migration retries on the next launch.
+Future<void> migratePlaintextToEncrypted({
+  required File plaintext,
+  required String hexKey,
+}) async {
+  final tmp = File('${plaintext.path}$migrationTempSuffix');
+  final backup = File('${plaintext.path}$plaintextBackupSuffix');
+  if (await tmp.exists()) await tmp.delete();
+
+  final source = sqlite3.sqlite3.open(plaintext.path);
+  late final Map<String, int> expectedCounts;
+  try {
+    expectedCounts = tableRowCounts(source);
+  } finally {
+    source.close();
+  }
+
+  try {
+    await plaintext.copy(tmp.path);
+
+    final migrating = sqlite3.sqlite3.open(tmp.path);
+    try {
+      applyCipherPragmas(migrating);
+      assertCipherAvailable(migrating);
+      // hexrekey on a plaintext database encrypts it; requires non-WAL mode.
+      migrating.execute('PRAGMA journal_mode = DELETE;');
+      migrating.execute("PRAGMA hexrekey = '$hexKey';");
+    } finally {
+      migrating.close();
+    }
+
+    // Verify the encrypted copy before it replaces anything.
+    verifyDatabaseKey(tmp, hexKey);
+    final check = sqlite3.sqlite3.open(tmp.path);
+    try {
+      applyCipherPragmas(check);
+      check.execute("PRAGMA hexkey = '$hexKey';");
+      final actualCounts = tableRowCounts(check);
+      if (!_mapsEqual(expectedCounts, actualCounts)) {
+        throw const DatabaseNotEncryptedException(
+          'migration row counts do not match the plaintext source',
+        );
+      }
+    } finally {
+      check.close();
+    }
+    if (isPlaintextDatabase(tmp)) {
+      throw const DatabaseNotEncryptedException(
+        'migration produced a plaintext file',
+      );
+    }
+
+    await plaintext.rename(backup.path);
+    await tmp.rename(plaintext.path);
+    await backup.delete();
+  } catch (_) {
+    if (await tmp.exists()) await tmp.delete();
+    rethrow;
+  }
+}
+
+/// Creates a fresh encrypted database file (used by tests and first-run
+/// verification). Applies the cipher pragmas and key before any write so
+/// the file is encrypted from the first page.
+void createEncryptedDatabase(File file, String hexKey) {
+  if (file.existsSync()) file.deleteSync();
+  final db = sqlite3.sqlite3.open(file.path);
+  try {
+    applyCipherPragmas(db);
+    assertCipherAvailable(db);
+    db.execute("PRAGMA hexkey = '$hexKey';");
+    db.execute('PRAGMA foreign_keys = ON;');
+    // Force page 1 to be written while the key is active.
+    db.execute('CREATE TABLE _sakhi_init (id INTEGER PRIMARY KEY);');
+  } finally {
+    db.close();
+  }
+}
+
+/// Prepares the database file before drift opens it:
+/// first run (no file) → nothing to do, drift creates it encrypted;
+/// plaintext file → crash-safe migration; already encrypted → untouched.
+/// Also repairs a crash between the migration renames and sweeps stale
+/// temp files.
+Future<void> prepareDatabaseFile(File dbFile, String hexKey) async {
+  final tmp = File('${dbFile.path}$migrationTempSuffix');
+  final backup = File('${dbFile.path}$plaintextBackupSuffix');
+
+  // Crash landed between "original → backup" and "copy → original":
+  // the backup IS the database; restore it and retry migration.
+  if (!await dbFile.exists() && await backup.exists()) {
+    await backup.rename(dbFile.path);
+  }
+  if (await tmp.exists()) await tmp.delete();
+  // A leftover backup with a healthy encrypted main file is safe to drop.
+  if (await backup.exists() && await dbFile.exists()) {
+    await backup.delete();
+  }
+
+  if (!await dbFile.exists()) return; // first run
+  if (isPlaintextDatabase(dbFile)) {
+    await migratePlaintextToEncrypted(plaintext: dbFile, hexKey: hexKey);
+  }
+}
+
+/// Opens the app database with SQLCipher (SQLite3MultipleCiphers, SQLCipher
+/// v4-compatible) using the per-install key from secure storage.
 ///
-/// Notes:
-/// - `sqlcipher_flutter_libs` must replace the stock sqlite3 on BOTH
-///   platforms. On iOS this means the SQLCipher pod — verify with a
-///   RELEASE-mode smoke test; debug builds can silently fall back.
-/// - No network code in this layer. Zero. No analytics.
-/// >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+/// Every connection applies the cipher pragmas BEFORE the key, then verifies:
+/// wrong key → [DatabaseKeyMismatchException] (typed, for the key-loss
+/// flow); missing cipher support or plaintext at rest →
+/// [DatabaseNotEncryptedException] (fail closed, never silent plaintext).
+/// The key value is never logged.
+Future<DatabaseConnection> openEncryptedDatabase() async {
+  final hexKey = databaseKeyToHex(await ensureDatabaseKey());
+
+  final dir = await getApplicationDocumentsDirectory();
+  final file = File(p.join(dir.path, databaseFileName));
+  await prepareDatabaseFile(file, hexKey);
+
+  return DatabaseConnection(
+    NativeDatabase.createInBackground(
+      file,
+      setup: (db) {
+        // Raw SQL here — drift's Database wraps the sqlite3 Database.
+        db.execute("PRAGMA cipher = 'sqlcipher';");
+        db.execute('PRAGMA legacy = 4;');
+        db.execute("PRAGMA hexkey = '$hexKey';");
+        // SQLite does NOT enforce foreign keys unless asked — without this,
+        // every onDelete: cascade / setNull in the schema is silently inert.
+        db.execute('PRAGMA foreign_keys = ON;');
+
+        if (db.select('PRAGMA cipher;').isEmpty) {
+          throw const DatabaseNotEncryptedException(
+            'bundled SQLite reports no cipher — refusing to write plaintext',
+          );
+        }
+        try {
+          db.execute('SELECT count(*) FROM sqlite_master;');
+        } on sqlite3.SqliteException catch (e) {
+          throw DatabaseKeyMismatchException(e.message);
+        }
+      },
+    ),
+  );
+}
+
 /// Deletes the local database file, if it exists.
 ///
-/// Used by the start-fresh recovery path. The data simply ceases to exist
-/// on this device — nothing is uploaded or synced anywhere.
+/// Legacy helper kept for the bootstrap error path — prefer
+/// [performStartFresh], which also clears preferences and secure storage
+/// (defect UI-02: the old start-fresh left the PIN behind).
 Future<void> deleteAppDatabase() async {
   final dir = await getApplicationDocumentsDirectory();
-  final file = File(p.join(dir.path, 'sakhi.sqlite'));
+  final file = File(p.join(dir.path, databaseFileName));
   if (await file.exists()) {
     await file.delete();
   }
 }
 
-Future<DatabaseConnection> openEncryptedDatabase() async {
-  // Generate/persist the key now so installs created before the SQLCipher
-  // swap already have a key ready when it lands.
-  await ensureDatabaseKey();
-
+/// Verified start-fresh: wipes the database files (main + any migration
+/// temp/backup), ALL SharedPreferences, and ALL secure-storage keys —
+/// including the PIN salt/hash, lockout state, and the database key itself.
+/// Throws [StateError] if verification shows anything survived.
+Future<void> performStartFresh() async {
   final dir = await getApplicationDocumentsDirectory();
-  final file = File(p.join(dir.path, 'sakhi.sqlite'));
+  for (final name in [
+    databaseFileName,
+    '$databaseFileName$migrationTempSuffix',
+    '$databaseFileName$plaintextBackupSuffix',
+  ]) {
+    final file = File(p.join(dir.path, name));
+    if (await file.exists()) await file.delete();
+  }
 
-  // MVP preview: stock sqlite. See TODO(SQLCipher) above.
-  return DatabaseConnection(
-    NativeDatabase.createInBackground(
-      file,
-      // SQLite does NOT enforce foreign keys unless asked — without this,
-      // every onDelete: cascade / setNull in the schema is silently inert
-      // and invalid FK references insert without error. Keep this inside the
-      // SQLCipher TODO block when the swap lands so it doesn't regress.
-      setup: (db) => db.execute('PRAGMA foreign_keys = ON;'),
-    ),
-  );
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.clear();
+
+  const storage = FlutterSecureStorage();
+  await storage.deleteAll();
+
+  // Verify — a start-fresh that silently keeps the PIN is worse than none.
+  final leftovers = <String>[];
+  for (final name in [
+    databaseFileName,
+    '$databaseFileName$migrationTempSuffix',
+    '$databaseFileName$plaintextBackupSuffix',
+  ]) {
+    if (await File(p.join(dir.path, name)).exists()) leftovers.add(name);
+  }
+  final prefsCheck = await SharedPreferences.getInstance();
+  if (prefsCheck.getKeys().isNotEmpty) {
+    leftovers.add('SharedPreferences(${prefsCheck.getKeys().length} keys)');
+  }
+  final remainingKeys = await storage.readAll();
+  if (remainingKeys.isNotEmpty) {
+    leftovers.add('secure storage(${remainingKeys.length} keys)');
+  }
+  if (leftovers.isNotEmpty) {
+    throw StateError(
+      'start-fresh incomplete, leftovers: ${leftovers.join(', ')}',
+    );
+  }
 }

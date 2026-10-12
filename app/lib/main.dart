@@ -13,14 +13,16 @@ import 'package:sakhi/features/partner_mode/data/repositories/partner_repository
 
 /// App bootstrap gate.
 ///
-/// Verifies the database actually opens before the app renders: corruption
-/// or file-lock failures land on the retry/start-fresh screen instead of
-/// surfacing as a crash at the first query. Also runs the partner-expiry
-/// sweep and the stale doctor-report PDF sweep at launch (both idempotent —
-/// the partner screen re-reads the stamped state for its renewal prompt).
+/// Verifies the database actually opens before the app renders: corruption,
+/// file-lock failures, or a lost encryption key land on the retry/start-fresh
+/// screen instead of surfacing as a crash at the first query. Also runs the
+/// partner-expiry sweep and the stale doctor-report PDF sweep at launch (both
+/// idempotent — the partner screen re-reads the stamped state for its renewal
+/// prompt).
 ///
-/// Note: the database is NOT encrypted yet (stock sqlite; SQLCipher is on
-/// the roadmap) — no copy in this file may claim otherwise.
+/// The database file is encrypted at rest (SQLCipher v4-compatible via the
+/// sqlite3mc build hook) with a per-install key from secure storage — see
+/// `lib/core/database/encrypted_database.dart`.
 final appBootstrapProvider = FutureProvider<bool>((ref) async {
   final db = ref.watch(appDatabaseProvider);
   await db.customSelect('SELECT 1').get();
@@ -103,7 +105,13 @@ class BootstrapSplash extends StatelessWidget {
 }
 
 /// Shown when the app's saved data cannot be opened.
-/// Offers a retry and a start-fresh path (deletes the local database file).
+/// Offers a retry and a start-fresh path.
+///
+/// When the failure is a [DatabaseKeyMismatchException] the copy changes:
+/// the encryption key for this install no longer unlocks the saved data
+/// (key lost, or the file is damaged). The data is unrecoverable by design —
+/// the only path is a verified start-fresh that wipes the database files,
+/// all preferences, and all secure-storage keys (including the PIN).
 class BootstrapError extends ConsumerWidget {
   const BootstrapError({super.key, required this.error});
 
@@ -112,6 +120,7 @@ class BootstrapError extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final isKeyLoss = error is DatabaseKeyMismatchException;
     return Scaffold(
       body: Center(
         child: Padding(
@@ -120,21 +129,28 @@ class BootstrapError extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.storage_outlined,
+                isKeyLoss ? Icons.key_off_outlined : Icons.storage_outlined,
                 size: 48,
                 color: theme.colorScheme.error,
               ),
               const SizedBox(height: 16),
               Text(
-                "Couldn't open your data",
+                isKeyLoss
+                    ? "Your data can't be unlocked"
+                    : "Couldn't open your data",
                 style: theme.textTheme.titleLarge,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
-                'Sakhi ran into a problem opening your saved data. '
-                'You can try again, or start fresh — starting fresh '
-                'deletes your local data and begins with an empty app.',
+                isKeyLoss
+                    ? 'This install can no longer unlock your saved data — '
+                          'the encryption key was lost or the file is damaged. '
+                          'The data cannot be recovered. Starting fresh erases '
+                          'everything on this device and begins with an empty app.'
+                    : 'Sakhi ran into a problem opening your saved data. '
+                          'You can try again, or start fresh — starting fresh '
+                          'deletes your local data and begins with an empty app.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -159,15 +175,14 @@ class BootstrapError extends ConsumerWidget {
                     // Already closed/broken — that's why we're here.
                   }
                   ref.invalidate(appDatabaseProvider);
-                  await deleteAppDatabase();
-                  // A true fresh start must not inherit the previous
-                  // install's age range — it drives the adolescent guard
-                  // for irregular-cycle flags.
-                  await saveAgeRange(null);
+                  // Verified start-fresh: wipes the database files, all
+                  // preferences, and all secure-storage keys. (The old path
+                  // only deleted the database file and left the PIN behind.)
+                  await performStartFresh();
                   ref.invalidate(ageRangeProvider);
                   ref.invalidate(appBootstrapProvider);
                 },
-                child: const Text('Start fresh'),
+                child: Text(isKeyLoss ? 'Erase & start fresh' : 'Start fresh'),
               ),
             ],
           ),

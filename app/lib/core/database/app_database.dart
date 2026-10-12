@@ -17,9 +17,10 @@ part 'app_database.g.dart';
 /// Sakhi's local-first database. Eight tables, zero network calls.
 ///
 /// Encryption: the file is opened via [openEncryptedDatabase]
-/// (see `encrypted_database.dart`). MVP preview runs on stock sqlite;
-/// SQLCipher replaces it before any store submission — the key plumbing
-/// is already in place.
+/// (see `encrypted_database.dart`): SQLCipher v4-compatible encryption
+/// (SQLite3MultipleCiphers) with a per-install 256-bit key from secure
+/// storage. The bundled SQLite is verified cipher-capable on every open —
+/// the app fails closed rather than writing plaintext.
 ///
 /// Derived data (cycle phase, partner "weather" copy) is NEVER stored —
 /// it is recomputed at read/render time so consent revocation takes

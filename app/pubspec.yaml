@@ -16,14 +16,14 @@ dependencies:
   flutter_riverpod: ^3.4.3
   riverpod_annotation: ^4.0.7
 
-  # Local-first database. Plain SQLite for now — NOT encrypted at rest.
-  # (The "encrypted" claim was removed here until SQLCipher actually lands;
-  # see the NOTE below. Never advertise encryption the build doesn't have.)
+  # Local-first database, encrypted at rest with SQLite3MultipleCiphers
+  # (SQLCipher v4-compatible) bundled via the sqlite3 build hook below.
   # drift 2.35 pulls sqlite3 3.x, which bundles the native libs for Flutter —
   # sqlite3_flutter_libs is deprecated (0.6.0+eol is an empty stub) and NOT used.
   drift: ^2.35.0
-  # NOTE: sqlcipher_flutter_libs replaces the stock sqlite3 before any
-  # store submission. Kept on stock sqlite for the MVP preview build.
+  # Direct: raw sqlite3 access for the plaintext→encrypted migration and
+  # key verification (drift's executor API can't run PRAGMA rekey cleanly).
+  sqlite3: ^3.5.0
   flutter_secure_storage: ^9.2.4
   path_provider: ^2.1.5
   path: ^1.9.1
@@ -71,3 +71,11 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+# The sqlite3 native library is bundled via Dart build hooks. Selecting the
+# SQLite3MultipleCiphers build here (instead of stock SQLite) is what makes
+# PRAGMA key / hexrekey actually encrypt — see lib/core/database/encrypted_database.dart.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
