@@ -2,9 +2,13 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:sakhi/core/database/app_database.dart';
+import 'package:sakhi/core/database/database_provider.dart';
 
 import 'package:sakhi/core/lock/widgets/lock_screen.dart';
 import 'package:sakhi/core/theme/app_theme.dart';
@@ -60,6 +64,16 @@ void main() {
     if (!dir.existsSync()) dir.createSync(recursive: true);
   });
 
+  // In-memory database for every golden: the real file-based open spawns a
+  // background isolate that never completes under testWidgets' fake async,
+  // and without this each snap() opens a second AppDatabase on the same
+  // executor, tripping drift's multiple-database warning.
+  final dbOverride = appDatabaseProvider.overrideWith((ref) {
+    final db = AppDatabase(NativeDatabase.memory());
+    ref.onDispose(db.close);
+    return db;
+  });
+
   Future<void> snap(WidgetTester tester, String name, Widget screen) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.0;
@@ -67,6 +81,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [dbOverride],
         child: MaterialApp(
           theme: buildAppTheme(),
           debugShowCheckedModeBanner: false,
@@ -93,6 +108,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [dbOverride],
         child: MaterialApp(
           theme: buildAppTheme(),
           debugShowCheckedModeBanner: false,
@@ -147,6 +163,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [dbOverride],
         child: MaterialApp(
           theme: buildAppTheme(),
           debugShowCheckedModeBanner: false,
@@ -214,6 +231,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [dbOverride],
         child: MaterialApp(
           theme: buildAppTheme(),
           debugShowCheckedModeBanner: false,

@@ -107,16 +107,28 @@ final class CurrentPhaseProvider
 String _$currentPhaseHash() => r'41522e5661a22c9e842f8ec5a3b641295d3223b5';
 
 /// Predicted next period start (date-only), or null when no cycle logged.
+///
+/// Baseline-aware: with too few logged intervals the ETA falls back to the
+/// user's own onboarding answer, not 28 — so the ETA and the fertile
+/// window (anchored to [averageCycleLengthValue]) can never disagree.
 
 @ProviderFor(nextPeriodEta)
 final nextPeriodEtaProvider = NextPeriodEtaProvider._();
 
 /// Predicted next period start (date-only), or null when no cycle logged.
+///
+/// Baseline-aware: with too few logged intervals the ETA falls back to the
+/// user's own onboarding answer, not 28 — so the ETA and the fertile
+/// window (anchored to [averageCycleLengthValue]) can never disagree.
 
 final class NextPeriodEtaProvider
     extends $FunctionalProvider<DateTime?, DateTime?, DateTime?>
     with $Provider<DateTime?> {
   /// Predicted next period start (date-only), or null when no cycle logged.
+  ///
+  /// Baseline-aware: with too few logged intervals the ETA falls back to the
+  /// user's own onboarding answer, not 28 — so the ETA and the fertile
+  /// window (anchored to [averageCycleLengthValue]) can never disagree.
   NextPeriodEtaProvider._()
     : super(
         from: null,
@@ -150,7 +162,7 @@ final class NextPeriodEtaProvider
   }
 }
 
-String _$nextPeriodEtaHash() => r'a52b502f76a6af6290fd66d3d86efb50fa93eba1';
+String _$nextPeriodEtaHash() => r'4c4159330f1e7c129070a02af5972dc6823b841b';
 
 /// Average cycle length in days (last 3 intervals, fallback 28).
 /// Used for the home ring progress and predictions.

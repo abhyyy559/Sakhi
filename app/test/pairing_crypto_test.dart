@@ -185,11 +185,81 @@ void main() {
         () => PairingPayload.fromQrJson('not json'),
         throwsA(isA<FormatException>()),
       );
+      expect(
+        () => PairingPayload.fromQrJson('["v",1]'),
+        throwsA(isA<FormatException>()),
+      );
       final badKey = sample();
       final tampered = jsonDecode(badKey.toQrJson()) as Map<String, dynamic>;
       tampered['pub'] = base64Url.encode(List<int>.filled(16, 0));
       expect(
         () => PairingPayload.fromQrJson(jsonEncode(tampered)),
+        throwsA(isA<FormatException>()),
+      );
+    });
+
+    test('rejects bad port, code shape, and host', () {
+      Map<String, dynamic> hacked(void Function(Map<String, dynamic>) f) {
+        final m = jsonDecode(sample().toQrJson()) as Map<String, dynamic>;
+        f(m);
+        return m;
+      }
+
+      expect(
+        () => PairingPayload.fromQrJson(
+          jsonEncode(hacked((m) => m['port'] = 99999)),
+        ),
+        throwsA(isA<FormatException>()),
+      );
+      expect(
+        () => PairingPayload.fromQrJson(
+          jsonEncode(hacked((m) => m['port'] = 'x')),
+        ),
+        throwsA(isA<FormatException>()),
+      );
+      expect(
+        () => PairingPayload.fromQrJson(
+          jsonEncode(hacked((m) => m['code'] = '!!!!!!')),
+        ),
+        throwsA(isA<FormatException>()),
+      );
+      expect(
+        () => PairingPayload.fromQrJson(
+          jsonEncode(hacked((m) => m['host'] = '')),
+        ),
+        throwsA(isA<FormatException>()),
+      );
+    });
+
+    test('rejects bad field types as format errors', () {
+      Map<String, dynamic> hacked(void Function(Map<String, dynamic>) f) {
+        final m = jsonDecode(sample().toQrJson()) as Map<String, dynamic>;
+        f(m);
+        return m;
+      }
+
+      for (final payload in [
+        hacked((m) => m['pub'] = 42),
+        hacked((m) => m['nonce'] = false),
+        hacked((m) => m['code'] = 123456),
+        hacked((m) => m['exp'] = 'soon'),
+        hacked((m) => m['host'] = 127001),
+      ]) {
+        expect(
+          () => PairingPayload.fromQrJson(jsonEncode(payload)),
+          throwsA(isA<FormatException>()),
+        );
+      }
+    });
+
+
+    test('unpackBox rejects truncated frames', () {
+      expect(
+        () => PairingCrypto.unpackBox(const [1, 2, 3]),
+        throwsA(isA<FormatException>()),
+      );
+      expect(
+        () => PairingCrypto.unpackBox(List<int>.filled(27, 0)),
         throwsA(isA<FormatException>()),
       );
     });

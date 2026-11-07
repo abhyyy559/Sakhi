@@ -12,6 +12,7 @@ import 'package:sakhi/core/database/database_provider.dart';
 import 'package:sakhi/core/lock/app_lock.dart';
 import 'package:sakhi/core/lock/widgets/app_lock_gate.dart';
 import 'package:sakhi/core/lock/widgets/lock_screen.dart';
+import 'package:sakhi/core/lock/widgets/pin_pad.dart';
 import 'package:sakhi/main.dart';
 
 void main() {
@@ -226,6 +227,35 @@ void main() {
     // Flush the wrong-PIN reset timer so teardown sees no pending timers.
     await tester.pump(const Duration(seconds: 2));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('PIN pad never completes a stale four-digit capture', (
+    tester,
+  ) async {
+    final completed = <String>[];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PinPad(onCompleted: completed.add),
+        ),
+      ),
+    );
+
+    for (final digit in ['1', '2', '3', '4']) {
+      await tester.tap(find.text(digit));
+      await tester.pump();
+    }
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tap(find.byIcon(Icons.backspace_outlined));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(completed, isEmpty);
+
+    await tester.tap(find.text('5'));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(completed, equals(['1235']));
   });
 }
 

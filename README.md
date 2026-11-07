@@ -112,6 +112,8 @@ Standing contribution rules:
 3. Health copy must stay hedged and evidence-graded — no diagnoses, no "your estrogen is high today", no fertility predictions. There's a programmatic banned-phrase scan; keep it passing.
 4. No new network calls, permissions, or analytics without explicit discussion.
 
+cd app && flutter run -d emulator-5554 2>&1
+
 ## License
 
 To be decided. (The intent is a standard open-source license; it just hasn't been chosen yet.)
