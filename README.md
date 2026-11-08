@@ -4,7 +4,7 @@
 
 Sakhi is a privacy-first menstrual cycle tracker for India. No account. No cloud. No analytics. No ads. Your intimate health data never leaves your phone — because there are no servers to send it to.
 
-> **Working title.** "Sakhi" collides with an existing App Store app and several GitHub projects, so a rename plus trademark/store search happens before any store submission.
+> **Working title.** "Sakhi" collides with an existing App Store app and several GitHub projects, so a rename plus trademark/store search happens before any store submission. See [Naming: App Store / Galgotias collision](#naming-app-store--galgotias-collision---read-before-store-submission).
 
 ## Why Sakhi exists
 
@@ -40,7 +40,7 @@ Most cycle trackers monetize the very data they promise to protect — accounts,
 | Partner crypto | `cryptography` (X25519 ECDH, AES-256-GCM), QR via `qr_flutter` / `mobile_scanner` |
 | PDF export | `pdf` + `share_plus` |
 
-> **Encryption note:** the database currently uses stock SQLite. SQLCipher replaces it before any store submission — the plumbing (key generation via `flutter_secure_storage` → Keystore/Keychain) is planned, not yet wired. Don't describe Sakhi as "encrypted" until that lands.
+> **Encryption note:** the database IS encrypted at rest with SQLCipher (SQLite3MultipleCiphers, v4-compatible). The 256-bit key is generated once and stored in `flutter_secure_storage` → Keystore/Keychain; the DB is opened with `PRAGMA key` and verified at startup. See `app/lib/core/database/encrypted_database.dart` (crash-safe plaintext→encrypted migration, fail-closed guards, key-loss wipe flow). This was shipped in the "SQLCipher at rest" commit and supersedes earlier drafts of this README that called it "planned".
 
 ## Getting started
 
@@ -75,9 +75,10 @@ A GitHub Actions workflow (`.github/workflows/build-apk.yml`) builds an APK on p
 Sakhi/
 ├── app/                          # The Flutter app
 │   ├── lib/
-│   │   ├── core/                 # Theme, routing, app lock, utilities
+│   │   ├── core/                 # Theme, routing, app lock, encrypted DB, utilities
 │   │   └── features/
-│   │       ├── cycle_tracking/   # Logging, calendar, insights, hormones, reminders
+│   │       ├── cycle_tracking/   # Logging, calendar, insights, hormones, reminders, supplies links
+│   │       ├── health_connect/   # Read-only Health Connect import (steps/sleep/hydration/exercise)
 │   │       ├── partner_mode/     # Pairing, encrypted local sharing
 │   │       ├── settings/
 │   │       └── mcp_bridge/       # Stub — interface definitions only
@@ -96,10 +97,29 @@ Every feature starts as a research brief in `docs/` — market, gaps, competitor
 
 ## Roadmap
 
-- [ ] **Commerce deep-links** — a small "Need supplies?" section linking out to Indian retailers (plain HTTPS links, no tracking, no affiliate params, no health data in URLs)
-- [ ] **SQLCipher** — encrypted database before store submission
-- [ ] **Final name** — rename + trademark search before store submission
+- [x] **Commerce deep-links** — "Need supplies?" section (`supplies_section.dart`) linking out to Indian retailers (plain HTTPS links, no tracking, no affiliate params, no health data in URLs)
+- [x] **SQLCipher** — encrypted database (shipped; see Tech stack note above)
+- [ ] **Final name** — rename + trademark search before store submission (see Naming section below)
 - [ ] **Physical-device testing** — two-phone partner-mode verification, reminder delivery on real devices
+
+## Naming: App Store / Galgotias collision — read before store submission
+
+**"Sakhi" is a working title, NOT a final name.** It collides with:
+
+- An existing **App Store menstrual-health app published by Galgotias University**
+  (launched June 2025, Apple-featured) — see `CLAUDE.md`.
+- **Multiple GitHub cycle-tracker projects** using the same name/spelling variants
+  (`sakhi`, `saakhi`, `sakhi-final`).
+- Naming drift in this repo itself: folder `saakhi` vs pubspec `name: sakhi` vs remote `abhyyy559/Sakhi`.
+
+**Rename recommendation (not yet applied — requires owner approval):**
+1. Run a trademark + Play Store / App Store name-availability search on 3–5 shortlist candidates before changing any identifier.
+2. Once a name is chosen, update in one pass: `app/pubspec.yaml` (`name:`), Android `applicationId` + iOS bundle ID, store listing, this README, `CLAUDE.md`, and the GitHub repo name.
+3. **Do NOT rename the repo/folder or package IDs without explicit user approval** — this README only documents the issue; the rename is a deliberate, separate decision because it touches store identity and signing.
+
+## License
+
+MIT — see `LICENSE`.
 
 ## Contributing
 
@@ -116,7 +136,7 @@ cd app && flutter run -d emulator-5554 2>&1
 
 ## License
 
-To be decided. (The intent is a standard open-source license; it just hasn't been chosen yet.)
+MIT — see `LICENSE`.
 
 ---
 

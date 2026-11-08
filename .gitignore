@@ -5,3 +5,22 @@
 secrets/
 *.jks
 *.keystore
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Flutter build outputs (app/.gitignore covers more)
+app/build/
+app/.dart_tool/
+
+# IDE / OS noise
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs / scratch
+*.log
