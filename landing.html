@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sakhi — Your cycle, held close</title>
+<meta name="description" content="Sakhi is a privacy-first cycle tracker for India. Predictions, reminders and phase-aware insights computed on your phone. No account, no cloud, no analytics, no ads." />
+<meta property="og:title" content="Sakhi — Your cycle, held close" />
+<meta property="og:description" content="A privacy-first cycle companion for India. Everything stays on your phone." />
+<meta property="og:type" content="website" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23FDF7F4'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23C97B84' stroke-width='4' stroke-dasharray='14.1 42.4'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%237BC9A6' stroke-width='4' stroke-dasharray='14.1 42.4' stroke-dashoffset='-14.1'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23E8A87C' stroke-width='4' stroke-dasharray='14.1 42.4' stroke-dashoffset='-28.2'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%239B8EC4' stroke-width='4' stroke-dasharray='14.1 42.4' stroke-dashoffset='-42.3'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<script>document.documentElement.classList.replace('no-js','js');</script>
+<script src="vendor/gsap.min.js" defer></script>
+<script src="vendor/ScrollTrigger.min.js" defer></script>
+<script src="vendor/three.min.js" defer></script>
+<style>
+:root{
+  --paper:#FDF7F4;
+  --paper-2:#F7ECE6;
+  --ink:#241318;
+  --muted:#6E5660;
+  --line:#EAD8D1;
+  --rose:#BE185D;
+  --wine:#8F1145;
+  --plum:#2A1019;
+  --menstrual:#C97B84;
+  --follicular:#7BC9A6;
+  --ovulatory:#E8A87C;
+  --luteal:#9B8EC4;
+  --serif:'Fraunces',Georgia,'Times New Roman',serif;
+  --sans:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif;
+  --shadow:0 18px 40px -24px rgba(36,19,24,.28);
+  --wrap:1160px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;overflow-x:clip}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);
+  font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:clip}
+::selection{background:var(--rose);color:#fff}
+img,svg{display:block}
+a{color:inherit}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 clamp(20px,5vw,48px)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:absolute;left:16px;top:-60px;z-index:100;background:var(--plum);color:var(--paper);
+  padding:10px 18px;border-radius:999px;font-size:14px;text-decoration:none;transition:top .2s}
+.skip:focus{top:16px}
+:focus-visible{outline:2px solid var(--wine);outline-offset:3px;border-radius:4px}
+
+/* progress */
+.progress{position:fixed;top:0;left:0;right:0;height:2px;z-index:90;pointer-events:none}
+.progress span{display:block;height:100%;background:linear-gradient(90deg,var(--menstrual),var(--ovulatory),var(--rose));
+  transform:scaleX(0);transform-origin:0 50%}
+
+/* nav */
+.nav{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
+  padding:22px clamp(20px,5vw,48px);max-width:1360px;margin:0 auto}
+.logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none}
+.logo-mark{width:30px;height:30px;border-radius:50%;position:relative;
+  background:conic-gradient(var(--menstrual) 0 25%,var(--follicular) 0 50%,var(--ovulatory) 0 75%,var(--luteal) 0 100%)}
+.logo-mark::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--paper)}
+.logo b{font-family:var(--serif);font-weight:500;font-size:25px;letter-spacing:-.01em}
+.nav-links{display:flex;gap:26px;list-style:none}
+.nav-links a{text-decoration:none;font-size:14px;font-weight:500;color:var(--muted);transition:color .2s}
+.nav-links a:hover{color:var(--ink)}
+.nav-cta{display:inline-flex;align-items:center;gap:7px;text-decoration:none;font-size:14px;font-weight:600;
+  color:var(--paper);background:var(--plum);padding:11px 18px;border-radius:999px;
+  transition:transform .2s,background .2s}
+.nav-cta:hover{background:var(--wine);transform:translateY(-1px)}
+.nav-cta svg{width:13px;height:13px}
+
+/* hero */
+.hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:center;
+  padding:clamp(96px,11vh,116px) 0 clamp(40px,5vw,64px);overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(620px 420px at 84% 12%, rgba(232,168,124,.20), transparent 65%),
+    radial-gradient(520px 380px at 96% 58%, rgba(155,142,196,.14), transparent 70%),
+    radial-gradient(480px 360px at 8% 96%, rgba(123,201,166,.10), transparent 70%);
+}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:1.04fr .96fr;
+  align-items:center;gap:clamp(28px,4vw,64px);padding-top:clamp(10px,2vw,32px)}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:12px;font-weight:600;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--wine)}
+.eyebrow::before{content:"";width:22px;height:1px;background:var(--rose)}
+h1{font-family:var(--serif);font-optical-sizing:auto;font-weight:400;
+  font-size:clamp(46px,6.4vw,82px);line-height:1.02;letter-spacing:-.025em;
+  margin:20px 0 22px}
+h1 em{font-style:italic;font-weight:420;color:var(--wine)}
+.hero-sub{font-size:clamp(16px,1.5vw,18px);color:var(--muted);max-width:44ch;line-height:1.65}
+.hero-sub strong{color:var(--ink);font-weight:600}
+.hero-ctas{display:flex;align-items:center;gap:20px;margin-top:34px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:9px;text-decoration:none;border-radius:999px;
+  font-size:15px;font-weight:600;padding:15px 26px;border:1px solid transparent;
+  transition:transform .2s,background .2s,border-color .2s}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--plum);color:var(--paper);box-shadow:0 14px 30px -14px rgba(42,16,25,.55)}
+.btn-primary:hover{background:var(--wine);transform:translateY(-1px)}
+.btn-ghost{color:var(--ink);border-color:var(--line);background:transparent}
+.btn-ghost:hover{border-color:var(--ink);transform:translateY(-1px)}
+.hero-privacy{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:38px;padding-top:22px;
+  border-top:1px solid var(--line);list-style:none;max-width:480px}
+.hero-privacy li{font-size:12.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.hero-privacy li::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--follicular)}
+
+.hero-visual{position:relative;display:flex;justify-content:center;perspective:1200px}
+.hero-rings{position:absolute;width:min(620px,130%);aspect-ratio:1;top:50%;left:50%;
+  transform:translate(-50%,-50%);z-index:0;opacity:.5}
+.hero-rings circle{fill:none;stroke:var(--line)}
+.hero-orb{position:absolute;z-index:1;top:50%;left:50%;width:min(760px,168%);aspect-ratio:1;
+  transform:translate(-50%,-50%);pointer-events:none}
+.phone-figure{position:relative;z-index:2;margin:0;width:min(300px,78vw);transform-style:preserve-3d}
+.phone{position:relative;aspect-ratio:9/19.2;background:linear-gradient(165deg,#3A1826,var(--plum) 55%,#170910);
+  border-radius:46px;padding:10px;box-shadow:0 46px 80px -34px rgba(36,19,24,.55),0 10px 22px -10px rgba(36,19,24,.35)}
+.phone::after{content:"";position:absolute;inset:auto 26% -14px;height:20px;border-radius:50%;
+  background:rgba(36,19,24,.22);filter:blur(12px);z-index:-1}
+.screen{position:relative;height:100%;border-radius:37px;overflow:hidden;background:var(--paper);
+  display:flex;flex-direction:column;padding:14px 16px 12px}
+.screen-status{display:flex;justify-content:space-between;align-items:center;font-size:9.5px;
+  font-weight:600;color:var(--ink);opacity:.8;padding:2px 4px 0}
+.screen-status .icons{display:flex;gap:4px;align-items:center}
+.screen-status .icons i{display:block;width:3px;border-radius:1px;background:var(--ink)}
+.screen-status .icons i:nth-child(1){height:4px}
+.screen-status .icons i:nth-child(2){height:6px}
+.screen-status .icons i:nth-child(3){height:8px}
+.screen-status .battery{width:15px;height:7px;border:1px solid var(--ink);border-radius:2px;position:relative;opacity:.85}
+.screen-status .battery::after{content:"";position:absolute;inset:1px;left:1px;width:10px;background:var(--ink)}
+.app-bar{display:flex;align-items:center;justify-content:space-between;padding:14px 2px 6px}
+.app-bar b{font-family:var(--serif);font-weight:500;font-size:19px}
+.eye-btn{position:absolute;top:44px;right:18px;z-index:5;display:inline-flex;align-items:center;gap:5px;
+  background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:5px 9px;
+  font-family:var(--sans);font-size:9px;font-weight:600;color:var(--wine);cursor:pointer}
+.eye-btn svg{width:11px;height:11px}
+.ring-zone{position:relative;display:grid;place-items:center;padding:10px 0 4px}
+.app-ring{width:168px;height:168px;transform:rotate(-90deg)}
+.app-ring .seg{fill:none;stroke-width:9;stroke-linecap:butt;opacity:.85}
+.seg-menstrual{stroke:var(--menstrual)}.seg-follicular{stroke:var(--follicular)}
+.seg-ovulatory{stroke:var(--ovulatory)}.seg-luteal{stroke:var(--luteal)}
+.ring-center{position:absolute;text-align:center}
+.ring-center small{display:block;font-size:8px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.ring-center b{display:block;font-family:var(--serif);font-weight:450;font-size:34px;line-height:1.1}
+.ring-center em{display:block;font-style:normal;font-size:9.5px;font-weight:600;color:var(--ovulatory);margin-top:2px}
+.app-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 11px;margin-top:7px;box-shadow:0 4px 14px -8px rgba(36,19,24,.18)}
+.app-card .lbl{font-size:7.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.app-card .val{font-size:11.5px;font-weight:600;margin-top:1px}
+.app-card .val span{color:var(--wine);font-weight:500}
+.app-tags{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.app-tags span{font-size:7.5px;font-weight:600;color:var(--wine);background:#FBEDF2;border-radius:999px;padding:2px 7px}
+.week{margin-top:7px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 11px 8px;
+  box-shadow:0 4px 14px -8px rgba(36,19,24,.18)}
+.week-head{display:flex;justify-content:space-between;font-size:7.5px;font-weight:600;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.week-days{display:flex;justify-content:space-between;margin-top:8px}
+.week-days span{display:flex;flex-direction:column;align-items:center;gap:5px;
+  font-size:8px;font-weight:600;color:var(--muted)}
+.week-days i{display:block;width:6px;height:20px;border-radius:3px;opacity:.9}
+.screen-foot{margin-top:auto;display:flex;align-items:center;gap:4px;font-size:7.5px;color:var(--muted);padding:2px}
+.screen-foot svg{width:9px;height:9px}
+.sensitive{transition:filter .35s,opacity .35s}
+.phone.is-discreet .sensitive{filter:blur(6px);opacity:.55;user-select:none}
+.phone-caption{text-align:center;font-size:11px;color:var(--muted);margin-top:16px;letter-spacing:.02em}
+.ondevice-chip{position:absolute;z-index:3;left:-10%;top:6%;display:flex;align-items:center;gap:9px;
+  background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:14px;
+  padding:10px 13px;box-shadow:var(--shadow);max-width:180px}
+.ondevice-chip .dot{width:26px;height:26px;border-radius:9px;background:#EAF6EF;display:grid;place-items:center;flex:none}
+.ondevice-chip .dot svg{width:13px;height:13px}
+.ondevice-chip b{display:block;font-size:11.5px;line-height:1.3}
+.ondevice-chip small{display:block;font-size:9.5px;color:var(--muted);line-height:1.35}
+.scroll-hint{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);z-index:5;
+  display:flex;align-items:center;gap:8px;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.scroll-hint i{display:block;width:1px;height:26px;background:linear-gradient(var(--rose),transparent);animation:hint 2.2s ease-in-out infinite}
+@keyframes hint{0%,100%{transform:scaleY(.35);transform-origin:top}50%{transform:scaleY(1)}}
+
+/* the journey — pinned data-path story */
+.journey{background:var(--plum);color:var(--paper);position:relative;overflow:hidden}
+.journey::after{content:"";position:absolute;width:760px;height:760px;border-radius:50%;
+  right:-300px;top:-380px;border:1px solid rgba(232,205,214,.10);pointer-events:none}
+.journey-pin{min-height:100svh;display:flex;align-items:center;padding:clamp(90px,10vw,120px) 0;overflow:hidden}
+.journey-layout{display:grid;grid-template-columns:.92fr 1.08fr;gap:clamp(30px,5vw,70px);
+  align-items:center;position:relative;z-index:1}
+.journey-title{position:relative;font-family:var(--serif);font-weight:400;
+  font-size:clamp(36px,4.2vw,56px);line-height:1.05;letter-spacing:-.02em;
+  max-width:15ch;min-height:2.3em;margin-top:2px}
+.journey-title .jt{position:absolute;top:0;left:0;width:100%}
+.journey-title .jt-b{opacity:1;visibility:visible}
+.journey-title .jt-a{opacity:0;visibility:hidden}
+.journey-title em{font-style:italic;color:var(--ovulatory)}
+.journey-sub{max-width:46ch;margin-top:22px;color:#E8CDD6;font-size:16.5px;line-height:1.65}
+.journey-legend{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;margin-top:28px;
+  padding-top:18px;border-top:1px solid rgba(253,247,244,.16)}
+.journey-legend li{display:flex;align-items:center;font-size:10.5px;font-weight:600;
+  letter-spacing:.14em;text-transform:uppercase;color:#C9A2B1}
+.journey-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
+.dot-you{background:var(--ovulatory)}
+.dot-seal{background:var(--follicular)}
+.journey-visual{position:relative}
+.journey-visual svg{width:100%;height:auto;display:block;overflow:visible}
+.j-label{font-family:var(--sans);font-size:10px;font-weight:600;letter-spacing:.15em;
+  text-transform:uppercase;fill:#C9A2B1}
+.band-label{font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#D9A8B8;margin-bottom:18px}
+
+/* privacy facts */
+.privacy-facts{background:var(--plum);color:var(--paper);
+  padding:clamp(70px,8vw,100px) 0 clamp(90px,11vw,140px)}
+.facts-title{font-family:var(--serif);font-weight:380;font-size:clamp(58px,9vw,120px);
+  line-height:.95;letter-spacing:-.035em;margin-bottom:clamp(38px,5vw,60px)}
+.facts-title em{font-style:italic;color:var(--ovulatory)}
+.band-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;
+  border-top:1px solid rgba(253,247,244,.18);padding-top:28px}
+.band-grid div{font-size:14px;line-height:1.55;color:#E8CDD6}
+.band-grid b{display:block;color:var(--paper);font-size:15px;margin-bottom:4px;font-weight:600}
+
+/* shared headings */
+.section-kicker{font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--wine);margin-bottom:14px}
+h1,h2,h3{text-wrap:balance}
+h2{font-family:var(--serif);font-weight:400;font-size:clamp(34px,4.4vw,56px);line-height:1.06;letter-spacing:-.02em;max-width:16ch}
+.section-sub{color:var(--muted);max-width:52ch;margin-top:16px;font-size:16.5px}
+
+/* phases — pinned story */
+.phases{background:var(--paper-2);position:relative}
+.phases-pin{min-height:100svh;display:flex;align-items:center;padding:clamp(70px,8vw,100px) 0}
+.phases-layout{display:grid;grid-template-columns:.95fr 1.05fr;
+  grid-template-areas:"copy visual" "stack visual";row-gap:22px;
+  align-items:center;width:100%}
+.phases-copy{grid-area:copy;max-width:460px}
+.phases-visual{grid-area:visual;position:relative;display:flex;flex-direction:column;align-items:center}
+.phase-stack{grid-area:stack;position:relative;min-height:340px}
+.phase-ring{position:relative;width:min(360px,74vw);aspect-ratio:1}
+.phase-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.phase-ring .track{fill:none;stroke:#E7D3CC;stroke-width:16}
+.phase-ring .seg{fill:none;stroke-width:16;stroke-linecap:butt;opacity:.2;transition:opacity .5s}
+.phase-ring .seg.is-on{opacity:1}
+.phase-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.phase-center .word{font-family:var(--serif);font-size:clamp(26px,3vw,34px);font-weight:450;line-height:1.1;transition:color .5s}
+.phase-center small{font-size:10px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+.phase-note{text-align:center;font-size:12.5px;color:var(--muted);margin-top:22px;line-height:1.5}
+.phase-panel{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
+  opacity:0;visibility:hidden;transform:translateY(16px);transition:opacity .55s,transform .55s,visibility .55s}
+.phase-panel.is-active{opacity:1;visibility:visible;transform:none}
+.phase-panel .num{font-size:11px;font-weight:600;letter-spacing:.18em;color:var(--muted);margin-bottom:12px}
+.phase-panel h3{font-family:var(--serif);font-weight:450;font-size:clamp(30px,3.6vw,46px);letter-spacing:-.015em;display:flex;align-items:center;gap:14px}
+.phase-panel h3 i{width:11px;height:11px;border-radius:50%;flex:none}
+.phase-panel[data-phase="menstrual"] h3 i{background:var(--menstrual)}
+.phase-panel[data-phase="follicular"] h3 i{background:var(--follicular)}
+.phase-panel[data-phase="ovulatory"] h3 i{background:var(--ovulatory)}
+.phase-panel[data-phase="luteal"] h3 i{background:var(--luteal)}
+.phase-panel p{color:var(--muted);margin-top:14px;max-width:46ch;font-size:16.5px;line-height:1.65}
+.phase-foot{font-size:12.5px;color:var(--muted);line-height:1.55;max-width:52ch;margin-top:18px}
+
+/* features — horizontal pin */
+.features{background:var(--paper);position:relative}
+.features-pin{min-height:100svh;display:flex;align-items:center;overflow:hidden;
+  padding:clamp(80px,9vw,110px) 0}
+.features-layout{display:flex;flex-direction:column;gap:clamp(38px,5vw,58px);width:100%}
+.features-intro{display:flex;align-items:flex-end;justify-content:space-between;
+  gap:20px 56px;flex-wrap:wrap}
+.features-head{max-width:640px}
+.features-intro h2{max-width:18ch}
+.features-intro .section-sub{margin:0;max-width:40ch;padding-bottom:4px}
+.features-viewport{overflow:hidden}
+.features-track{display:flex;gap:26px;will-change:transform}
+.feature{flex:0 0 420px;min-height:300px;display:flex;flex-direction:column;
+  border-top:1px solid var(--line);padding:28px 6px 0;
+  transition:transform .35s cubic-bezier(.2,.7,.2,1),border-color .35s}
+.feature:hover{transform:translateY(-4px);border-color:var(--rose)}
+.feature .num{font-size:11px;font-weight:600;letter-spacing:.18em;color:var(--wine);margin-bottom:14px}
+.feature h3{font-family:var(--serif);font-weight:450;font-size:clamp(25px,2.6vw,32px);line-height:1.14;letter-spacing:-.01em}
+.feature p{color:var(--muted);margin-top:14px;font-size:15.5px;line-height:1.65}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:20px}
+.chips span{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--wine);background:#FBEDF2;border:1px solid #F2D9E4;border-radius:999px;padding:4px 10px}
+.discreet-demo{margin-top:auto;padding-top:20px;max-width:360px}
+.discreet-demo .demo-card{background:#FFFDFC;border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.discreet-demo .row{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;padding:3px 0}
+.discreet-demo .row span:first-child{color:var(--muted)}
+.discreet-demo .row b{font-weight:600}
+.demo-val{transition:filter .3s,opacity .3s}
+.discreet-demo.is-discreet .demo-val{filter:blur(5px);opacity:.5;user-select:none}
+.demo-btn{margin-top:10px;display:inline-flex;align-items:center;gap:7px;background:transparent;
+  border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-family:var(--sans);
+  font-size:11.5px;font-weight:600;color:var(--wine);cursor:pointer;transition:border-color .2s,background .2s}
+.demo-btn:hover{border-color:var(--wine);background:#FBEDF2}
+.demo-btn svg{width:12px;height:12px}
+
+/* never */
+.never{background:var(--paper-2);padding:clamp(80px,10vw,120px) 0}
+.never-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:clamp(32px,6vw,80px)}
+.never-list{list-style:none;display:flex;flex-direction:column}
+.never-list li{display:flex;gap:16px;align-items:baseline;padding:16px 0;border-top:1px solid var(--line);
+  font-size:clamp(16px,1.8vw,19px);line-height:1.45}
+.never-list li:first-child{border-top:0}
+.never-list li::before{content:"—";color:var(--rose);font-weight:600;flex:none}
+.never-list li b{font-weight:600}
+
+/* cta + footer */
+.cta{background:var(--plum);color:var(--paper);padding:clamp(80px,11vw,140px) 0;position:relative;overflow:hidden}
+.cta::before{content:"";position:absolute;width:620px;height:620px;border-radius:50%;right:-160px;top:-260px;
+  background:radial-gradient(circle,rgba(232,168,124,.18),transparent 65%)}
+.cta-inner{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:40px;flex-wrap:wrap}
+.cta h2{max-width:14ch}
+.cta p{color:#E8CDD6;margin-top:16px;max-width:44ch;font-size:16px}
+.cta .btn-primary{background:var(--paper);color:var(--plum)}
+.cta .btn-primary:hover{background:#fff}
+.cta small{display:block;margin-top:14px;font-size:12px;color:#C9A2B1}
+.footer{padding:28px 0 34px;background:var(--plum);color:#C9A2B1;border-top:1px solid rgba(253,247,244,.12)}
+.footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:12px;line-height:1.6}
+.footer a{color:#E8CDD6;text-decoration:none;border-bottom:1px solid rgba(232,205,214,.35)}
+.footer a:hover{color:#fff}
+
+/* ---------- fallbacks: mobile + reduced motion + no-js ---------- */
+@media (max-width:1020px){
+  .hero-grid{grid-template-columns:1fr;gap:48px}
+  .hero-visual{order:2}
+  .hero-orb{width:min(520px,130%)}
+  .hero{padding-bottom:56px}
+  .journey-layout{grid-template-columns:1fr;gap:34px}
+  .journey-visual{max-width:520px;width:100%;margin:0 auto}
+  .journey-title{min-height:0}
+  .journey-title .jt{position:static}
+  .journey-title .jt-a{display:none}
+  .journey-title .jt-b{opacity:1;visibility:visible}
+  .band-grid{grid-template-columns:1fr;gap:18px}
+  .band-grid div{border-top:1px solid rgba(253,247,244,.14);padding-top:16px}
+  .band-grid div:first-child{border-top:0;padding-top:0}
+}
+@media (max-width:899px){
+  .nav-links{display:none}
+  h1{max-width:14ch}
+  .ondevice-chip{left:0;top:8%}
+  .journey-pin{min-height:0;padding:70px 0}
+  .phases-pin{min-height:0;padding:70px 0}
+  .phases-layout{grid-template-columns:1fr;grid-template-areas:"visual" "copy" "stack";gap:36px}
+  .phases-visual{order:-1}
+  .phase-stack{min-height:0}
+  .phase-panel{position:static;opacity:1;visibility:visible;transform:none;
+    padding:26px 0;border-top:1px solid var(--line)}
+  .phase-panel:first-child{border-top:0}
+  .features-pin{min-height:0;padding:70px 0;overflow:visible}
+  .features-layout{gap:36px}
+  .features-track{flex-direction:column;gap:0;transform:none!important}
+  .feature{flex:none;width:auto;min-height:0;padding:26px 0}
+  .never-grid{grid-template-columns:1fr}
+  .section-sub{margin-top:12px}
+}
+@media (max-width:560px){
+  .nav{padding:18px 20px}
+  .eyebrow{font-size:10.5px;letter-spacing:.12em}
+  .hero-ctas{gap:12px}
+  .btn{width:100%;justify-content:center}
+  .ondevice-chip{display:none}
+  .phone-figure{width:min(286px,84vw)}
+  .scroll-hint{display:none}
+  .cta-inner{flex-direction:column;align-items:flex-start}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .scroll-hint i{animation:none}
+  .hero-orb{display:none}
+  .journey-pin{min-height:0;padding:70px 0}
+  .phases-pin{min-height:0;padding:70px 0}
+  .phases-layout{grid-template-columns:1fr;grid-template-areas:"visual" "copy" "stack";gap:36px}
+  .phases-visual{order:-1}
+  .phase-stack{min-height:0}
+  .phase-panel{position:static;opacity:1;visibility:visible;transform:none;
+    padding:26px 0;border-top:1px solid var(--line)}
+  .phase-panel:first-child{border-top:0}
+  .features-pin{min-height:0;padding:70px 0;overflow:visible}
+  .features-layout{gap:36px}
+  .features-track{flex-direction:column;gap:0;transform:none!important}
+  .feature{flex:none;width:auto;min-height:0;padding:26px 0}
+}
+html.no-js .phase-panel{position:static;opacity:1;visibility:visible;transform:none;padding:26px 0;border-top:1px solid var(--line)}
+html.no-js .phase-stack{min-height:0}
+html.no-js .phases-layout{grid-template-columns:1fr;grid-template-areas:"visual" "copy" "stack"}
+html.no-js .features-track{flex-wrap:wrap;transform:none}
+html.no-js .features-viewport{overflow:visible}
+html.no-js .feature{flex:1 1 320px}
+html.no-js .hero-orb{display:none}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+
+<header class="nav">
+  <a class="logo" href="#" aria-label="Sakhi home"><span class="logo-mark" aria-hidden="true"></span><b>sakhi</b></a>
+  <nav aria-label="Main">
+    <ul class="nav-links">
+      <li><a href="#phases">Your cycle</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#privacy">Privacy</a></li>
+      <li><a href="#never">Our promise</a></li>
+    </ul>
+  </nav>
+  <a class="nav-cta" href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">View source
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </a>
+</header>
+
+<main id="main">
+  <!-- HERO -->
+  <section class="hero" id="hero" aria-labelledby="hero-title">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">A privacy-first cycle companion for India</p>
+        <h1 id="hero-title">Your cycle,<br /><em>held close.</em></h1>
+        <p class="hero-sub">Sakhi learns your rhythm and keeps it where it belongs — <strong>on your phone</strong>. Predictions, gentle reminders and phase-aware insights. No account, no cloud, nothing to sell.</p>
+        <div class="hero-ctas">
+          <a class="btn btn-primary" href="#phases">See how it works
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h9M8.5 3.5 13 8l-4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Read the source</a>
+        </div>
+        <ul class="hero-privacy" aria-label="Privacy commitments">
+          <li>No account</li><li>No cloud</li><li>No analytics</li><li>No ads</li>
+        </ul>
+      </div>
+
+      <div class="hero-visual">
+        <svg class="hero-rings" viewBox="0 0 600 600" aria-hidden="true">
+          <circle cx="300" cy="300" r="298" stroke-dasharray="2 8" stroke-width="1.2"/>
+          <circle cx="300" cy="300" r="236" stroke-width="1"/>
+          <circle cx="300" cy="300" r="174" stroke-width="1"/>
+        </svg>
+        <canvas class="hero-orb" id="ring3d" aria-hidden="true"></canvas>
+        <div class="ondevice-chip">
+          <span class="dot" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6.5v5c0 4.6 3 8.2 7 9.5 4-1.3 7-4.9 7-9.5v-5L12 3Z" stroke="#3E7A5A" stroke-width="1.8" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="#3E7A5A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <div><b>100% on-device</b><small>Nothing synced. Nothing sold.</small></div>
+        </div>
+
+        <figure class="phone-figure">
+          <div class="phone" id="heroPhone">
+            <button class="eye-btn" id="eyeBtn" type="button" aria-pressed="false" aria-label="Toggle discreet preview">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
+              <span>Discreet</span>
+            </button>
+            <div class="screen" aria-hidden="true">
+              <div class="screen-status"><span>9:41</span><span class="icons"><i></i><i></i><i></i><span class="battery"></span></span></div>
+              <div class="app-bar"><b>sakhi</b></div>
+              <div class="ring-zone">
+                <svg class="app-ring" viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="seg seg-menstrual" cx="60" cy="60" r="50" stroke-dasharray="76 240"/>
+                  <circle class="seg seg-follicular" cx="60" cy="60" r="50" stroke-dasharray="76 240" stroke-dashoffset="-78"/>
+                  <circle class="seg seg-ovulatory" cx="60" cy="60" r="50" stroke-dasharray="76 240" stroke-dashoffset="-156"/>
+                  <circle class="seg seg-luteal" cx="60" cy="60" r="50" stroke-dasharray="76 240" stroke-dashoffset="-234"/>
+                </svg>
+                <div class="ring-center sensitive"><small>Cycle day</small><b>14</b><em>Ovulatory phase</em></div>
+              </div>
+              <div class="app-card sensitive"><div class="lbl">Next period</div><div class="val">In 4 days <span>· 24 Nov</span></div></div>
+              <div class="app-card sensitive"><div class="lbl">Today</div><div class="val">Steady energy <span>· good day to move</span></div>
+                <div class="app-tags"><span>warm water</span><span>iron-rich</span></div></div>
+              <div class="week sensitive" aria-hidden="true">
+                <div class="week-head"><span>This week</span><span>18–24 Nov</span></div>
+                <div class="week-days">
+                  <span><i style="background:var(--menstrual)"></i>M</span>
+                  <span><i style="background:var(--follicular)"></i>T</span>
+                  <span><i style="background:var(--follicular)"></i>W</span>
+                  <span><i style="background:var(--ovulatory)"></i>T</span>
+                  <span><i style="background:var(--ovulatory)"></i>F</span>
+                  <span><i style="background:var(--luteal)"></i>S</span>
+                  <span><i style="background:var(--luteal)"></i>S</span>
+                </div>
+              </div>
+              <div class="screen-foot">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 5 6.5v5c0 4.6 3 8.2 7 9.5 4-1.3 7-4.9 7-9.5v-5L12 3Z" stroke="#6E5660" stroke-width="2" stroke-linejoin="round"/></svg>
+                Encrypted on this device
+              </div>
+            </div>
+          </div>
+          <figcaption class="phone-caption">Preview · sample day 14 of 28</figcaption>
+        </figure>
+      </div>
+    </div>
+    <div class="scroll-hint" aria-hidden="true"><i></i>Scroll</div>
+  </section>
+
+  <!-- THE JOURNEY OF ONE DATA POINT -->
+  <section class="journey" id="privacy" aria-labelledby="privacy-title">
+    <div class="journey-pin">
+      <div class="wrap journey-layout">
+        <div class="journey-copy">
+          <p class="band-label">The journey of one data point</p>
+          <h2 class="journey-title" id="privacy-title">
+            <span class="jt jt-a">Most trackers send it away.</span>
+            <span class="jt jt-b">Sakhi keeps it here<em>.</em></span>
+          </h2>
+          <p class="journey-sub">No account. No cloud sync. No analytics. Your cycle is computed and stored on your device — there is nowhere else for it to go.</p>
+          <ul class="journey-legend" aria-hidden="true">
+            <li><i class="dot-you"></i>Your data</li>
+            <li><i class="dot-seal"></i>The seal</li>
+          </ul>
+        </div>
+
+        <div class="journey-visual">
+          <svg viewBox="0 0 640 440" role="img" aria-label="A dot of cycle data leaves a phone and travels toward a cloud, meets a locked seal, and returns to the phone.">
+            <path id="jPath" class="j-path" d="M190 250 C 270 250 300 200 468 200" fill="none" stroke="#E8CDD6" stroke-width="1.4" stroke-dasharray="4 7" stroke-linecap="round" opacity=".22"/>
+
+            <g class="j-cloud" opacity=".18">
+              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" transform="translate(460 118) scale(5.6)" fill="none" stroke="#E8CDD6" stroke-width="1.4" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
+              <text class="j-label j-label-cloud" x="530" y="286" text-anchor="middle">analytics</text>
+            </g>
+
+            <g class="j-phone">
+              <rect x="36" y="104" width="154" height="276" rx="32" fill="rgba(253,247,244,0.03)" stroke="#E8CDD6" stroke-opacity=".42" stroke-width="1.4"/>
+              <rect x="46" y="114" width="134" height="256" rx="24" fill="none" stroke="#E8CDD6" stroke-opacity=".13"/>
+              <g class="j-phone-ring" transform="rotate(-90 113 242)" opacity=".85">
+                <circle cx="113" cy="242" r="40" fill="none" stroke="#C97B84" stroke-width="6" stroke-dasharray="60 191.3" stroke-dashoffset="0"/>
+                <circle cx="113" cy="242" r="40" fill="none" stroke="#7BC9A6" stroke-width="6" stroke-dasharray="60 191.3" stroke-dashoffset="-62.8"/>
+                <circle cx="113" cy="242" r="40" fill="none" stroke="#E8A87C" stroke-width="6" stroke-dasharray="60 191.3" stroke-dashoffset="-125.6"/>
+                <circle cx="113" cy="242" r="40" fill="none" stroke="#9B8EC4" stroke-width="6" stroke-dasharray="60 191.3" stroke-dashoffset="-188.4"/>
+              </g>
+              <text class="j-label" x="113" y="410" text-anchor="middle">your phone</text>
+            </g>
+
+            <text class="j-label j-label-signup" x="238" y="300" text-anchor="middle">sign-up</text>
+            <text class="j-label j-label-sync" x="362" y="168" text-anchor="middle">cloud sync</text>
+
+            <g transform="translate(296 225)">
+              <g class="j-seal">
+                <circle r="27" fill="#2A1019" stroke="#E8CDD6" stroke-opacity=".22"/>
+                <g transform="rotate(-90)">
+                  <circle r="19" fill="none" stroke="#C97B84" stroke-width="3.4" stroke-dasharray="28 91.4" stroke-dashoffset="0"/>
+                  <circle r="19" fill="none" stroke="#7BC9A6" stroke-width="3.4" stroke-dasharray="28 91.4" stroke-dashoffset="-29.85"/>
+                  <circle r="19" fill="none" stroke="#E8A87C" stroke-width="3.4" stroke-dasharray="28 91.4" stroke-dashoffset="-59.7"/>
+                  <circle r="19" fill="none" stroke="#9B8EC4" stroke-width="3.4" stroke-dasharray="28 91.4" stroke-dashoffset="-89.55"/>
+                </g>
+                <circle cy="-2.5" r="5" fill="none" stroke="#FDF7F4" stroke-width="1.5"/>
+                <line x1="0" y1="2.5" x2="0" y2="8.5" stroke="#FDF7F4" stroke-width="1.5" stroke-linecap="round"/>
+              </g>
+            </g>
+
+            <circle id="jHalo" class="j-halo" cx="196" cy="248" r="14" fill="#E8A87C" opacity=".16"/>
+            <circle id="jDot" class="j-dot" cx="196" cy="248" r="5.5" fill="#E8A87C"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRIVACY FACTS -->
+  <section class="privacy-facts" aria-labelledby="facts-title">
+    <div class="wrap">
+      <p class="band-label">The receipt</p>
+      <h2 class="facts-title" id="facts-title">Nothing leaves<em>.</em></h2>
+      <div class="band-grid">
+        <div><b>Local by architecture</b>Cycle history and predictions are computed on-device. There is no backend to send them to.</div>
+        <div><b>Encrypted at rest</b>Your database is locked with a 256-bit key held in the iOS Keychain or Android Keystore.</div>
+        <div><b>Yours to erase</b>Delete the app and the data is gone. No export request, no retention window, no copy on a server.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PHASES -->
+  <section class="phases" id="phases" aria-labelledby="phases-title">
+    <div class="phases-pin">
+      <div class="wrap phases-layout">
+        <div class="phases-copy">
+          <p class="section-kicker">Four phases, one rhythm</p>
+          <h2 id="phases-title">Your cycle is not a countdown.</h2>
+          <p class="section-sub">It is a pattern. Sakhi shows what typically happens across the four phases — and is honest about what it cannot know.</p>
+          <p class="phase-foot">Typical patterns, not measurements. Sakhi doesn't test hormones and can't tell you your levels.</p>
+        </div>
+
+        <div class="phases-visual">
+          <div class="phase-ring" aria-hidden="true">
+            <svg viewBox="0 0 200 200">
+              <circle class="track" cx="100" cy="100" r="82" stroke-dasharray="128.8 388.2" stroke-dashoffset="0"/>
+              <circle class="track" cx="100" cy="100" r="82" stroke-dasharray="128.8 388.2" stroke-dashoffset="-130"/>
+              <circle class="track" cx="100" cy="100" r="82" stroke-dasharray="128.8 388.2" stroke-dashoffset="-260"/>
+            </svg>
+            <svg viewBox="0 0 200 200">
+              <circle class="seg seg-menstrual is-on" data-seg="menstrual" cx="100" cy="100" r="82" stroke-dasharray="127 388.2" stroke-dashoffset="0"/>
+              <circle class="seg seg-follicular" data-seg="follicular" cx="100" cy="100" r="82" stroke-dasharray="127 388.2" stroke-dashoffset="-130"/>
+              <circle class="seg seg-ovulatory" data-seg="ovulatory" cx="100" cy="100" r="82" stroke-dasharray="127 388.2" stroke-dashoffset="-260"/>
+              <circle class="seg seg-luteal" data-seg="luteal" cx="100" cy="100" r="82" stroke-dasharray="127 388.2" stroke-dashoffset="-390"/>
+            </svg>
+            <div class="phase-center"><div class="word" id="phaseWord" style="color:var(--menstrual)">Menstrual</div><small>phase</small></div>
+          </div>
+          <p class="phase-note">Scroll to move through the phases.</p>
+        </div>
+
+        <div class="phase-stack">
+          <article class="phase-panel is-active" data-phase="menstrual">
+            <div class="num">01</div>
+            <h3><i aria-hidden="true"></i>Menstrual</h3>
+            <p>Your period. Estrogen and progesterone are typically at their lowest, and energy often dips. Rest is a reasonable plan, not a setback.</p>
+          </article>
+          <article class="phase-panel" data-phase="follicular">
+            <div class="num">02</div>
+            <h3><i aria-hidden="true"></i>Follicular</h3>
+            <p>Estrogen rises as follicles develop. Many people notice steadier energy and focus through these days.</p>
+          </article>
+          <article class="phase-panel" data-phase="ovulatory">
+            <div class="num">03</div>
+            <h3><i aria-hidden="true"></i>Ovulatory</h3>
+            <p>An LH surge triggers ovulation. This is typically the most fertile window of the cycle — estimated, never guaranteed.</p>
+          </article>
+          <article class="phase-panel" data-phase="luteal">
+            <div class="num">04</div>
+            <h3><i aria-hidden="true"></i>Luteal</h3>
+            <p>Progesterone rises. PMS symptoms can appear late in this phase, and they vary widely from person to person.</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="features" id="features" aria-labelledby="features-title">
+    <div class="features-pin">
+      <div class="wrap features-layout">
+        <div class="features-intro">
+          <div class="features-head">
+            <p class="section-kicker">What it does</p>
+            <h2 id="features-title">Quietly useful. Deliberately limited.</h2>
+          </div>
+          <p class="section-sub">Every feature exists to help you understand your cycle — never to collect, sell or overstate.</p>
+        </div>
+
+        <div class="features-viewport">
+          <div class="features-track" id="featuresTrack">
+            <article class="feature">
+              <div class="num">01</div>
+              <h3>Patterns, not diagnoses.</h3>
+              <p>Irregular-cycle flags follow FIGO definitions and show your exact observed numbers. No scores, no probabilities, no guesswork about conditions.</p>
+            </article>
+            <article class="feature">
+              <div class="num">02</div>
+              <h3>Ready for your appointment.</h3>
+              <p>Export a clean summary of your cycle history as a PDF. Walk in with the timeline your doctor actually needs — not a screenshot reel.</p>
+            </article>
+            <article class="feature">
+              <div class="num">03</div>
+              <h3>Discreet when you need it.</h3>
+              <p>Hide what the app is at a glance, lock it behind biometrics or a PIN, and blur sensitive values in a tap.</p>
+              <div class="discreet-demo" id="demo">
+                <div class="demo-card">
+                  <div class="row"><span>Cycle day</span><b class="demo-val">Day 14</b></div>
+                  <div class="row"><span>Next period</span><b class="demo-val">In 4 days</b></div>
+                </div>
+                <button class="demo-btn" id="demoBtn" type="button" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
+                  <span>Try discreet mode</span>
+                </button>
+              </div>
+            </article>
+            <article class="feature">
+              <div class="num">04</div>
+              <h3>Share a summary, not your diary.</h3>
+              <p>Partner mode shares five fields you choose, for as long as you choose, over your local Wi-Fi. One tap revokes access and deletes the keys.</p>
+              <div class="chips" aria-label="Partner mode security">
+                <span>X25519 key exchange</span><span>AES-256-GCM</span><span>Local Wi-Fi only</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NEVER -->
+  <section class="never" id="never" aria-labelledby="never-title">
+    <div class="wrap never-grid">
+      <div>
+        <p class="section-kicker">Our promise</p>
+        <h2 id="never-title">What Sakhi will never do.</h2>
+      </div>
+      <ul class="never-list">
+        <li>Ask you to <b>create an account</b> or sign in.</li>
+        <li><b>Upload your cycle data</b> anywhere.</li>
+        <li>Include <b>analytics, crash-reporting SDKs, or ads</b>.</li>
+        <li><b>Diagnose conditions</b> or predict symptoms with certainty.</li>
+        <li>Gate features behind <b>payments</b>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta" aria-labelledby="cta-title">
+    <div class="wrap cta-inner">
+      <div>
+        <h2 id="cta-title">Privacy you can verify.</h2>
+        <p>Sakhi is open source under the MIT licence. Read the code, audit the claims, or run it yourself.</p>
+        <small>No tracking on this page, either.</small>
+      </div>
+      <a class="btn btn-primary" href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source on GitHub
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <span>Sakhi is a working title · Built for India · MIT licensed</span>
+    <span><a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">github.com/abhyyy559/Sakhi</a></span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* progress bar */
+  var bar = document.getElementById('progressBar');
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      var max = document.documentElement.scrollHeight - innerHeight;
+      var p = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+      bar.style.transform = 'scaleX(' + p + ')';
+      ticking = false;
+    });
+  }
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll, { passive: true });
+  onScroll();
+
+  /* discreet previews */
+  var phone = document.getElementById('heroPhone');
+  var eyeBtn = document.getElementById('eyeBtn');
+  var eyeLabel = eyeBtn.querySelector('span');
+  eyeBtn.addEventListener('click', function () {
+    var on = phone.classList.toggle('is-discreet');
+    eyeBtn.setAttribute('aria-pressed', String(on));
+    eyeLabel.textContent = on ? 'Hidden' : 'Discreet';
+  });
+
+  var demo = document.getElementById('demo');
+  var demoBtn = document.getElementById('demoBtn');
+  var demoLabel = demoBtn.querySelector('span');
+  demoBtn.addEventListener('click', function () {
+    var on = demo.classList.toggle('is-discreet');
+    demoBtn.setAttribute('aria-pressed', String(on));
+    demoLabel.textContent = on ? 'Discreet on' : 'Try discreet mode';
+  });
+
+  /* phase state */
+  var phaseWord = document.getElementById('phaseWord');
+  var segs = document.querySelectorAll('[data-seg]');
+  var panels = document.querySelectorAll('.phase-panel');
+  var colors = { menstrual: '#C97B84', follicular: '#7BC9A6', ovulatory: '#E8A87C', luteal: '#9B8EC4' };
+  var names = { menstrual: 'Menstrual', follicular: 'Follicular', ovulatory: 'Ovulatory', luteal: 'Luteal' };
+  var phases = ['menstrual', 'follicular', 'ovulatory', 'luteal'];
+  var current = -1;
+  function setPhase(i) {
+    if (i === current) return;
+    current = i;
+    var name = phases[i];
+    phaseWord.textContent = names[name];
+    phaseWord.style.color = colors[name];
+    segs.forEach(function (s) { s.classList.toggle('is-on', s.getAttribute('data-seg') === name); });
+    panels.forEach(function (p) { p.classList.toggle('is-active', p.getAttribute('data-phase') === name); });
+  }
+  setPhase(0);
+
+  /* motion */
+  window.__heroProgress = 0;
+  function initMotion() {
+    if (initMotion.done) return;
+    if (!window.gsap || !window.ScrollTrigger) return;
+    initMotion.done = true;
+    gsap.registerPlugin(ScrollTrigger);
+
+    if (!reduce.matches) {
+      var mm = gsap.matchMedia();
+
+      /* desktop: pinned hero scrub — ring turns, phone tilts, copy recedes */
+      mm.add('(min-width: 900px)', function () {
+        var heroTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: '.hero', start: 'top top', end: '+=80%',
+            pin: true, scrub: 1, anticipatePin: 1, pinSpacing: false,
+            onUpdate: function (self) { window.__heroProgress = self.progress; }
+          }
+        });
+        heroTl.to('.hero-copy', { y: -56, autoAlpha: .3, ease: 'none' }, 0)
+              .to('.phone-figure', { y: -26, rotateY: -12, rotateX: 5, ease: 'none' }, 0)
+              .to('.hero-rings', { scale: 1.14, rotate: 40, ease: 'none' }, 0)
+              .to('.scroll-hint', { autoAlpha: 0, ease: 'none' }, 0);
+      });
+
+      /* the journey of one data point — pinned, scrubbed */
+      mm.add('(min-width: 900px)', function () {
+        var path = document.getElementById('jPath');
+        var dot = document.getElementById('jDot');
+        var halo = document.getElementById('jHalo');
+        if (!path || !dot || !halo) return;
+
+        var len = path.getTotalLength();
+        var state = { t: 0 };
+        function place() {
+          var p = path.getPointAtLength(state.t * len);
+          dot.setAttribute('cx', p.x);
+          dot.setAttribute('cy', p.y);
+          halo.setAttribute('cx', p.x);
+          halo.setAttribute('cy', p.y);
+        }
+        place();
+
+        gsap.set('.jt-a', { autoAlpha: 1, y: 0 });
+        gsap.set('.jt-b', { autoAlpha: 0, y: 10 });
+        gsap.set('.j-seal', { autoAlpha: 0, scale: .4, transformOrigin: 'center' });
+        gsap.set('.j-label-signup, .j-label-sync, .j-label-cloud', { autoAlpha: 0, y: 6 });
+
+        var journeyTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: '.journey', start: 'top top', end: '+=250%',
+            pin: true, scrub: 1, anticipatePin: 1, pinSpacing: false
+          }
+        });
+
+        journeyTl
+          .fromTo(path, { strokeDashoffset: len }, { strokeDashoffset: 0, duration: 1, ease: 'none' }, 0)
+          .to('.j-path', { opacity: .55, duration: .3 }, 0)
+          .fromTo('.j-cloud', { opacity: .18 }, { opacity: 1, duration: .5 }, .05)
+          .to('.j-label-signup', { autoAlpha: 1, y: 0, duration: .35 }, .25)
+          .to('.j-label-sync', { autoAlpha: 1, y: 0, duration: .35 }, .5)
+          .to('.j-label-cloud', { autoAlpha: 1, y: 0, duration: .35 }, .55)
+          .to(state, { t: .55, duration: 1.15, ease: 'none', onUpdate: place }, .2)
+          .to('.j-seal', { autoAlpha: 1, scale: 1, duration: .45, ease: 'back.out(1.7)' }, .95)
+          .to('.j-cloud', { opacity: .16, duration: .45 }, 1.2)
+          .to('.j-label-cloud', { autoAlpha: .28, duration: .45 }, 1.2)
+          .to(state, { t: .02, duration: 1.05, ease: 'power2.inOut', onUpdate: place }, 1.3)
+          .to('.j-path', { opacity: .2, duration: .45 }, 1.4)
+          .to('.jt-a', { autoAlpha: 0, y: -12, duration: .4 }, 1.55)
+          .to('.jt-b', { autoAlpha: 1, y: 0, duration: .4 }, 1.75)
+          .to('.j-phone-ring', { opacity: 1, duration: .35 }, 1.9);
+      });
+
+      /* facts reveal */
+      gsap.from('.facts-title', {
+        y: 36, autoAlpha: 0, duration: .8, ease: 'power3.out',
+        scrollTrigger: { trigger: '.privacy-facts', start: 'top 75%', once: true }
+      });
+      gsap.from('.band-grid div', {
+        y: 20, autoAlpha: 0, duration: .6, stagger: .08, ease: 'power2.out',
+        scrollTrigger: { trigger: '.band-grid', start: 'top 90%', once: true }
+      });
+
+      /* pinned phase story (desktop) */
+      mm.add('(min-width: 900px)', function () {
+        ScrollTrigger.create({
+          trigger: '.phases', start: 'top top', end: '+=320%',
+          pin: true, anticipatePin: 1,
+          onUpdate: function (self) {
+            var i = Math.min(3, Math.floor(self.progress * 4 + 0.0001));
+            setPhase(i);
+          }
+        });
+        gsap.from('.phases-copy > *', {
+          y: 24, autoAlpha: 0, duration: .7, stagger: .1, ease: 'power2.out',
+          scrollTrigger: { trigger: '.phases', start: 'top 80%', once: true }
+        });
+      });
+
+      /* horizontal feature scroll (desktop) */
+      mm.add('(min-width: 900px)', function () {
+        var track = document.getElementById('featuresTrack');
+        var viewport = document.querySelector('.features-viewport');
+        if (!track || !viewport) return;
+        var distance = function () {
+          return Math.max(0, track.scrollWidth - viewport.clientWidth + 56);
+        };
+        ScrollTrigger.create({
+          trigger: '.features', start: 'top top',
+          end: function () { return '+=' + (distance() + innerHeight * 0.5); },
+          pin: true, scrub: .6, anticipatePin: 1, invalidateOnRefresh: true,
+          animation: gsap.to(track, { x: function () { return -distance(); }, ease: 'none' })
+        });
+      });
+    }
+
+    /* reduction: ensure final static state */
+    if (reduce.matches) {
+      setPhase(0);
+      /* phases fallback is handled by CSS; nothing to animate */
+    }
+  }
+
+  if (document.readyState === 'complete') {
+    initMotion();
+  } else {
+    addEventListener('load', initMotion);
+    setTimeout(initMotion, 1500);
+  }
+})();
+</script>
+
+<script>
+/* Three.js particle cycle ring — desktop only, skipped for reduced motion */
+(function () {
+const canvas = document.getElementById('ring3d');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const small = matchMedia('(max-width: 899px)');
+
+function start() {
+  if (start.done) return;
+  if (!canvas || reduce.matches || small.matches) { if (canvas) canvas.style.display = 'none'; return; }
+  const THREE = window.THREE;
+  if (!THREE) { canvas.style.display = 'none'; return; }
+  start.done = true;
+
+  try {
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+    camera.position.z = 8;
+
+    const group = new THREE.Group();
+    scene.add(group);
+
+    const N = 3600, R = 2.45, r = 0.16;
+    const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+    const palette = ['#C97B84', '#7BC9A6', '#E8A87C', '#9B8EC4'].map(c => new THREE.Color(c));
+    for (let i = 0; i < N; i++) {
+      const u = Math.random() * Math.PI * 2;
+      const v = Math.random() * Math.PI * 2;
+      const x = (R + r * Math.cos(v)) * Math.cos(u);
+      const y = (R + r * Math.cos(v)) * Math.sin(u);
+      const z = r * Math.sin(v);
+      pos[i * 3] = x; pos[i * 3 + 1] = y * 0.94; pos[i * 3 + 2] = z * 0.85;
+      const t = (u / (Math.PI * 2)) * 4;
+      const idx = Math.floor(t) % 4, frac = t - Math.floor(t);
+      const c = palette[idx].clone().lerp(palette[(idx + 1) % 4], frac);
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const mat = new THREE.PointsMaterial({
+      size: 0.055, vertexColors: true, transparent: true, opacity: 0.9,
+      depthWrite: false, sizeAttenuation: true
+    });
+    group.add(new THREE.Points(geo, mat));
+
+    const guide = new THREE.Mesh(
+      new THREE.TorusGeometry(R, 0.01, 6, 180),
+      new THREE.MeshBasicMaterial({ color: 0xE3C4BB, transparent: true, opacity: 0.55 })
+    );
+    group.add(guide);
+
+    const hero = document.querySelector('.hero');
+    const mouse = { x: 0, y: 0 }, target = { x: 0, y: 0 };
+    hero.addEventListener('pointermove', (e) => {
+      const rect = hero.getBoundingClientRect();
+      mouse.x = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      mouse.y = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    }, { passive: true });
+
+    function resize() {
+      const w = canvas.clientWidth || 600, h = canvas.clientHeight || 600;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    addEventListener('resize', resize);
+    resize();
+
+    let visible = true, raf = 0;
+    const io = new IntersectionObserver((entries) => { visible = entries[0].isIntersecting; if (visible) loop(); }, { threshold: 0 });
+    io.observe(canvas);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) cancelAnimationFrame(raf);
+      else if (visible) loop();
+    });
+
+    const clock = new THREE.Clock();
+    function loop() {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(frame);
+    }
+    function frame() {
+      if (!visible || document.hidden) return;
+      const t = clock.getElapsedTime();
+      target.x += (mouse.x - target.x) * 0.04;
+      target.y += (mouse.y - target.y) * 0.04;
+      const p = window.__heroProgress || 0;
+      group.rotation.z = t * 0.06 + p * 2.4;
+      group.rotation.x = -0.32 + target.y * 0.18 + p * 0.3;
+      group.rotation.y = target.x * 0.3 - p * 0.2;
+      group.scale.setScalar(1 - p * 0.62);
+      mat.opacity = 0.9 * (1 - p * 0.85);
+      guide.material.opacity = 0.55 * (1 - p * 0.85);
+      renderer.render(scene, camera);
+      raf = requestAnimationFrame(frame);
+    }
+    loop();
+  } catch (e) {
+    canvas.style.display = 'none';
+  }
+}
+if (document.readyState === 'complete') {
+  start();
+} else {
+  addEventListener('load', start);
+  setTimeout(start, 1800);
+}
+})();
+</script>
+</body>
+</html>
