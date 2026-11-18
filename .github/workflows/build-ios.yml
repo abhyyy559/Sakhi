@@ -1,0 +1,98 @@
+# Builds the Sakhi iOS app for the simulator in the cloud and attaches the
+# zipped .app as an artifact.
+#
+# No Apple Developer account, no signing, no device: `flutter build ios
+# --simulator --no-codesign` produces a simulator-only Runner.app. The
+# artifact exists so the app can be streamed in Appetize.io (free tier:
+# 30 min/month) for interactive iOS testing from a Windows browser.
+#
+# Runs on every push to main that touches app/ (plus manual dispatch),
+# same triggers as build-apk.yml.
+#
+# COST: macOS runners burn GitHub minutes at 10x (~200 macOS min/month
+# on the free tier). Single job, no matrix, and a 45-minute timeout so a
+# hung step cannot eat the month's allowance.
+name: Build iOS simulator app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - '.github/workflows/build-ios.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    # Pinned, not macos-latest: the build depends on a known Xcode.
+    # macos-26 (verified against actions/runner-images): macOS 26.6.1,
+    # Xcode 26.6 default (/Applications/Xcode.app -> Xcode_26.6.app).
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+
+      # Diagnostics for the first-run failure mode: if the build breaks,
+      # the log shows exactly which Flutter/Xcode produced it.
+      - name: Show versions
+        run: |
+          flutter --version
+          xcodebuild -version
+          swift --version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      # Simulator build, no code signing. No continue-on-error: a failed
+      # iOS build must fail this workflow loudly.
+      #
+      # KNOWN FIRST-RUN RISK: the app has never been built for iOS.
+      # Likely failure points are CocoaPods resolution and Swift
+      # compilation of plugins — not the Dart code. The `health` plugin
+      # (13.3.1) is cross-platform (HealthKit on iOS, Health Connect on
+      # Android) and the Health Connect SDK check is already gated behind
+      # Platform.isAndroid, so no Android-only API call is expected to
+      # break the iOS build. If the build does fail, the fix belongs in
+      # the iOS project files (Podfile / deployment target / plugin
+      # versions), not in the Dart code.
+      - name: Build iOS simulator app
+        run: |
+          flutter build ios --simulator --no-codesign
+          test -d build/ios/iphonesimulator/Runner.app || {
+            echo "::error::Runner.app was not produced — see the build log above"
+            exit 1
+          }
+
+      # ditto is the macOS-standard way to zip an .app bundle; the zip
+      # is what Appetize.io accepts for upload.
+      - name: Zip simulator app
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/ios/iphonesimulator/Runner.app sakhi-ios-simulator.zip
+          ls -lh sakhi-ios-simulator.zip
+
+      - name: Upload simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: sakhi-ios-simulator-app
+          # NOTE: actions/upload-artifact resolves `path` against the repo
+          # root; `defaults.run.working-directory` applies only to run: steps.
+          path: app/sakhi-ios-simulator.zip
+          if-no-files-found: error
