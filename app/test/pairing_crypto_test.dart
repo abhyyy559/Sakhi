@@ -264,4 +264,79 @@ void main() {
       );
     });
   });
+
+  // Loop-back regressions for the five pre-existing defects triaged in
+  // docs/TEST_PLAN.md. These assert the correct behaviour explicitly rather
+  // than relying on the older, broader tests above alone.
+  group('loop-back validation regressions', () {
+    PairingPayload valid() => PairingPayload(
+      ownerPublicKey: List<int>.generate(32, (i) => i),
+      nonce: List<int>.generate(16, (i) => i),
+      manualCode: 'A3F9KQ',
+      expiresAt: DateTime.now().add(PairingPayload.timeToLive),
+      host: '127.0.0.1',
+      port: 45678,
+    );
+
+    test('non-object JSON and missing fields are FormatException', () {
+      for (final raw in ['[]', '[1,2]', '"text"', '42', 'null', '{"v":1}']) {
+        expect(
+          () => PairingPayload.fromQrJson(raw),
+          throwsA(isA<FormatException>()),
+          reason: raw,
+        );
+      }
+    });
+
+    test('port is rejected outside 1..65535 and accepted at the bounds', () {
+      Map<String, dynamic> withPort(int p) {
+        final m = jsonDecode(valid().toQrJson()) as Map<String, dynamic>;
+        m['port'] = p;
+        return m;
+      }
+
+      for (final p in [-1, 0, 65536, 99999]) {
+        expect(
+          () => PairingPayload.fromQrJson(jsonEncode(withPort(p))),
+          throwsA(isA<FormatException>()),
+          reason: 'port $p',
+        );
+      }
+      for (final p in [1, 65535]) {
+        expect(
+          PairingPayload.fromQrJson(jsonEncode(withPort(p))).port,
+          equals(p),
+          reason: 'port $p',
+        );
+      }
+    });
+
+    test('wrong field types never leak _TypeError', () {
+      final fields = ['pub', 'nonce', 'code', 'exp', 'host', 'port'];
+      for (final field in fields) {
+        final m = jsonDecode(valid().toQrJson()) as Map<String, dynamic>;
+        m[field] = {'unexpected': 'object'};
+        expect(
+          () => PairingPayload.fromQrJson(jsonEncode(m)),
+          throwsA(isA<FormatException>()),
+          reason: field,
+        );
+      }
+    });
+
+    test('unpackBox rejects every frame shorter than nonce+mac', () {
+      for (var len = 0; len < 28; len++) {
+        expect(
+          () => PairingCrypto.unpackBox(List<int>.filled(len, 0)),
+          throwsA(isA<FormatException>()),
+          reason: 'length $len',
+        );
+      }
+      // Exactly nonce(12)+mac(16) is a valid, empty-plaintext frame.
+      expect(
+        PairingCrypto.unpackBox(List<int>.filled(28, 0)),
+        isA<SecretBox>(),
+      );
+    });
+  });
 }

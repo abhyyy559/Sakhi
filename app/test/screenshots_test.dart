@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:sakhi/core/database/app_database.dart';
 import 'package:sakhi/core/database/database_provider.dart';
+import 'package:sakhi/core/utils/clock.dart';
 
 import 'package:sakhi/core/lock/widgets/lock_screen.dart';
 import 'package:sakhi/core/theme/app_theme.dart';
@@ -30,6 +31,12 @@ import 'package:sakhi/features/settings/presentation/settings_screen.dart';
 /// Renders each Sakhi screen at phone size and saves PNG screenshots.
 /// Run with: flutter test test/screenshots_test.dart
 void main() {
+  /// Single frozen instant for every golden. Used both as the injected clock
+  /// override and as the anchor for any test-built data, so nothing in the
+  /// screenshot suite reads the wall clock.
+  final fixedNow = DateTime(2026, 9, 25, 10, 30);
+  final nowOverride = nowProvider.overrideWithValue(fixedNow);
+
   setUpAll(() {
     TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -81,7 +88,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [dbOverride],
+        overrides: [dbOverride, nowOverride],
         child: MaterialApp(
           theme: buildAppTheme(),
           debugShowCheckedModeBanner: false,
@@ -108,7 +115,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [dbOverride],
+        overrides: [dbOverride, nowOverride],
         child: MaterialApp(
           theme: buildAppTheme(),
           debugShowCheckedModeBanner: false,
@@ -135,6 +142,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [nowOverride],
         child: MaterialApp(
           theme: buildAppTheme(),
           debugShowCheckedModeBanner: false,
@@ -163,7 +171,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [dbOverride],
+        overrides: [dbOverride, nowOverride],
         child: MaterialApp(
           theme: buildAppTheme(),
           debugShowCheckedModeBanner: false,
@@ -231,7 +239,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [dbOverride],
+        overrides: [dbOverride, nowOverride],
         child: MaterialApp(
           theme: buildAppTheme(),
           debugShowCheckedModeBanner: false,
@@ -255,7 +263,8 @@ void main() {
     // [24, 28, 30, 23, 41, 23] -> range 18 (>9) and two sub-24-day cycles
     // fire the highly-variable and frequent flags; the gap stays 0 days
     // so the long-gap rule never fires and no dates appear in the copy.
-    final now = DateTime.now();
+    // (the anchor is the frozen clock above, so no wall-clock read here).
+    final now = fixedNow;
     final anchor = DateTime(now.year, now.month, now.day);
     final newestFirst = <DateTime>[anchor];
     for (final len in [23, 41, 23, 30, 28, 24]) {

@@ -87,6 +87,11 @@ abstract final class PairingCrypto {
   static SecretBox unpackBox(List<int> packed) {
     const nonceLen = 12;
     const macLen = 16;
+    // sublist() raised RangeError on a short frame. A truncated frame is a
+    // malformed input, so report it as a FormatException instead.
+    if (packed.length < nonceLen + macLen) {
+      throw const FormatException('Truncated encrypted frame');
+    }
     final nonce = packed.sublist(0, nonceLen);
     final macBytes = packed.sublist(packed.length - macLen);
     final cipherText = packed.sublist(nonceLen, packed.length - macLen);
@@ -189,23 +194,74 @@ class PairingPayload {
   /// on any structural problem and [PairingExpiredException] past expiry —
   /// never returns a stale payload.
   static PairingPayload fromQrJson(String raw, {DateTime? now}) {
-    final map = jsonDecode(raw) as Map<String, dynamic>;
+    final dynamic decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } on FormatException {
+      rethrow;
+    } catch (e) {
+      throw FormatException('Malformed pairing payload JSON: $e');
+    }
+    // A bare list or scalar used to surface as _TypeError at the cast below.
+    // Every structural problem must be a FormatException instead.
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Pairing payload must be a JSON object');
+    }
+    final map = decoded;
     if (map['v'] != version) {
       throw const FormatException('Unsupported pairing payload version');
     }
+
+    // Validate types before casting: a wrong type used to throw _TypeError,
+    // which callers cannot distinguish from a programming error.
+    final pub = map['pub'];
+    final nonce = map['nonce'];
+    final code = map['code'];
+    final exp = map['exp'];
+    final host = map['host'];
+    final portValue = map['port'];
+    if (pub is! String ||
+        nonce is! String ||
+        code is! String ||
+        exp is! int ||
+        host is! String ||
+        portValue is! num) {
+      throw const FormatException('Bad pairing payload field types');
+    }
+
+    final port = portValue.toInt();
+    if (port < 1 || port > 65535) {
+      throw const FormatException('Bad pairing port');
+    }
+    if (host.isEmpty) {
+      throw const FormatException('Bad pairing host');
+    }
+    if (code.length != 6 ||
+        code.split('').any((c) => !PairingCrypto.codeAlphabet.contains(c))) {
+      throw const FormatException('Bad manual code');
+    }
+
+    final List<int> ownerKeyBytes;
+    final List<int> nonceBytes;
+    try {
+      ownerKeyBytes = base64Url.decode(pub);
+      nonceBytes = base64Url.decode(nonce);
+    } on FormatException {
+      rethrow;
+    } catch (e) {
+      throw FormatException('Bad pairing payload encoding: $e');
+    }
+
     final payload = PairingPayload(
-      ownerPublicKey: base64Url.decode(map['pub'] as String),
-      nonce: base64Url.decode(map['nonce'] as String),
-      manualCode: map['code'] as String,
-      expiresAt: DateTime.fromMillisecondsSinceEpoch(map['exp'] as int),
-      host: map['host'] as String,
-      port: (map['port'] as num).toInt(),
+      ownerPublicKey: ownerKeyBytes,
+      nonce: nonceBytes,
+      manualCode: code,
+      expiresAt: DateTime.fromMillisecondsSinceEpoch(exp),
+      host: host,
+      port: port,
     );
     if (payload.ownerPublicKey.length != 32) {
       throw const FormatException('Bad owner public key length');
-    }
-    if (payload.manualCode.length != 6) {
-      throw const FormatException('Bad manual code');
     }
     if ((now ?? DateTime.now()).isAfter(payload.expiresAt)) {
       throw PairingExpiredException(payload.expiresAt);

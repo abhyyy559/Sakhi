@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -33,6 +35,11 @@ class PinPad extends StatefulWidget {
 class _PinPadState extends State<PinPad> {
   String _pin = '';
 
+  // Pending completion for a full four-digit capture. It must be cancelled
+  // whenever the capture is invalidated (backspace) or the pad is disposed,
+  // otherwise a stale callback still calls onCompleted with an old PIN.
+  Timer? _completionTimer;
+
   void _tap(String digit) {
     if (!widget.enabled) return;
     if (_pin.length >= AppLockController.pinLength) return;
@@ -41,7 +48,8 @@ class _PinPadState extends State<PinPad> {
     if (_pin.length == AppLockController.pinLength) {
       final completed = _pin;
       // Small beat so the fourth dot visibly fills before verification.
-      Future.delayed(const Duration(milliseconds: 120), () {
+      _completionTimer?.cancel();
+      _completionTimer = Timer(const Duration(milliseconds: 120), () {
         if (mounted) widget.onCompleted(completed);
       });
     }
@@ -51,7 +59,17 @@ class _PinPadState extends State<PinPad> {
     if (!widget.enabled) return;
     if (_pin.isEmpty) return;
     HapticFeedback.lightImpact();
+    // The digit being removed may have completed the PIN; drop its pending
+    // callback so it cannot fire against the shortened capture.
+    _completionTimer?.cancel();
+    _completionTimer = null;
     setState(() => _pin = _pin.substring(0, _pin.length - 1));
+  }
+
+  @override
+  void dispose() {
+    _completionTimer?.cancel();
+    super.dispose();
   }
 
   @override

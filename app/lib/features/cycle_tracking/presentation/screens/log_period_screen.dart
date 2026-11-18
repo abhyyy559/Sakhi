@@ -7,6 +7,7 @@ import 'package:sakhi/core/database/app_database.dart';
 import 'package:sakhi/core/notifications/reminder_providers.dart';
 import 'package:sakhi/core/theme/phase_colors.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
+import 'package:sakhi/core/utils/clock.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/daily_log_repository.dart';
@@ -113,11 +114,12 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
       }
 
       // Checked in for today: today's log nudge has done its job.
-      if (isSameDay(widget.date, today())) {
+      final now = ref.read(nowProvider);
+      if (isSameDay(widget.date, dateOnly(now))) {
         try {
           await ref
               .read(notificationServiceProvider)
-              .cancelTodaysLogNudges(DateTime.now());
+              .cancelTodaysLogNudges(now);
         } catch (_) {}
       }
 
@@ -149,7 +151,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
     try {
       // The log screen is reachable with a future date (e.g. /log?date=…);
       // a period can never start in the future — clamp to today.
-      final now = today();
+      final now = dateOnly(ref.read(nowProvider));
       final date = widget.date.isAfter(now) ? now : widget.date;
       final normalized = dateOnly(date);
 
@@ -234,6 +236,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final today = dateOnly(ref.watch(nowProvider));
     return Scaffold(
       backgroundColor: SakhiColors.background,
       appBar: AppBar(
@@ -329,7 +332,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
           // night's sleep, water, workouts — display-only, labeled by
           // source, never written into the log. Renders nothing when
           // there is no imported data.
-          if (isSameDay(widget.date, today())) ...[
+          if (isSameDay(widget.date, today)) ...[
             const SizedBox(height: 16),
             HealthConnectContextCard(day: widget.date),
           ],

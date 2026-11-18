@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:sakhi/core/utils/clock.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
@@ -12,7 +13,7 @@ part 'home_providers.g.dart';
 int? currentCycleDay(Ref ref) {
   final latest = ref.watch(latestCycleStreamProvider).value;
   if (latest == null) return null;
-  return daysBetween(latest.startDate, DateTime.now()) + 1;
+  return daysBetween(latest.startDate, ref.watch(nowProvider)) + 1;
 }
 
 /// The current cycle phase, derived from the latest cycle start.
@@ -21,7 +22,7 @@ int? currentCycleDay(Ref ref) {
 CyclePhase? currentPhase(Ref ref) {
   final latest = ref.watch(latestCycleStreamProvider).value;
   if (latest == null) return null;
-  return phaseForDay(cycleStart: latest.startDate, date: DateTime.now());
+  return phaseForDay(cycleStart: latest.startDate, date: ref.watch(nowProvider));
 }
 
 /// Predicted next period start (date-only), or null when no cycle logged.

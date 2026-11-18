@@ -1,4 +1,5 @@
 import 'package:sakhi/core/utils/date_utils.dart';
+import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
 
 /// Transparent, rule-based irregular-cycle flags (FIGO-aligned).
 ///
@@ -131,10 +132,9 @@ IrregularityEvaluation evaluateIrregularity({
 }) {
   final starts = periodStartsAsc.map(dateOnly).toList()
     ..sort((a, b) => a.compareTo(b));
-  final intervals = <int>[
-    for (var i = 1; i < starts.length; i++)
-      daysBetween(starts[i - 1], starts[i]),
-  ];
+  // Interval math is shared with CycleStats / the doctor PDF so the FIGO
+  // thresholds and the day count cannot drift between surfaces.
+  final intervals = cycleIntervals(starts);
 
   if (intervals.length < 6) {
     return IrregularityEvaluation(
@@ -173,7 +173,8 @@ IrregularityEvaluation evaluateIrregularity({
     );
   }
 
-  if (longest - shortest > 9) {
+  // Same FIGO threshold as the doctor PDF and the regularity label.
+  if (isHighVariation(longest - shortest)) {
     flags.add(
       IrregularityFlag(
         kind: IrregularityFlagKind.highlyVariable,

@@ -4,7 +4,7 @@
 
 Sakhi is a privacy-first menstrual cycle tracker for India. No account. No cloud. No analytics. No ads. Your intimate health data never leaves your phone — because there are no servers to send it to.
 
-> **Working title.** "Sakhi" collides with an existing App Store app and several GitHub projects, so a rename plus trademark/store search happens before any store submission. See [Naming: App Store / Galgotias collision](#naming-app-store--galgotias-collision---read-before-store-submission).
+> **Working title.** "Sakhi" collides with an existing App Store app and several GitHub projects, so a rename plus trademark/store search happens before any store submission. There is **no store release**. See [Naming: App Store / Galgotias collision](#naming-app-store--galgotias-collision---read-before-store-submission).
 
 ## Why Sakhi exists
 
@@ -14,19 +14,20 @@ Most cycle trackers monetize the very data they promise to protect — accounts,
 
 - **Cycle tracking** — log periods, browse a phase-aware calendar, and get on-device predictions. Everything is computed locally.
 - **On-device reminders** — period and fertile-window reminders via local notifications. No push servers involved.
-- **Irregular-cycle flags** — FIGO-aligned pattern detection (infrequent, frequent, highly variable cycles, long gaps) shown as insights-only cards with your exact observed numbers. Never diagnosing, never a "PCOS score", never a probability.
+- **Irregular-cycle flags** — FIGO-aligned pattern detection (infrequent, frequent, highly variable cycles, long gaps) shown as insights-only cards with your exact observed numbers. Flags require at least 6 complete logged cycles and are skipped for adolescents or undisclosed age; they never diagnose, never produce a "PCOS score", and never assign a probability or risk score.
 - **Hormone phase education** — learn how estrogen, progesterone, LH, FSH, and testosterone *typically* change across the four cycle phases, with evidence-graded notes ("well established" → "still being studied"). Every view states plainly: *this shows a typical pattern, not your measured levels — Sakhi doesn't test hormones.*
 - **Discreet mode & app lock** — hide the app's true purpose at a glance and lock it behind biometrics/PIN.
 - **Doctor-visit PDF** — export a clean summary of your cycle history to take to an appointment.
-- **Consent-controlled partner mode** — share a limited, derived summary (5 fields, you choose what and for how long) with one trusted person over your local Wi-Fi. Pairing uses X25519 key exchange + AES-256-GCM, QR bootstrap, explicit consent steps, and one-tap revocation that deletes keys. Raw logs, symptoms, moods, and notes are never shared.
+- **Consent-controlled partner mode** — share a limited, derived summary (5 fields, you choose what and for how long) with one trusted person over your local Wi-Fi. Pairing uses X25519 key exchange + AES-256-GCM, QR bootstrap, explicit consent steps, and one-tap revocation that deletes keys. Raw logs, symptoms, moods, and notes are never shared. This is opportunistic same-Wi-Fi LAN transfer with manual re-share — not continuous, remote, cloud, or cross-device sync.
 
 ### What Sakhi will never do
 
 - Ask you to create an account or sign in
 - Upload your cycle data anywhere
 - Include analytics, crash-reporting SDKs, or ads
-- Diagnose conditions or predict symptoms with certainty
+- Diagnose conditions, assign risk scores, or present typical hormone patterns as measured levels
 - Gate features behind payments
+- Sync your data to a cloud backend or another device (there is no such backend)
 
 ## Tech stack
 
@@ -44,7 +45,7 @@ Most cycle trackers monetize the very data they promise to protect — accounts,
 
 ## Getting started
 
-Prerequisites: [Flutter SDK](https://docs.flutter.dev/get-started/install) 3.32+.
+Prerequisites: [Flutter SDK](https://docs.flutter.dev/get-started/install) 3.32+. For reproducible golden-screenshot tests, use Flutter 3.47.6 stable (revision `5fc3468`) — see [Verification](#verification-final-sign-off).
 
 ```bash
 git clone https://github.com/abhyyy559/Sakhi.git
@@ -81,8 +82,8 @@ Sakhi/
 │   │       ├── health_connect/   # Read-only Health Connect import (steps/sleep/hydration/exercise)
 │   │       ├── partner_mode/     # Pairing, encrypted local sharing
 │   │       ├── settings/
-│   │       └── mcp_bridge/       # Stub — interface definitions only
-│   └── test/                     # 100+ tests incl. golden screenshots
+│   │       └── mcp_bridge/       # Schema/interface stub only — no runtime bridge
+│   └── test/                     # Full suite (233 tests at final sign-off), incl. golden screenshots
 ├── docs/                         # Research briefs behind each feature
 │   ├── research-hormone-phases.md
 │   ├── research-partner-mode.md
@@ -101,6 +102,7 @@ Every feature starts as a research brief in `docs/` — market, gaps, competitor
 - [x] **SQLCipher** — encrypted database (shipped; see Tech stack note above)
 - [ ] **Final name** — rename + trademark search before store submission (see Naming section below)
 - [ ] **Physical-device testing** — two-phone partner-mode verification, reminder delivery on real devices
+- [ ] **Flutter pin for goldens** — pin the golden-baking Flutter version or make golden tests rasterisation-independent (see Verification)
 
 ## Naming: App Store / Galgotias collision — read before store submission
 
@@ -117,9 +119,7 @@ Every feature starts as a research brief in `docs/` — market, gaps, competitor
 2. Once a name is chosen, update in one pass: `app/pubspec.yaml` (`name:`), Android `applicationId` + iOS bundle ID, store listing, this README, `CLAUDE.md`, and the GitHub repo name.
 3. **Do NOT rename the repo/folder or package IDs without explicit user approval** — this README only documents the issue; the rename is a deliberate, separate decision because it touches store identity and signing.
 
-## License
-
-MIT — see `LICENSE`.
+No trademark/store search, rename, or store listing has been done. **This is not a published or store-named product.**
 
 ## Contributing
 
@@ -132,7 +132,32 @@ Standing contribution rules:
 3. Health copy must stay hedged and evidence-graded — no diagnoses, no "your estrogen is high today", no fertility predictions. There's a programmatic banned-phrase scan; keep it passing.
 4. No new network calls, permissions, or analytics without explicit discussion.
 
-cd app && flutter run -d emulator-5554 2>&1
+## Verification (final sign-off)
+
+Run from `app/` with `C:/src/flutter/bin/flutter` (Flutter 3.47.6 stable, revision `5fc3468`):
+
+- `flutter test --no-pub` → **233 passed, 0 failed, exit 0**. Six of seven full runs were clean.
+- `flutter analyze --no-pub` → **No issues found!, exit 0**.
+- One intermittent cold-start failure was seen on the first of seven runs in `app/test/lockout_persistence_test.dart` (`lockout persists across an app kill`). That test passes 4/4 on its own and never failed again with no file changed between runs — an unfixed residual flake, not a regression.
+- The 16 screenshot goldens under `app/test/screenshots/` were regenerated on this machine with Flutter 3.47.6. Pin that Flutter version (or make golden tests rasterisation-independent) before treating them as portable evidence; a teammate on a different Flutter/font/colour stack may see the same pixel diffs.
+
+Source: `docs/TEST_PLAN.md` (FINAL VERIFICATION block) and `docs/CODE_REVIEW.md`. Earlier 206/21 and 217/16 test counts in those docs are intermediate, dated stages superseded by the 233/0 final block.
+
+## Current status and honest limits
+
+Read this before repeating any claim about Sakhi.
+
+1. **Working title, no store release.** "Sakhi" collides with an existing App Store menstrual-health app (Galgotias University) and several GitHub projects. No trademark/store search, rename, or store listing has been done. This is not a published or store-named product.
+2. **`mcp_bridge` is a stub.** `app/lib/features/mcp_bridge/` holds schema/interface definitions and the `mcp_actions` table only — there is no runtime MCP bridge or agent control.
+3. **Local-only, no cloud sync.** No account, cloud backup, analytics, or cross-device sync. Partner mode is opportunistic same-Wi-Fi LAN transfer with manual re-share — not continuous or remote sync.
+4. **Health insights are not diagnoses.** Irregular-cycle flags need at least 6 complete logged cycles, skip adolescents/undisclosed age, and never diagnose, score risk, or predict symptoms. Hormone views show typical patterns, not measured levels — Sakhi does not test hormones. The banned-phrase scan must stay passing.
+5. **Goldens are machine-specific.** See Verification above: regenerated here; Flutter pinning recommended.
+6. **One residual test flake.** See Verification above: `app/test/lockout_persistence_test.dart`, passed in isolation.
+
+## Demo and screenshots (placeholders)
+
+- **Live demo / store listing:** TODO — none yet; blocked on the rename/trademark decision above.
+- **Marketing screenshots:** TODO — none provided. The only images in the repo are test golden fixtures under `app/test/screenshots/` (regenerated on this machine), not release-ready marketing assets.
 
 ## License
 

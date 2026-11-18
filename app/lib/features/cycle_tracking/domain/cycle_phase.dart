@@ -12,6 +12,8 @@
 /// where day = daysBetween(cycleStart, date) + 1, both date-normalized.
 library;
 
+import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
+
 /// The four phases of the menstrual cycle.
 enum CyclePhase { menstrual, follicular, ovulatory, luteal }
 
@@ -38,11 +40,7 @@ DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 /// Uses UTC construction so a 23/25-hour local day (spring-forward /
 /// fall-back) still counts as exactly one calendar day. The old
 /// `difference(...).inDays` approach truncated those to 0 on spring-forward.
-int _daysBetween(DateTime a, DateTime b) {
-  final ua = DateTime.utc(a.year, a.month, a.day);
-  final ub = DateTime.utc(b.year, b.month, b.day);
-  return ub.difference(ua).inDays;
-}
+int _daysBetween(DateTime a, DateTime b) => cycleDaysBetween(a, b);
 
 /// Returns the cycle phase for [date] given the [cycleStart] date.
 ///
@@ -90,18 +88,14 @@ class PeriodCycle {
 /// [predictedNextPeriod] into an infinite loop; a huge one would push
 /// predictions years out).
 int averageCycleLength(List<PeriodCycle> cycles, {int fallback = 28}) {
-  final sorted = List<PeriodCycle>.from(cycles)
-    ..sort((a, b) => a.startDate.compareTo(b.startDate));
-  final intervals = <int>[];
-  for (var i = 1; i < sorted.length; i++) {
-    final days = _daysBetween(sorted[i - 1].startDate, sorted[i].startDate);
-    if (days > 0) intervals.add(days);
-  }
+  // Shared interval math (sorted ascending, non-positive gaps dropped)
+  // keeps Home's average/prediction in step with CycleStats and the flags.
+  final intervals = cycleIntervals(
+    cycles.map((c) => c.startDate),
+    dropNonPositive: true,
+  );
   if (intervals.isEmpty) return fallback;
-  final recent = intervals.length > 3
-      ? intervals.sublist(intervals.length - 3)
-      : intervals;
-  final mean = (recent.reduce((a, b) => a + b) / recent.length).round();
+  final mean = recentAverage(intervals, averageCycleWindow)!.round();
   if (mean < 10 || mean > 90) return fallback;
   return mean;
 }

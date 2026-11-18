@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sakhi/core/database/app_database.dart';
 import 'package:sakhi/core/theme/phase_colors.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
+import 'package:sakhi/core/utils/clock.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/daily_log_repository.dart';
@@ -35,9 +36,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
+    final now = ref.read(nowProvider);
     _focusedMonth = DateTime(now.year, now.month);
-    _selectedDate = today();
+    _selectedDate = dateOnly(now);
   }
 
   String _queryDate(DateTime d) =>
@@ -54,6 +55,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   @override
   Widget build(BuildContext context) {
     final cyclesAsync = ref.watch(cyclesStreamProvider);
+    final today = dateOnly(ref.watch(nowProvider));
 
     return Scaffold(
       backgroundColor: SakhiColors.background,
@@ -106,9 +108,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                           ),
                         ),
                         onToday: () => setState(() {
-                          final now = DateTime.now();
+                          final now = ref.read(nowProvider);
                           _focusedMonth = DateTime(now.year, now.month);
-                          _selectedDate = today();
+                          _selectedDate = dateOnly(now);
                         }),
                       ),
                       const SizedBox(height: 12),
@@ -119,6 +121,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         sortedCycles: sorted,
                         predictedStart: predicted,
                         selectedDate: _selectedDate,
+                        today: today,
                         onDayTap: _onDayTap,
                       ),
                     ],
@@ -235,6 +238,7 @@ class _MonthGrid extends StatelessWidget {
     required this.sortedCycles,
     required this.predictedStart,
     required this.selectedDate,
+    required this.today,
     required this.onDayTap,
   });
 
@@ -242,6 +246,7 @@ class _MonthGrid extends StatelessWidget {
   final List<Cycle> sortedCycles;
   final DateTime predictedStart;
   final DateTime selectedDate;
+  final DateTime today;
   final ValueChanged<DateTime> onDayTap;
 
   @override
@@ -254,7 +259,6 @@ class _MonthGrid extends StatelessWidget {
       focusedMonth.month + 1,
       0,
     ).day;
-    final todayDate = today();
     final predictedEnd = predictedStart.add(const Duration(days: 5));
 
     return GridView.builder(
@@ -280,7 +284,7 @@ class _MonthGrid extends StatelessWidget {
             !day.isBefore(predictedStart) &&
             day.isBefore(predictedEnd) &&
             !isPeriodDay;
-        final isToday = isSameDay(day, todayDate);
+        final isToday = isSameDay(day, today);
         final isSelected = isSameDay(day, selectedDate);
 
         final bg = isSelected

@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 
+import 'package:sakhi/features/partner_mode/data/partner_transport.dart';
 import 'package:sakhi/features/partner_mode/domain/pairing_crypto.dart';
 import 'package:sakhi/features/partner_mode/domain/partner_summary.dart';
 
@@ -36,12 +36,27 @@ abstract final class PartnerSync {
   static const int summaryFrame = 0x03;
   static const int ackFrame = 0x04;
 
-  static const Duration frameTimeout = Duration(seconds: 90);
+  static const Duration frameTimeout = defaultPartnerFrameTimeout;
 
-  /// One persistent buffered reader per socket (sockets are
-  /// single-subscription: every readFrame on the same socket must share
-  /// the listener, or the second read throws).
-  static final Expando<_SocketReader> _readers = Expando<_SocketReader>();
+  /// One buffered transport per socket (sockets are single-subscription:
+  /// every readFrame on the same socket must share the listener). The Expando
+  /// lifecycle is now explicit — see [registerTransport] / [dropReader].
+  static final Expando<PartnerFrameTransport> _transports =
+      Expando<PartnerFrameTransport>();
+
+  /// Test seam: inject an in-memory [PartnerFrameTransport] for a socket key.
+  /// Production never calls this; [transportFor] builds a socket adapter.
+  static void registerTransport(
+    Socket socket,
+    PartnerFrameTransport transport,
+  ) {
+    _transports[socket] = transport;
+  }
+
+  /// Production factory. Overriding is unnecessary — inject via
+  /// [registerTransport] when a test needs a fake.
+  static PartnerFrameTransport transportFor(Socket socket) =>
+      _transports[socket] ??= SocketFrameTransport(socket);
 
   /// Starts the pairing host on all IPv4 interfaces, ephemeral port.
   static Future<ServerSocket> startHost() {
@@ -66,36 +81,33 @@ abstract final class PartnerSync {
     return InternetAddress.loopbackIPv4.address;
   }
 
+  /// Static façade over the injectable transport. Wire bytes are unchanged.
   static Future<void> sendFrame(
     Socket socket,
     int type,
     List<int> payload,
-  ) async {
-    final header = ByteData(5)
-      ..setUint8(0, type)
-      ..setUint32(1, payload.length, Endian.big);
-    socket.add([...header.buffer.asUint8List(), ...payload]);
-    await socket.flush();
-  }
+  ) =>
+      transportFor(socket).send(type, payload);
 
+  /// Static façade over the injectable transport. On timeout the cached
+  /// transport is dropped, exactly as the old reader was.
   static Future<({int type, List<int> payload})> readFrame(
     Socket socket, {
     Duration timeout = frameTimeout,
-  }) {
-    final reader = _readers[socket] ??= _SocketReader(socket);
-    return reader.readFrame().timeout(
-      timeout,
-      onTimeout: () {
-        dropReader(socket);
-        throw TimeoutException('Timed out waiting for partner frame');
-      },
+  }) async {
+    final frame = await receiveWithTimeout(
+      transportFor(socket),
+      timeout: timeout,
+      onTimeout: () => dropReader(socket),
     );
+    return (type: frame.type, payload: frame.payload);
   }
 
-  /// Drops the cached reader for a closed socket.
+  /// Drops the cached transport for a closed/timed-out socket.
   static void dropReader(Socket socket) {
-    _readers[socket]?.dispose();
-    _readers[socket] = null;
+    final transport = _transports[socket];
+    if (transport is SocketFrameTransport) transport.disposeDecoder();
+    _transports[socket] = null;
   }
 
   /// Graceful close: flushes pending bytes (e.g. the ACK) before closing,
@@ -111,49 +123,47 @@ abstract final class PartnerSync {
   }
 }
 
-/// Buffered frame reader over a Socket stream.
+/// Production [PartnerFrameTransport] adapter over a dart:io [Socket].
 ///
-/// Uses a [StreamIterator] so buffered bytes remain readable after the
-/// peer closes: a graceful close (FIN after the last frame) must not make
-/// an already-arrived frame unreadable.
-class _SocketReader {
-  _SocketReader(Socket socket) : _it = StreamIterator(socket);
+/// All framing, buffering and close semantics live in the testable
+/// [PartnerFrameDecoder]; this class only owns the socket and the Expando
+/// lifecycle. No session or crypto code depends on this concrete type.
+class SocketFrameTransport implements PartnerFrameTransport {
+  SocketFrameTransport(this._socket)
+    : _decoder = PartnerFrameDecoder(_socket);
 
-  final StreamIterator<Uint8List> _it;
-  final List<int> _buffer = [];
-  bool _disposed = false;
+  final Socket _socket;
+  final PartnerFrameDecoder _decoder;
 
-  Future<({int type, List<int> payload})> readFrame() async {
-    final header = await _readBytes(5);
-    final type = header[0];
-    final length = ByteData.sublistView(Uint8List.fromList(header.sublist(1)))
-        .getUint32(0);
-    if (length > 1024 * 1024) {
-      throw const FormatException('Frame too large — refusing');
+  @override
+  Future<void> send(int type, List<int> payload) async {
+    _socket.add(encodePartnerFrame(type, payload));
+    await _socket.flush();
+  }
+
+  @override
+  Future<PartnerFrame> receive() => _decoder.nextFrame();
+
+  @override
+  Future<void> closeGracefully() async {
+    await _decoder.dispose();
+    try {
+      await _socket.flush();
+      await _socket.close();
+    } catch (_) {
+      _socket.destroy();
     }
-    final payload = await _readBytes(length);
-    return (type: type, payload: payload);
   }
 
-  Future<List<int>> _readBytes(int n) async {
-    while (_buffer.length < n) {
-      if (_disposed) throw const SocketException('Reader disposed');
-      // false = the peer closed the stream; whatever is buffered is all
-      // we will ever get — throw only if it is not enough.
-      if (!await _it.moveNext()) {
-        throw const SocketException('Connection closed mid-frame');
-      }
-      _buffer.addAll(_it.current);
-    }
-    final out = _buffer.sublist(0, n);
-    _buffer.removeRange(0, n);
-    return out;
+  @override
+  void destroy() {
+    unawaited(_decoder.dispose());
+    _socket.destroy();
   }
 
-  Future<void> dispose() async {
-    _disposed = true;
-    await _it.cancel();
-  }
+  /// Used by PartnerSync.dropReader; fire-and-forget, matching the old
+  /// `_SocketReader.dispose()` call.
+  void disposeDecoder() => unawaited(_decoder.dispose());
 }
 
 /// Owner side of one pairing/sync session.

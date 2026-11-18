@@ -24,3 +24,6 @@ Thumbs.db
 
 # Logs / scratch
 *.log
+
+# Generated golden-diff failure images from flutter test — never commit
+app/test/failures/

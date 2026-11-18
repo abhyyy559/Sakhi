@@ -41,7 +41,23 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase(super.executor);
+  // Drift defers stopping a query stream by one event-loop tick via
+  // `Timer.run`. Widget tests that assert no timers remain after the tree is
+  // disposed (the screenshot goldens) trip "A Timer is still pending even
+  // after the widget tree was disposed" when a Riverpod StreamProvider is
+  // torn down. Closing query streams synchronously removes that timer with
+  // no change to rendered output — drift documents this flag for exactly
+  // this scenario. Connections that are already a DatabaseConnection (the
+  // production delayed/encrypted path) are passed through untouched.
+  AppDatabase(QueryExecutor executor)
+    : super(
+        executor is DatabaseConnection
+            ? executor
+            : DatabaseConnection(
+                executor,
+                closeStreamsSynchronously: true,
+              ),
+      );
 
   @override
   int get schemaVersion => 3;

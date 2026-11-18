@@ -3,6 +3,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import 'package:sakhi/core/utils/date_utils.dart';
+import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_stats.dart';
 
 /// One-tap doctor-visit summary, generated fully on-device as a PDF.
@@ -80,9 +81,11 @@ Future<List<int>> buildDoctorReportPdf(DoctorReportData data) async {
   final stats = data.stats;
   // FIGO-aligned: variation > 9 days across the last 6 cycles counts as
   // irregular (CycleStats computes shortest/longest over that window).
+  // The threshold now lives in cycle_math, so this advisory flag always
+  // fires together with the flag engine's "highly variable" rule.
   // The observed numbers are appended so the doctor sees exactly what the
   // app measured. ASCII only — the PDF font has no en/em-dash glyphs.
-  final showFlag = stats.variation != null && stats.variation! > 9;
+  final showFlag = isHighVariation(stats.variation);
 
   doc.addPage(
     pw.MultiPage(

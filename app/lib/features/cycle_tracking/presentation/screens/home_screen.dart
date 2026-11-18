@@ -9,8 +9,10 @@ import 'package:sakhi/core/database/app_database.dart';
 import 'package:sakhi/core/theme/app_theme.dart';
 import 'package:sakhi/core/theme/phase_colors.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
+import 'package:sakhi/core/utils/clock.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
+import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
@@ -59,22 +61,23 @@ class _HomeError extends StatelessWidget {
 }
 
 /// Shown when no period has been logged yet.
-class _EmptyHome extends StatelessWidget {
+class _EmptyHome extends ConsumerWidget {
   const _EmptyHome();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(nowProvider);
     final theme = Theme.of(context);
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
       children: [
         Text(
-          _greeting(),
+          _greeting(now),
           style: serifHeadline(28, color: theme.colorScheme.onSurface),
         ),
         const SizedBox(height: 6),
         Text(
-          DateFormat('EEEE, d MMMM').format(DateTime.now()),
+          DateFormat('EEEE, d MMMM').format(now),
           style: theme.textTheme.bodyLarge?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -175,21 +178,22 @@ class _CycleHome extends ConsumerWidget {
   }
 }
 
-String _greeting() {
-  final hour = DateTime.now().hour;
+String _greeting(DateTime now) {
+  final hour = now.hour;
   if (hour < 12) return 'Good morning';
   if (hour < 17) return 'Good afternoon';
   return 'Good evening';
 }
 
 /// Greeting + date + current phase pill.
-class _GreetingHeader extends StatelessWidget {
+class _GreetingHeader extends ConsumerWidget {
   const _GreetingHeader({required this.phase});
 
   final CyclePhase phase;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(nowProvider);
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -201,12 +205,12 @@ class _GreetingHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _greeting(),
+                  _greeting(now),
                   style: serifHeadline(28, color: theme.colorScheme.onSurface),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  DateFormat('EEEE, d MMMM').format(DateTime.now()),
+                  DateFormat('EEEE, d MMMM').format(now),
                   style: theme.textTheme.bodyMedium,
                 ),
               ],
@@ -324,7 +328,7 @@ String _phaseSubtext(CyclePhase phase, int day, int avgLength) {
 }
 
 /// Two tappable prediction pills: next period + fertile window.
-class _PredictionPills extends StatelessWidget {
+class _PredictionPills extends ConsumerWidget {
   const _PredictionPills({
     required this.eta,
     required this.cycleStart,
@@ -336,14 +340,15 @@ class _PredictionPills extends StatelessWidget {
   final int cycleLength;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(nowProvider);
     return Row(
       children: [
         Expanded(
           child: _PillCard(
             icon: Icons.water_drop_rounded,
             color: CyclePhase.menstrual.color,
-            title: _periodTitle(eta),
+            title: _periodTitle(eta, now),
             subtitle: _periodSubtitle(eta),
             onTap: () => context.go('/calendar'),
           ),
@@ -354,7 +359,7 @@ class _PredictionPills extends StatelessWidget {
             icon: Icons.spa_outlined,
             color: CyclePhase.ovulatory.color,
             title: 'Fertile window',
-            subtitle: _fertileSubtitle(cycleStart, cycleLength),
+            subtitle: _fertileSubtitle(cycleStart, cycleLength, now),
             onTap: () => context.go('/calendar'),
           ),
         ),
@@ -363,9 +368,9 @@ class _PredictionPills extends StatelessWidget {
   }
 }
 
-String _periodTitle(DateTime? eta) {
+String _periodTitle(DateTime? eta, DateTime now) {
   if (eta == null) return 'Next period';
-  final diff = daysBetween(today(), eta);
+  final diff = daysBetween(dateOnly(now), eta);
   if (diff == 0) return 'Due today';
   if (diff > 0) return 'In $diff day${diff == 1 ? '' : 's'}';
   final late = -diff;
@@ -381,19 +386,19 @@ String _periodSubtitle(DateTime? eta) {
 /// ([predictedFertileWindow]) — the Home card and the reminder schedule can
 /// never disagree again. (The phase model's fixed day-14–16 ovulatory band is
 /// a separate documented simplification.)
-String _fertileSubtitle(DateTime cycleStart, int cycleLength) {
+String _fertileSubtitle(DateTime cycleStart, int cycleLength, DateTime now) {
   final window = predictedFertileWindow(
     periodStart: cycleStart,
     cycleLength: cycleLength,
   );
   final start = dateOnly(window.start);
   final end = dateOnly(window.end);
-  final now = today();
+  final today = dateOnly(now);
   final range =
       '${DateFormat('MMM d').format(start)}–${DateFormat('MMM d').format(end)}';
-  if (!now.isBefore(start) && !now.isAfter(end)) return '$range · now';
-  if (now.isBefore(start)) {
-    final d = daysBetween(now, start);
+  if (!today.isBefore(start) && !today.isAfter(end)) return '$range · now';
+  if (today.isBefore(start)) {
+    final d = daysBetween(today, start);
     return '$range · in $d day${d == 1 ? '' : 's'}';
   }
   return '$range · passed';
@@ -545,23 +550,19 @@ class _CycleStats {
   static _CycleStats from(List<Cycle> cycles) {
     if (cycles.isEmpty) return const _CycleStats();
 
-    // Average bleed length from cycles with a logged end date.
-    final bleeds = cycles
-        .where((c) => c.endDate != null)
-        .map((c) => daysBetween(c.startDate, c.endDate!) + 1)
-        .where((d) => d > 0 && d <= 14)
-        .toList();
+    // Average bleed length from cycles with a logged end date. The sanity
+    // filter now lives in cycle_math, shared with CycleStats.
+    final bleeds = sanePeriodLengths(
+      cycles.map((c) => PeriodSpan(start: c.startDate, end: c.endDate)),
+    );
     final avgPeriod = bleeds.isEmpty
         ? null
         : (bleeds.reduce((a, b) => a + b) / bleeds.length).round();
 
-    // Regularity from the spread of recent intervals.
-    final sorted = List<Cycle>.from(cycles)
-      ..sort((a, b) => a.startDate.compareTo(b.startDate));
-    final intervals = <int>[];
-    for (var i = 1; i < sorted.length; i++) {
-      intervals.add(daysBetween(sorted[i - 1].startDate, sorted[i].startDate));
-    }
+    // Regularity from the spread of recent intervals. The interval math is
+    // shared with CycleStats / the flag engine; the stddev-based label here
+    // is intentionally unchanged (Home has its own display wording).
+    final intervals = cycleIntervals(cycles.map((c) => c.startDate));
     String? regularity;
     if (intervals.length >= 2) {
       final mean = intervals.reduce((a, b) => a + b) / intervals.length;
