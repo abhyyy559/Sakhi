@@ -121,5 +121,14 @@ DateTime predictedNextPeriod(
     ..sort((a, b) => a.startDate.compareTo(b.startDate));
   var avg = averageCycleLength(sorted, fallback: fallback);
   if (avg <= 0) avg = fallback;
-  return _dateOnly(sorted.last.startDate.add(Duration(days: avg)));
+  // Calendar-day arithmetic in UTC: adding Duration(days:) to a local
+  // DateTime crosses a DST boundary as 23/25 hours and can land on the
+  // previous/next calendar date. UTC keeps the day count exact.
+  final start = sorted.last.startDate;
+  final utc = DateTime.utc(
+    start.year,
+    start.month,
+    start.day + avg,
+  );
+  return DateTime(utc.year, utc.month, utc.day);
 }

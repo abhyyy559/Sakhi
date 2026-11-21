@@ -18,6 +18,7 @@ import 'package:sakhi/features/cycle_tracking/domain/irregularity_flags.dart';
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/age_range_provider.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
+import 'package:sakhi/features/partner_mode/presentation/providers/partner_providers.dart';
 import 'package:sakhi/features/health_connect/data/health_connect_gateway.dart';
 import 'package:sakhi/features/health_connect/data/repositories/health_connect_repository.dart';
 
@@ -884,7 +885,10 @@ class _PermissionsPageState extends ConsumerState<_PermissionsPage> {
         try {
           final service = ref.read(notificationServiceProvider);
           await service.init();
-          await service.refreshReminders(ref.read(cycleRemindersProvider));
+          await service.refreshReminders([
+            ...ref.read(cycleRemindersProvider),
+            ...ref.read(partnerExpiryRemindersProvider),
+          ]);
         } catch (_) {}
         // Brief confirmation beat, then continue to the date page.
         await Future.delayed(const Duration(milliseconds: 900));

@@ -42,8 +42,8 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   // a reinstall also wipes the PIN hash itself.
   static const _maxAttemptsBeforeLockout = 5;
   static const _maxLockoutSeconds = 300;
-  static const _kAttemptsKey = 'sakhi_lock_failed_attempts';
-  static const _kLockoutUntilKey = 'sakhi_lock_lockout_until_ms';
+  static const _kAttemptsKey = AppLockController.failedAttemptsKey;
+  static const _kLockoutUntilKey = AppLockController.lockoutUntilKey;
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
   int _failedAttempts = 0;
   DateTime? _lockoutUntil;
@@ -238,7 +238,13 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       ),
     );
     if (remove == true && mounted) {
-      await ref.read(appLockProvider.notifier).clearLock();
+      try {
+        await ref.read(appLockProvider.notifier).clearLock();
+      } catch (_) {
+        // Degraded secure storage must not trap the owner behind the lock
+        // after a successful device-credential check. clearLock is best
+        // effort; unlocking is the recovery path we promised.
+      }
       // The lock (and its PIN hash) is gone: brute-force state goes with it.
       await _clearPersistedLockout();
       if (!mounted) return;

@@ -91,12 +91,16 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
     try {
       final repo = ref.read(dailyLogRepositoryProvider);
       final notes = _notesController.text.trim();
+      // A future date can arrive via /log?date=…; a check-in is never future.
+      final now = dateOnly(ref.read(nowProvider));
+      final date = widget.date.isAfter(now) ? now : dateOnly(widget.date);
       final log = await repo.upsertLog(
-        widget.date,
+        date,
         mood: _mood,
         energy: _energy,
         sleepHours: _sleepHours,
         notes: notes.isEmpty ? null : notes,
+        clearNotes: notes.isEmpty,
       );
 
       // Sync the symptom set: remove deselected, add/update selected.
@@ -114,8 +118,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
       }
 
       // Checked in for today: today's log nudge has done its job.
-      final now = ref.read(nowProvider);
-      if (isSameDay(widget.date, dateOnly(now))) {
+      if (isSameDay(date, now)) {
         try {
           await ref
               .read(notificationServiceProvider)
@@ -198,7 +201,9 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
 
   Future<void> _endPeriod(Cycle cycle) async {
     try {
-      await ref.read(cycleRepositoryProvider).endCycle(cycle.id, widget.date);
+      final now = dateOnly(ref.read(nowProvider));
+      final end = widget.date.isAfter(now) ? now : dateOnly(widget.date);
+      await ref.read(cycleRepositoryProvider).endCycle(cycle.id, end);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

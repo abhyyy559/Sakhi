@@ -13,6 +13,7 @@ import 'package:sakhi/core/theme/phase_colors.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
+import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_stats.dart';
 import 'package:sakhi/features/cycle_tracking/domain/doctor_report.dart';
@@ -375,10 +376,13 @@ class _CycleRow extends StatelessWidget {
     final theme = Theme.of(context);
     final start = dateOnly(cycle.startDate);
     final next = nextStart;
-    final cycleLength = next == null ? null : daysBetween(start, next);
-    final periodDays = cycle.endDate == null
-        ? null
-        : daysBetween(start, dateOnly(cycle.endDate!)) + 1;
+    // Use the same sane-value filters as the doctor PDF and CycleStats so
+    // Insights can't show "200-day period" / "0-day cycle" where those show —.
+    final gap = next == null ? null : daysBetween(start, next);
+    final cycleLength = (gap != null && gap > 0) ? gap : null;
+    final periodDays = sanePeriodLengths([
+      PeriodSpan(start: start, end: cycle.endDate),
+    ]).firstOrNull;
 
     final detail = [
       if (cycleLength != null) '$cycleLength-day cycle',

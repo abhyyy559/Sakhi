@@ -74,12 +74,21 @@ void main() {
         applyCipherPragmas(db);
         db.execute("PRAGMA hexkey = '$hexKey';");
         db.execute("INSERT INTO _sakhi_init (id) VALUES (42);");
+        // Use a long distinctive sentinel: a 2-char string like '42' occurs
+        // by chance in ciphertext, making this assertion intermittently flaky.
+        db.execute('CREATE TABLE _probe (note TEXT);');
+        db.execute(
+          "INSERT INTO _probe (note) VALUES "
+          "('UNIQUE-SENTINEL-7f3a91c2-DO-NOT-APPEAR');",
+        );
       } finally {
         db.close();
       }
       final raw = await file.readAsBytes();
       expect(
-        utf8.decode(raw, allowMalformed: true).contains('42'),
+        utf8
+            .decode(raw, allowMalformed: true)
+            .contains('UNIQUE-SENTINEL-7f3a91c2-DO-NOT-APPEAR'),
         isFalse,
         reason: 'row content must not appear in raw file bytes',
       );

@@ -82,7 +82,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 ),
               )
               .toList();
-          final predicted = predictedNextPeriod(periodCycles);
+          final predicted = predictedNextPeriod(
+            periodCycles,
+            from: ref.watch(nowProvider),
+          );
 
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),

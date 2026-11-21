@@ -163,7 +163,19 @@ class BootstrapError extends ConsumerWidget {
               ),
               const SizedBox(height: 24),
               FilledButton(
-                onPressed: () => ref.invalidate(appBootstrapProvider),
+                onPressed: () async {
+                  // A failed open is cached by drift's LazyDatabase: retrying
+                  // against the same keep-alive AppDatabase would rethrow the
+                  // original error forever. Drop it first so a transient
+                  // lock/I/O failure can actually recover.
+                  try {
+                    await ref.read(appDatabaseProvider).close();
+                  } catch (_) {
+                    // Already broken — that's why we're here.
+                  }
+                  ref.invalidate(appDatabaseProvider);
+                  ref.invalidate(appBootstrapProvider);
+                },
                 child: const Text('Try again'),
               ),
               const SizedBox(height: 8),

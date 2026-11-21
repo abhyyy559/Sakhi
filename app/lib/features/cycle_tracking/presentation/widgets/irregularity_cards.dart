@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:sakhi/core/theme/sakhi_design.dart';
+import 'package:sakhi/core/utils/clock.dart';
 import 'package:sakhi/features/cycle_tracking/domain/irregularity_flags.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/age_range_provider.dart';
 
@@ -75,6 +76,7 @@ class _IrregularitySectionState extends ConsumerState<IrregularitySection> {
         final evaluation = evaluateIrregularity(
           periodStartsAsc: widget.periodStartsAsc,
           ageRange: ageRange,
+          now: ref.watch(nowProvider),
         );
         if (!evaluation.hasEnoughData) {
           return const Padding(

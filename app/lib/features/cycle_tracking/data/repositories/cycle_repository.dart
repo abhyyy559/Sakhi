@@ -84,6 +84,10 @@ class CycleRepository {
       throw StateError('Cannot end cycle $id: no such cycle.');
     }
     final end = normalizeDate(endDate);
+    final today = normalizeDate(DateTime.now());
+    if (end.isAfter(today)) {
+      throw StateError('Cannot end cycle $id in the future ($end).');
+    }
     if (end.isBefore(normalizeDate(existing.startDate))) {
       throw StateError(
         'Cannot end cycle $id on $end: before its start '

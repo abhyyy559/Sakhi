@@ -2,7 +2,7 @@
 
 ## Verification performed (2026-11-18)
 
-- Full Flutter suite: **238 passed / 4 skipped / 0 failed**, verified 2026-11-21 after the bug-fix pass (four `pdftotext`-dependent PDF tests skip in this environment).
+- Full Flutter suite: **240 passed / 4 skipped / 0 failed**, verified 2026-11-21 after the bug-fix pass (four `pdftotext`-dependent PDF tests skip in this environment).
 - `flutter analyze --no-pub`: **No issues found**.
 - Golden screenshots were regenerated after freezing the clock, then again after corrected privacy copy changed the onboarding/settings screens (2026-11-21). No golden assertions were weakened; CI now pins the same Flutter 3.47.6 used to bake them.
 - Generated failure images under `app/test/failures/` are ignored via `.gitignore` and were not committed.

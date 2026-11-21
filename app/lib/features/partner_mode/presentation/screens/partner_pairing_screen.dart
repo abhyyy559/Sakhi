@@ -44,22 +44,33 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
   SimplePublicKey? _peerKey;
   String? _error;
   bool _resync = false;
+  bool _started = false;
+  late final PartnerKeyStore _keyStore;
 
   @override
   void initState() {
     super.initState();
+    _keyStore = ref.read(partnerRepositoryProvider).keyStore;
     _begin();
   }
 
   @override
   void dispose() {
+    // Quick exit (and any navigation that skips Cancel) must not leave the
+    // ephemeral private key behind — the comment in _begin promises it lives
+    // only for this session.
+    unawaited(_keyStore.delete(PartnerKeyStore.pairingKey()));
     _session?.close();
     super.dispose();
   }
 
-  PartnerKeyStore get _keys => ref.read(partnerRepositoryProvider).keyStore;
+  PartnerKeyStore get _keys => _keyStore;
 
   Future<void> _begin() async {
+    // Double-tapping "Sync now" must not start two sessions sharing one
+    // ephemeral-key slot.
+    if (_started) return;
+    _started = true;
     try {
       final dao = ref.read(appDatabaseProvider).partnerDao;
       // Only a grant that is active RIGHT NOW can be paired. A revoked or
@@ -197,14 +208,13 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
       await session.sendSummary(key, summary);
       final keys = _partnerKeys();
       if (!_resync) {
-        // Promote the ephemeral key to the connection key.
-        final ephemeral = await keys.read(PartnerKeyStore.pairingKey());
-        if (ephemeral != null) {
-          await keys.write(
-            PartnerKeyStore.connectionKey(widget.connectionId),
-            ephemeral,
-          );
-        }
+        // Promote THIS session's in-memory key, not whatever happens to be
+        // in the shared ephemeral slot — a second pairing screen could have
+        // overwritten it.
+        await keys.write(
+          PartnerKeyStore.connectionKey(widget.connectionId),
+          await PairingCrypto.privateKeyBytes(session.keyPair),
+        );
         await keys.delete(PartnerKeyStore.pairingKey());
       }
       await dao.updateConnection(

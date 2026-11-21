@@ -74,10 +74,14 @@ void main() {
   /// (Polling with `Future.delayed` deadlocks the test — it was the cause of
   /// the 10-minute timeout seen in the first version of this file.)
   Future<ProviderContainer> makeLockedContainer(WidgetTester tester) async {
-    // Seed the PIN hash in the shared keychain map.
-    final seed = ProviderContainer();
-    await seed.read(appLockProvider.notifier).enableWithPin('1234');
-    seed.dispose();
+    // Seed the PIN hash in the shared keychain map. On a "restart" the PIN
+    // already exists — re-enabling it would (correctly) reset brute-force
+    // state, which is exactly what this test must preserve.
+    if (!stored.containsKey('sakhi_pin_hash')) {
+      final seed = ProviderContainer();
+      await seed.read(appLockProvider.notifier).enableWithPin('1234');
+      seed.dispose();
+    }
 
     final container = ProviderContainer(
       overrides: [lockClockProvider.overrideWith((ref) => () => fakeNow)],

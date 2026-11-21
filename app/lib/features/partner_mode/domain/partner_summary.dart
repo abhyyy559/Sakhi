@@ -249,6 +249,10 @@ class PartnerSummary {
     }
     final inner = Map<String, dynamic>.from(fields);
     inner.removeWhere((k, _) => !PartnerFields.all.contains(k));
+    // The whitelist stops schema widening, but a whitelisted key with a
+    // wrong-typed value would still crash the renderer on the partner's
+    // phone. Drop malformed values too — defense in depth.
+    inner.removeWhere((k, v) => !_isValidFieldValue(k, v));
     return PartnerSummary._({
       'generated_at': map['generated_at'],
       // Expiry is grant metadata, never a shared field. Accept only a
@@ -257,6 +261,28 @@ class PartnerSummary {
           ?.toIso8601String(),
       'fields': inner,
     });
+  }
+
+  /// Shape check for a whitelisted field. Mirrors exactly what
+  /// [buildPartnerSummary] writes; anything else is corrupt or hostile input.
+  static bool _isValidFieldValue(String key, Object? value) {
+    switch (key) {
+      case PartnerFields.nextPeriodEta:
+        return value is Map &&
+            value['date'] is String &&
+            value['due_in_days'] is int;
+      case PartnerFields.periodDates:
+        return value is List && value.every((v) => v is String);
+      case PartnerFields.fertileWindow:
+      case PartnerFields.pmsWindow:
+        return value is Map &&
+            value['start'] is String &&
+            value['end'] is String;
+      case PartnerFields.ovulationDay:
+        return value is Map && value['date'] is String;
+      default:
+        return false;
+    }
   }
 
   /// Empty summary (e.g. partner view before the first sync).

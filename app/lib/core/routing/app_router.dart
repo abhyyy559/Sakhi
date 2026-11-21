@@ -133,7 +133,9 @@ GoRouter appRouter(Ref ref) {
           final initial = phaseParam == null
               ? null
               : CyclePhase.values
-                    .where((p) => p.name == phaseParam)
+                    .where(
+                      (p) => p.name.toLowerCase() == phaseParam.toLowerCase(),
+                    )
                     .firstOrNull;
           return PhaseHormoneScreen(initialPhase: initial);
         },

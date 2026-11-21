@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:sakhi/core/database/app_database.dart';
+import 'package:sakhi/features/cycle_tracking/data/repositories/daily_log_repository.dart';
 
 /// Regression tests for the P0 upsert crash: saving a daily log twice for
 /// the same date (double-tap, concurrent saves) used to throw a
@@ -31,6 +32,29 @@ void main() {
     final logs = await db.dailyLogDao.watchByDate(date).first;
     expect(logs, isNotNull);
     expect(logs!.mood, 4);
+  });
+
+  test('repository save can clear notes, mood, energy and sleep', () async {
+    // The screen loads existing values into its form, so a second save with
+    // empty fields means "erase", not "leave untouched". Sensitive notes in
+    // particular must be removable.
+    final repo = DailyLogRepository(db.dailyLogDao);
+    final date = DateTime(2026, 9, 27);
+    await repo.upsertLog(
+      date,
+      mood: 3,
+      energy: 2,
+      sleepHours: 7.5,
+      notes: 'private note',
+    );
+    await repo.upsertLog(date, clearNotes: true);
+
+    final log = await repo.getLogForDate(date);
+    expect(log, isNotNull);
+    expect(log!.notes == null, isTrue);
+    expect(log.mood == null, isTrue);
+    expect(log.energy == null, isTrue);
+    expect(log.sleepHours == null, isTrue);
   });
 
   test('duplicate symptom upsert updates instead of crashing', () async {

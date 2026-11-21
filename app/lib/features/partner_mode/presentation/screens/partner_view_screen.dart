@@ -47,7 +47,14 @@ class PartnerViewScreen extends ConsumerWidget {
     WidgetRef ref,
     ReceivedShare share,
   ) {
-    final summary = PartnerSummary.fromJson(share.summaryJson);
+    // A stored share can be corrupt or hand-edited. Never let a parse error
+    // crash the read-only partner view — show the empty state instead.
+    PartnerSummary summary;
+    try {
+      summary = PartnerSummary.fromJson(share.summaryJson);
+    } catch (_) {
+      summary = PartnerSummary.empty();
+    }
     final ended = share.endedAt != null;
     final expired =
         share.grantExpiresAt != null &&

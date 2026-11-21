@@ -102,6 +102,19 @@ void main() {
       expect(() => PartnerSummary.fromJson(v2), throwsFormatException);
     });
 
+    test('fromJson drops whitelisted fields with malformed value shapes', () {
+      final payload = jsonEncode({
+        'v': 1,
+        'fields': {
+          'next_period_eta': 'tampered-string',
+          'period_dates': [123],
+          'ovulation_day': {'date': 42},
+        },
+      });
+      final summary = PartnerSummary.fromJson(payload);
+      expect(summary.fields['fields'] as Map, isEmpty);
+    });
+
     test('fromJson rejects non-object payloads and non-map fields', () {
       expect(
         () => PartnerSummary.fromJson('["v",1]'),

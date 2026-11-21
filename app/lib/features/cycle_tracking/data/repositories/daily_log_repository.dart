@@ -57,8 +57,11 @@ class DailyLogRepository {
     return (await _dao.getByDate(d))!;
   }
 
-  /// Creates or partially updates the log for [date]. Null arguments leave
-  /// the existing value untouched; pass [clearNotes] to wipe notes.
+  /// Creates or replaces the log values for [date].
+  ///
+  /// The screen loads the existing values before saving, so a null here means
+  /// "the user cleared this field" — it must be persisted as null, not silently
+  /// treated as "leave untouched" (that made notes/mood impossible to erase).
   Future<DailyLog> upsertLog(
     DateTime date, {
     int? mood,
@@ -83,10 +86,10 @@ class DailyLogRepository {
       await _dao.replace(
         existing
             .copyWith(
-              mood: Value(mood ?? existing.mood),
-              energy: Value(energy ?? existing.energy),
-              sleepHours: Value(sleepHours ?? existing.sleepHours),
-              notes: Value(clearNotes ? null : (notes ?? existing.notes)),
+              mood: Value(mood),
+              energy: Value(energy),
+              sleepHours: Value(sleepHours),
+              notes: Value(clearNotes ? null : notes),
               updatedAt: DateTime.now(),
             )
             .toCompanion(false),

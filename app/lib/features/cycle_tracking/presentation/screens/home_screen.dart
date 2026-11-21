@@ -562,7 +562,12 @@ class _CycleStats {
     // Regularity from the spread of recent intervals. The interval math is
     // shared with CycleStats / the flag engine; the stddev-based label here
     // is intentionally unchanged (Home has its own display wording).
-    final intervals = cycleIntervals(cycles.map((c) => c.startDate));
+    // Same cleaned gaps as Insights, flags and the doctor PDF: a duplicate
+    // start must not inflate this surface's regularity label.
+    final intervals = cycleIntervals(
+      cycles.map((c) => c.startDate),
+      dropNonPositive: true,
+    );
     String? regularity;
     if (intervals.length >= 2) {
       final mean = intervals.reduce((a, b) => a + b) / intervals.length;

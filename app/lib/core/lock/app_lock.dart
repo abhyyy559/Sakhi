@@ -115,6 +115,11 @@ class AppLockController extends Notifier<AsyncValue<AppLockSettings>> {
   static const _discreetKey = 'sakhi_discreet_notifications';
   static const _timeoutKey = 'sakhi_lock_timeout_secs';
 
+  /// Brute-force state is owned by LockScreen but reset here too: changing
+  /// or removing the PIN must not leave a stale lockout behind.
+  static const failedAttemptsKey = 'sakhi_lock_failed_attempts';
+  static const lockoutUntilKey = 'sakhi_lock_lockout_until_ms';
+
   static const int pinLength = 4;
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
@@ -173,6 +178,7 @@ class AppLockController extends Notifier<AsyncValue<AppLockSettings>> {
     final salt = _newSalt();
     await _storage.write(key: _saltKey, value: salt);
     await _storage.write(key: _hashKey, value: _hashPin(salt, pin));
+    await _resetBruteForceState();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_lockEnabledKey, true);
     await prefs.setBool(_lockConfiguredKey, true);
@@ -205,8 +211,16 @@ class AppLockController extends Notifier<AsyncValue<AppLockSettings>> {
   /// Removes the PIN and turns the lock (and biometric unlock) off.
   /// Logged cycle data stays on the device — only the lock is removed.
   Future<void> clearLock() async {
-    await _storage.delete(key: _saltKey);
-    await _storage.delete(key: _hashKey);
+    // Best effort: if the keystore itself is degraded (the case that caused
+    // the fail-closed state), deletion can fail too. The lock is off in
+    // memory/prefs regardless, so recovery must not be blocked by storage.
+    try {
+      await _storage.delete(key: _saltKey);
+      await _storage.delete(key: _hashKey);
+      await _resetBruteForceState();
+    } catch (_) {
+      // Storage may be unavailable; the in-memory state still unlocks.
+    }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_lockEnabledKey, false);
     await prefs.setBool(_lockConfiguredKey, false);
@@ -223,6 +237,15 @@ class AppLockController extends Notifier<AsyncValue<AppLockSettings>> {
               ))
           .copyWith(lockEnabled: false, hasPin: false, useBiometric: false),
     );
+  }
+
+  Future<void> _resetBruteForceState() async {
+    try {
+      await _storage.delete(key: failedAttemptsKey);
+      await _storage.delete(key: lockoutUntilKey);
+    } catch (_) {
+      // Best effort; same degraded-storage case as clearLock.
+    }
   }
 
   Future<void> setUseBiometric(bool value) async {

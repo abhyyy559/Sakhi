@@ -1,4 +1,5 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -46,6 +47,8 @@ class NotificationService {
 
   static const _channelId = 'sakhi_reminders';
   static const _channelName = 'Cycle reminders';
+  static const _suppressedDayKey = 'sakhi_suppressed_nudge_day';
+  static const _suppressedIdsKey = 'sakhi_suppressed_nudge_ids';
 
   /// Prepares the plugin and the Android notification channel. Idempotent.
   Future<void> init() async {
@@ -77,6 +80,18 @@ class NotificationService {
       macOS: DarwinInitializationSettings(),
     );
     await _plugin.initialize(settings);
+    // Restore "already checked in" suppression across restarts so a morning
+    // log cannot resurrect its nudge after a relaunch.
+    final prefs = await SharedPreferences.getInstance();
+    final savedDay = prefs.getString(_suppressedDayKey);
+    if (savedDay != null) {
+      _suppressedNudgeDay = DateTime.tryParse(savedDay);
+      _suppressedNudgeIds.addAll(
+        (prefs.getStringList(_suppressedIdsKey) ?? const <String>[])
+            .map(int.tryParse)
+            .whereType<int>(),
+      );
+    }
     await _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -112,6 +127,9 @@ class NotificationService {
       if (_suppressedNudgeDay != null && _suppressedNudgeDay != today) {
         _suppressedNudgeIds.clear();
         _suppressedNudgeDay = null;
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove(_suppressedDayKey);
+        await prefs.remove(_suppressedIdsKey);
       }
       // Cancel only IDs this service previously scheduled. A global
       // cancelAll() destroys notification kinds that are not in this
@@ -155,12 +173,24 @@ class NotificationService {
           reminder.dateTime.month,
           reminder.dateTime.day,
         );
-        if (reminder.id >= ReminderIds.logNudgeBase && day == today) {
+        // Only log nudges. Partner-expiry reminders use ID 300, which also
+        // satisfies ">= 200" but must never be suppressed by a check-in.
+        if (reminder.id >= ReminderIds.logNudgeBase &&
+            reminder.id < ReminderIds.partnerExpiry &&
+            day == today) {
           await _plugin.cancel(reminder.id);
           _suppressedNudgeIds.add(reminder.id);
         }
       }
-      if (_suppressedNudgeIds.isNotEmpty) _suppressedNudgeDay = today;
+      if (_suppressedNudgeIds.isNotEmpty) {
+        _suppressedNudgeDay = today;
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_suppressedDayKey, today.toIso8601String());
+        await prefs.setStringList(
+          _suppressedIdsKey,
+          _suppressedNudgeIds.map((id) => '$id').toList(),
+        );
+      }
     });
   }
 
@@ -171,6 +201,9 @@ class NotificationService {
       _lastScheduled = const [];
       _suppressedNudgeIds.clear();
       _suppressedNudgeDay = null;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_suppressedDayKey);
+      await prefs.remove(_suppressedIdsKey);
     });
   }
 }
