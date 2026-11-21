@@ -23,6 +23,12 @@ class DailyLogDao {
     )..where((l) => l.date.equals(d))).watchSingleOrNull();
   }
 
+  /// Every daily log, live — used by the on-device Cycle Echo engine.
+  Stream<List<DailyLog>> watchAll() =>
+      (_db.select(_db.dailyLogs)
+            ..orderBy([(l) => OrderingTerm(expression: l.date)]))
+          .watch();
+
   /// Insert or update the log for its date (date column is unique).
   ///
   /// The conflict target is explicit: drift's [insertOnConflictUpdate]
@@ -60,6 +66,9 @@ class DailyLogDao {
   Future<List<Symptom>> getAllSymptoms() {
     return _db.select(_db.symptoms).get();
   }
+
+  /// Every symptom row, live — Cycle Echo needs severity-free field names.
+  Stream<List<Symptom>> watchAllSymptoms() => _db.select(_db.symptoms).watch();
 
   /// Insert or update severity for a (log, symptom) pair.
   ///

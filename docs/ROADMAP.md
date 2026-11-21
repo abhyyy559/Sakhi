@@ -30,6 +30,9 @@ Each item needs its own design, test plan and release decision.
 - **BYOK AI insights:** user's own key talks directly to their provider. Not
   implemented; would require careful privacy copy ("data goes to your chosen
   provider"), so it is not in this beta.
+- **Cycle Echo:** shipped in this beta as an on-device explainable engine.
+  Future work is deeper evidence views and user-controlled export — not a
+  cloud model.
 - **MCP/commerce bridge:** schema stub only; no agent control, no checkout.
 - **Cloud sync:** contradicts the privacy model; not planned.
 - **Fertility/medical claims:** out of scope by design.

@@ -8,6 +8,7 @@ import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/calendar_screen.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/screens/echo_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/insights_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/log_period_screen.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/home_screen.dart';
@@ -125,6 +126,10 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: '/insights',
         builder: (context, state) => const InsightsScreen(),
+      ),
+      GoRoute(
+        path: '/echo',
+        builder: (context, state) => const EchoScreen(),
       ),
       GoRoute(
         path: '/hormones',

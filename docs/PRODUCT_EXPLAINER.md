@@ -82,6 +82,16 @@ analytics and no ads**.
   sheet. **Once you hand it to an app or person, it is outside Sakhi** — we
   keep no copy and cannot take it back.
 
+## Cycle Echo (the differentiating feature)
+
+On-device, explainable pattern engine at `/echo`, reachable from Insights.
+It looks only at days **you** logged and reports things like "in your
+follicular days, your mood rating averaged X of 5", together with the exact
+dates and values used. It has rules, not a black box: plausible cycle lengths
+only, a median instead of a mean, and a minimum number of logged days before
+it says anything. No cloud, no diagnosis, no risk score, no probability and no
+hormone claim — every card says where the observation came from.
+
 ## Health claims (deliberately narrow)
 
 - Cycle flags are **insights**, not diagnoses. They need at least six complete

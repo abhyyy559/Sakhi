@@ -24,7 +24,7 @@ Verified against `app/pubspec.yaml`, `app/lib/` source, and `docs/ARCHITECTURE.m
 - Built a privacy-first Flutter period tracker with on-device encrypted storage (SQLCipher/SQLite3MultipleCiphers plus `flutter_secure_storage`), deliberately shipping no account, cloud sync, analytics, or ads.
 - Implemented consent-controlled partner sharing as opportunistic local-Wi-Fi LAN transfer (not cloud or cross-device sync) using X25519 key exchange and AES-256-GCM, with QR pairing, a verbally verified confirmation code, and one-tap revocation that deletes keys — raw logs, symptoms, moods, and notes are never shared.
 - Added transparent, FIGO-aligned irregular-cycle flags (insights only, 6+ complete cycles, adolescent guard, no diagnosis or risk score) and evidence-graded hormone-phase education showing typical patterns rather than measured levels, guarded by a programmatic banned-phrase scan so health copy stays informational.
-- Hardened a 245-test Flutter suite by extracting cycle math into a pure Dart module and adding an injectable partner-transport seam with byte-identical framing, plus focused regression tests for input validation, a PIN-pad stale-timer bug, fail-closed app lock, duplicate-cycle handling and consent re-checks; latest run 241 passed / 4 skipped / 0 failed and `flutter analyze` clean.
+- Hardened a 249-test Flutter suite by extracting cycle math into a pure Dart module and adding an injectable partner-transport seam with byte-identical framing, plus focused regression tests for input validation, a PIN-pad stale-timer bug, fail-closed app lock, duplicate-cycle handling and consent re-checks; latest run 245 passed / 4 skipped / 0 failed and `flutter analyze` clean.
 
 ## Verification (final sign-off)
 
@@ -46,7 +46,7 @@ Source: `docs/TEST_PLAN.md` (FINAL VERIFICATION block) and `docs/CODE_REVIEW.md`
 - **No published release:** not listed on any app store while the naming collision is unresolved.
 - **Screenshot goldens are rasterisation-specific** (see Verification): the 16 PNGs under `app/test/screenshots/` were regenerated with Flutter 3.47.6, which CI now pins; other font/colour stacks may still produce pixel diffs.
 - **No known residual test flake** (see Verification): the lockout persistence test drives expiry through an injected clock.
-- **Test counts:** the full suite is 241 passed / 4 skipped / 0 failed at last verification; unit, widget and golden tests live under `app/test/`. Older 206/21 (triage), 217/16 and 233/0 counts in `docs/BUILD_CHANGES.md` / `docs/TEST_PLAN.md` are dated, superseded intermediate stages.
+- **Test counts:** the full suite is 245 passed / 4 skipped / 0 failed at last verification; unit, widget and golden tests live under `app/test/`. Older 206/21 (triage), 217/16 and 233/0 counts in `docs/BUILD_CHANGES.md` / `docs/TEST_PLAN.md` are dated, superseded intermediate stages.
 
 ## Links and media (placeholders)
 

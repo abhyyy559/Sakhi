@@ -102,6 +102,8 @@ class _InsightsBody extends ConsumerWidget {
         const SizedBox(height: 18),
         _AverageHero(stats: stats),
         const SizedBox(height: 20),
+        const _EchoTeaser(),
+        const SizedBox(height: 20),
         // Irregular-cycle flags (or the keep-logging / adolescent note).
         // This is the ONLY surface flags appear on — never notifications,
         // the lock screen, widgets, or partner-mode auto-share.
@@ -806,6 +808,61 @@ class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
             textAlign: TextAlign.center,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Entry point to Cycle Echo — the on-device explainable pattern engine.
+class _EchoTeaser extends StatelessWidget {
+  const _EchoTeaser();
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => context.go('/echo'),
+        borderRadius: BorderRadius.circular(Redesign.radius),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: dark ? const Color(0xFF101010) : Colors.white,
+            borderRadius: BorderRadius.circular(Redesign.radius),
+            border: Border.all(
+              color: dark ? const Color(0xFF2A2A2A) : Redesign.hairline,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Cycle Echo',
+                      style: TextStyle(
+                        fontFamily: 'Georgia',
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                        color: _ink(context),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Patterns from your own logged days — with the exact '
+                      'entries behind every observation.',
+                      style: TextStyle(fontSize: 13, color: _muted(context)),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.arrow_forward_ios_rounded, size: 18),
+            ],
+          ),
+        ),
       ),
     );
   }
