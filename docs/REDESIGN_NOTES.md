@@ -42,6 +42,19 @@ Signature motion: the **tear-off page** — one per screen change, never stacked
 
 No remote fonts, no network calls, no analytics were added.
 
+## Brand launch layer
+
+- The supplied `app-icon-1024.png` is now the Android launcher icon at every
+  mipmap density, and the in-app loading mark (`assets/brand/app_icon.png`).
+- `BootstrapSplash` shows the breathing icon + progress indicator instead of
+  a bare spinner.
+- The supplied vertical splash films play once at startup in release builds:
+  light artboard in light mode, dark artboard in dark mode. They are skippable,
+  muted, and bypassed under reduced motion. Debug/test builds skip the film so
+  automation stays deterministic.
+- Onboarding now has a visible step progress bar and a Back control on every
+  step after Welcome.
+
 ## Honesty notes
 
 - The supplied "still to build" clips (mood faces, flow droplet, moon slider,

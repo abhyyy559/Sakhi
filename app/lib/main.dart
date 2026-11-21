@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:sakhi/core/branding/loading_logo.dart';
+import 'package:sakhi/core/branding/splash_video.dart';
 import 'package:sakhi/core/database/database_provider.dart';
 import 'package:sakhi/core/database/encrypted_database.dart';
 import 'package:sakhi/core/lock/widgets/app_lock_gate.dart';
@@ -36,11 +38,32 @@ void main() {
   runApp(const ProviderScope(child: SakhiApp()));
 }
 
-class SakhiApp extends ConsumerWidget {
+class SakhiApp extends ConsumerStatefulWidget {
   const SakhiApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SakhiApp> createState() => _SakhiAppState();
+}
+
+class _SakhiAppState extends ConsumerState<SakhiApp> {
+  bool _splashDone = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final ref = this.ref;
+    // The brand film runs once, only in release builds. Debug/profile and
+    // widget tests go straight to the app so automation stays deterministic.
+    if (splashEnabled && !_splashDone) {
+      return MaterialApp(
+        theme: buildAppTheme(),
+        darkTheme: buildDarkAppTheme(),
+        themeMode: ThemeMode.system,
+        debugShowCheckedModeBanner: false,
+        home: SplashVideoScreen(
+          onDone: () => setState(() => _splashDone = true),
+        ),
+      );
+    }
     final bootstrap = ref.watch(appBootstrapProvider);
     return bootstrap.when(
       data: (_) {
@@ -68,11 +91,14 @@ class SakhiApp extends ConsumerWidget {
       loading: () => MaterialApp(
         theme: buildAppTheme(),
         darkTheme: buildDarkAppTheme(),
+        themeMode: ThemeMode.system,
         home: const BootstrapSplash(),
         debugShowCheckedModeBanner: false,
       ),
       error: (error, _) => MaterialApp(
         theme: buildAppTheme(),
+        darkTheme: buildDarkAppTheme(),
+        themeMode: ThemeMode.system,
         home: BootstrapError(error: error),
         debugShowCheckedModeBanner: false,
       ),
@@ -92,6 +118,8 @@ class BootstrapSplash extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            const SakhiLoadingLogo(),
+            const SizedBox(height: 20),
             Text('Sakhi', style: theme.textTheme.headlineLarge),
             const SizedBox(height: 8),
             Text(
@@ -100,8 +128,6 @@ class BootstrapSplash extends StatelessWidget {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 24),
-            const CircularProgressIndicator(),
           ],
         ),
       ),

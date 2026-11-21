@@ -239,6 +239,48 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            // Always occupy the same space: inserting/removing a row above a
+            // PageView mid-gesture changes its height and eats a drag.
+            Visibility(
+              visible: _page > 0,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 24, 0),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      tooltip: 'Previous step',
+                      color: Redesign.ink,
+                      onPressed: () => _pageController.previousPage(
+                        duration: SakhiMotion.page,
+                        curve: SakhiMotion.signature,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: LinearProgressIndicator(
+                        value: (_page / 5).clamp(0.0, 1.0),
+                        minHeight: 5,
+                        backgroundColor: Redesign.hairline,
+                        color: Redesign.rose,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'Step $_page of 5',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Redesign.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             Expanded(
               child: PageView(
                 controller: _pageController,
