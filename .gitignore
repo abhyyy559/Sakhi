@@ -28,6 +28,7 @@ Thumbs.db
 # Local APK / launch video handed off for device QA (build artifacts, not source)
 Sakhi-release-arm64.apk
 Sakhi-beta-launch.mp4
+Sakhi-all-screens.png
 
 # Generated golden-diff failure images from flutter test — never commit
 app/test/failures/
