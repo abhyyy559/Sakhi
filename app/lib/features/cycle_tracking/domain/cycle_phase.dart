@@ -94,10 +94,17 @@ int averageCycleLength(List<PeriodCycle> cycles, {int fallback = 28}) {
     cycles.map((c) => c.startDate),
     dropNonPositive: true,
   );
-  if (intervals.isEmpty) return fallback;
-  final mean = recentAverage(intervals, averageCycleWindow)!.round();
-  if (mean < 10 || mean > 90) return fallback;
-  return mean;
+  // Only plausible cycle lengths inform a prediction. FIGO calls >38 days
+  // infrequent; 45 is a generous upper bound for prediction purposes. A
+  // single bad/logged-wrong interval must not produce a "55 days" estimate.
+  const minPlausible = 20;
+  const maxPlausible = 45;
+  final plausible = intervals
+      .where((d) => d >= minPlausible && d <= maxPlausible)
+      .toList();
+  if (plausible.isEmpty) return fallback;
+  // Median of the last few intervals is robust to one outlier.
+  return recentMedian(plausible, averageCycleWindow)!;
 }
 
 /// Predicted next period start date (date-normalized).

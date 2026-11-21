@@ -1,0 +1,21 @@
+# Fixes from your device report
+
+| You reported | Cause found | Fix |
+|---|---|---|
+| Prediction showed ~55 days | `averageCycleLength` accepted intervals up to 90 days and used a plain mean, so one bad/isolated cycle could push the estimate weeks out | Only plausible 20–45 day intervals are used, and a **median** of the last three replaces the mean; >21 days late now reads "Overdue — log a new period" instead of a precise-looking huge number |
+| PIN confirm needed backspacing all digits | `_SetPinSheet` stored the first PIN but did not reset `PinPad` | The pad now clears itself the moment four digits are complete and asks for confirmation |
+| Biometric unlock unreliable | Auto-prompt used `biometricOnly: true` only, which fails on reboot/no-enrollment devices | Cold-start/resume now tries biometrics and falls back to the device credential; the explicit "Use biometrics" button stays biometric-only |
+| Health Connect not working | Permission sheet was requested one data type at a time | All four read permissions are now requested in one OS call |
+| Dark mode was pink/warm and poorly aligned | Dark theme used plum/plum-tinted surfaces and warm greys (`#150A10`, `#C9A3B4`) | True black `#000000` surfaces, `#101010` cards, neutral white/grey text; phase colours remain the only accent; warm hard-coded greys in Home/Log/Calendar/Insights replaced with neutral ones |
+
+## Verification
+
+- `flutter test --no-pub` → **241 passed / 4 skipped / 0 failed**
+- `flutter analyze --no-pub` → No issues found
+- All 16 goldens regenerated after the dark-mode change.
+
+## Honest limits on these fixes
+
+- **I cannot verify biometrics or Health Connect on a real phone from this machine** — there is no Android SDK, emulator or `adb` installed here. These fixes address the code paths that caused the symptoms, but they need your device to confirm.
+- PIN length is still 4 digits (changing to 6 needs a storage migration and is not part of this fix).
+- Health Connect still requires a device with the Health Connect provider and granted permissions; the app shows an explicit "not available on this device" state when it is absent.

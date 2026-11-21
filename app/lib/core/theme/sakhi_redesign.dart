@@ -15,8 +15,8 @@ abstract final class Redesign {
   static const hairline = Color(0xFFEAD8D1);
   static const rose = Color(0xFFB54A5E);
   static const roseDark = Color(0xFF8F3547);
-  static const night = Color(0xFF141210);
-  static const nightCard = Color(0xFF1F1B18);
+  static const night = Color(0xFF000000);
+  static const nightCard = Color(0xFF101010);
   static const mintSurface = Color(0xFFE7F2EA);
   static const lavender = Color(0xFF9B8EC4);
   static const coral = Color(0xFFE8A87C);

@@ -547,7 +547,12 @@ class _SetPinSheetState extends State<_SetPinSheet> {
 
   void _onCompleted(String pin) {
     if (_first == null) {
-      setState(() => _first = pin);
+      // Reset the pad immediately: the first PIN is complete, so the user
+      // must not backspace four digits before confirming.
+      setState(() {
+        _first = pin;
+        _padKey++;
+      });
     } else if (_first == pin) {
       Navigator.of(context).pop(pin);
     } else {

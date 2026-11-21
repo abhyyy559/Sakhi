@@ -92,6 +92,23 @@ double? recentAverage(List<int> values, int count) {
   return window.reduce((a, b) => a + b) / window.length;
 }
 
+/// Median of the most recent [count] values, or null if empty.
+///
+/// Unlike the mean, one anomalous interval cannot drag a prediction weeks
+/// away from the user's real rhythm. That is exactly how a "55 day" estimate
+/// happened when a single bad cycle was logged.
+int? recentMedian(List<int> values, int count) {
+  if (values.isEmpty) return null;
+  final window = values.length > count
+      ? values.sublist(values.length - count)
+      : List<int>.from(values);
+  window.sort();
+  final mid = window.length ~/ 2;
+  return window.length.isOdd
+      ? window[mid]
+      : (window[mid - 1] + window[mid]) ~/ 2;
+}
+
 /// Shortest/longest of the most recent [count] values, or null if empty.
 ({int shortest, int longest})? recentRange(List<int> values, int count) {
   if (values.isEmpty) return null;

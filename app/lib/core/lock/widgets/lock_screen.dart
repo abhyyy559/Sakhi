@@ -154,15 +154,16 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     if (settings == null || !settings.useBiometric) return;
     final available = await ref.read(biometricAvailableProvider.future);
     if (!mounted || !available) return;
-    await _tryBiometric();
+    await _tryBiometric(allowDeviceCredential: true);
   }
 
-  Future<void> _tryBiometric() async {
+  Future<void> _tryBiometric({bool allowDeviceCredential = false}) async {
     if (_biometricBusy) return;
     setState(() => _biometricBusy = true);
-    final ok = await ref
-        .read(appLockProvider.notifier)
-        .authenticateWithBiometrics();
+    final notifier = ref.read(appLockProvider.notifier);
+    final ok = allowDeviceCredential
+        ? await notifier.authenticateForUnlock()
+        : await notifier.authenticateWithBiometrics();
     if (!mounted) return;
     setState(() => _biometricBusy = false);
     if (ok) {

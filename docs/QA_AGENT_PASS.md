@@ -31,7 +31,7 @@ by the lead and covered with regression tests where practical.
 
 ## Verification after fixes
 
-- `flutter test --no-pub` → **240 passed / 4 skipped / 0 failed, exit 0**
+- `flutter test --no-pub` → **241 passed / 4 skipped / 0 failed, exit 0**
 - `flutter analyze --no-pub` → **No issues found!**
 - Release APK built locally: `app/build/app/outputs/flutter-apk/app-release.apk` (arm64)
 

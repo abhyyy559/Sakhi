@@ -165,9 +165,12 @@ class HealthPluginGateway implements HealthConnectGateway {
   Future<bool> requestPermission(HealthConnectDataType type) async {
     try {
       if (!await isAvailable()) return false;
-      // Shows the OS sheet. The return value is advisory on some
-      // platforms — re-check the real grant state afterwards.
-      await _health.requestAuthorization([_map(type)]);
+      // Health Connect's OS sheet must be granted for all four types in one
+      // request. Asking one at a time is a common cause of "nothing happens"
+      // or a sheet that reappears without granting anything.
+      await _health.requestAuthorization(
+        HealthConnectDataType.values.map(_map).toList(),
+      );
       return await permissionState(type) ==
           HealthConnectPermissionState.granted;
     } catch (_) {

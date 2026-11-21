@@ -217,20 +217,23 @@ ThemeData buildAppTheme() {
 }
 
 ThemeData buildDarkAppTheme() {
-  const darkBg = Color(0xFF150A10);
-  const darkCard = Color(0xFF221118);
-  const darkBorder = Color(0xFF3B1F2C);
-  const darkInk = Color(0xFFFDF2F8);
-  const darkMuted = Color(0xFFC9A3B4);
-  const darkPrimary = Color(0xFFF472A8);
+  // True-black, neutral dark mode. The phase colours are the only colour in
+  // the UI — the shell itself stays black/white/grey so text is crisp and
+  // nothing reads as pink-tinted.
+  const darkBg = Color(0xFF000000);
+  const darkCard = Color(0xFF101010);
+  const darkBorder = Color(0xFF2A2A2A);
+  const darkInk = Color(0xFFFFFFFF);
+  const darkMuted = Color(0xFFB0B0B0);
+  const darkPrimary = Color(0xFFFFFFFF);
 
   final scheme =
       ColorScheme.fromSeed(
-        seedColor: sakhiBlushRose,
+        seedColor: const Color(0xFF9E9E9E),
         brightness: Brightness.dark,
       ).copyWith(
         primary: darkPrimary,
-        onPrimary: const Color(0xFF2A0A18),
+        onPrimary: Colors.black,
         surface: darkBg,
         onSurface: darkInk,
         onSurfaceVariant: darkMuted,
@@ -256,7 +259,7 @@ ThemeData buildDarkAppTheme() {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: darkPrimary,
-        foregroundColor: const Color(0xFF2A0A18),
+        foregroundColor: Colors.black,
         minimumSize: const Size(64, 56),
         padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
         shape: const StadiumBorder(),
@@ -325,7 +328,7 @@ ThemeData buildDarkAppTheme() {
       backgroundColor: darkCard,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: const Color(0xFF3B1F2C),
+      indicatorColor: const Color(0xFF1E1E1E),
       indicatorShape: const StadiumBorder(),
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);

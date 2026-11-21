@@ -139,12 +139,12 @@ void main() {
       final periods = [
         for (final s in starts) PeriodCycle(startDate: s),
       ];
+      final plausible = cycleIntervals(starts, dropNonPositive: true)
+          .where((d) => d >= 20 && d <= 45)
+          .toList();
       expect(
         averageCycleLength(periods),
-        recentAverage(
-          cycleIntervals(starts, dropNonPositive: true),
-          averageCycleWindow,
-        )!.round(),
+        recentMedian(plausible, averageCycleWindow),
       );
 
       // The last-6 window is the one the flag engine and doctor PDF cite.

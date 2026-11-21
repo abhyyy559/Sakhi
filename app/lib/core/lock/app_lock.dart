@@ -282,6 +282,22 @@ class AppLockController extends Notifier<AsyncValue<AppLockSettings>> {
     }
   }
 
+  /// Unlock prompt used on cold start / resume. Tries biometrics first but
+  /// allows the device credential as a fallback: on devices where
+  /// biometric-only auth fails (no enrollment, locked-out biometrics, a
+  /// just-rebooted phone) the user can still get in with their phone PIN.
+  /// The explicit "Use biometrics" button stays biometric-only.
+  Future<bool> authenticateForUnlock() async {
+    try {
+      return await LocalAuthentication().authenticate(
+        localizedReason: 'Unlock Sakhi',
+        biometricOnly: false,
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Device-credential gate for destructive lock actions (the "forgot PIN"
   /// path). Accepts biometrics OR the device PIN/pattern/password — never
   /// the app PIN, which is exactly what the user forgot. Returns false

@@ -28,10 +28,10 @@ Color _ink(BuildContext context) =>
     _isDark(context) ? Colors.white : Redesign.ink;
 
 Color _muted(BuildContext context) =>
-    _isDark(context) ? const Color(0xFFB8AAA4) : Redesign.muted;
+    _isDark(context) ? const Color(0xFFB0B0B0) : Redesign.muted;
 
 Color _paper(BuildContext context) =>
-    _isDark(context) ? const Color(0xFF12100F) : Redesign.paper;
+    _isDark(context) ? Colors.black : Redesign.paper;
 
 /// Premium daily log screen: period flow, mood, energy, sleep, symptoms, notes.
 ///

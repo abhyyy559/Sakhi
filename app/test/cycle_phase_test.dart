@@ -48,16 +48,30 @@ void main() {
       expect(averageCycleLength([_c(2026, 1, 1), _c(2026, 9, 1)]), 28);
     });
 
-    test('uses at most the last 3 intervals', () {
+    test('uses a robust median of at most the last 3 plausible intervals', () {
       final cycles = [
         _c(2026, 1, 1),
         _c(2026, 1, 29), // 28
         _c(2026, 2, 26), // 28
-        _c(2026, 4, 7), // 40 — must not skew the mean beyond the window
+        _c(2026, 4, 7), // 40 — plausible, still inside the window
         _c(2026, 5, 5), // 28
       ];
-      // Last three intervals: 28, 40, 28 → mean 32.
-      expect(averageCycleLength(cycles), 32);
+      // Last three intervals: 28, 40, 28 → median 28, not a skewed 32.
+      expect(averageCycleLength(cycles), 28);
+    });
+
+    test('one implausible interval cannot produce a 55-day prediction', () {
+      final cycles = [
+        _c(2026, 1, 1),
+        _c(2026, 3, 1), // 59 — outlier, ignored
+        _c(2026, 3, 29), // 28
+        _c(2026, 4, 26), // 28
+      ];
+      expect(averageCycleLength(cycles), 28);
+      expect(
+        predictedNextPeriod(cycles, from: DateTime(2026, 5, 1)),
+        DateTime(2026, 5, 24), // last start + 28, not + 59
+      );
     });
   });
 

@@ -30,10 +30,10 @@ Color _ink(BuildContext context) =>
     _isDark(context) ? Colors.white : Redesign.ink;
 
 Color _muted(BuildContext context) =>
-    _isDark(context) ? const Color(0xFFB8AAA4) : Redesign.muted;
+    _isDark(context) ? const Color(0xFFB0B0B0) : Redesign.muted;
 
 Color _paper(BuildContext context) =>
-    _isDark(context) ? const Color(0xFF12100F) : Redesign.paper;
+    _isDark(context) ? Colors.black : Redesign.paper;
 
 /// Home dashboard: greeting, cycle-day hero ring, prediction list,
 /// quick-log action, and cycle stats. Empty state when nothing logged yet.
@@ -390,6 +390,8 @@ String _periodTitle(DateTime? eta, DateTime now) {
   if (diff == 0) return 'Due today';
   if (diff > 0) return 'In $diff day${diff == 1 ? '' : 's'}';
   final late = -diff;
+  // A very old last log is stale data, not a precise "55 days late" signal.
+  if (late > 21) return 'Overdue — log a new period';
   return '$late day${late == 1 ? '' : 's'} late';
 }
 
