@@ -140,22 +140,18 @@ class _AverageHero extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            SakhiDisplay(
-              stats.avgCycle == null ? '–' : '${stats.avgCycle}',
-              size: 96,
-              color: _ink(context),
-            ),
-            const SizedBox(width: 10),
-            Text(
-              'days',
-              style: serifDisplay(30, color: _ink(context)),
-            ),
-          ],
-        ),
+        if (stats.avgCycle == null)
+          SakhiDisplay('Log 2+ periods', size: 34, color: _ink(context))
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              SakhiDisplay('${stats.avgCycle}', size: 96, color: _ink(context)),
+              const SizedBox(width: 10),
+              Text('days', style: serifDisplay(30, color: _ink(context))),
+            ],
+          ),
         const SizedBox(height: 2),
         Text(
           'Your average cycle',
@@ -182,33 +178,38 @@ class _StatsGrid extends StatelessWidget {
           bottom: BorderSide(color: Redesign.hairline),
         ),
       ),
-      child: Row(
+      // Two columns stay readable on a phone: four squeezed cards truncated
+      // "Not enough data" into "Not en..." on a real device.
+      child: GridView.count(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        crossAxisCount: 2,
+        mainAxisSpacing: 16,
+        crossAxisSpacing: 12,
+        childAspectRatio: 2.2,
         children: [
           _StatCard(
             icon: Icons.refresh_rounded,
             label: 'Avg cycle',
-            value: stats.avgCycle == null ? '—' : '${stats.avgCycle} days',
+            value: stats.avgCycle == null ? 'not enough data' : '${stats.avgCycle} days',
             detail: stats.cycleCount > 1 ? 'last 3 cycles' : 'log more periods',
           ),
-          _divider(),
           _StatCard(
             icon: Icons.water_drop_outlined,
             label: 'Avg period',
             value: stats.avgPeriod == null
-                ? '—'
+                ? 'not enough data'
                 : '${stats.avgPeriod!.toStringAsFixed(1)} days',
             detail: 'bleeding length',
           ),
-          _divider(),
           _StatCard(
             icon: Icons.unfold_more_rounded,
             label: 'Range',
             value: (stats.shortest == null || stats.longest == null)
-                ? '—'
+                ? 'not enough data'
                 : '${stats.shortest}–${stats.longest} days',
             detail: 'shortest · longest',
           ),
-          _divider(),
           _StatCard(
             icon: Icons.show_chart_rounded,
             label: 'Regularity',
@@ -218,10 +219,6 @@ class _StatsGrid extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  Widget _divider() {
-    return Container(width: 1, height: 44, color: Redesign.hairline);
   }
 }
 
@@ -240,37 +237,33 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        child: Column(
-          children: [
-            Icon(icon, size: 18, color: Redesign.rose),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: serifDisplay(18, color: _ink(context)),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(fontSize: 11, color: _muted(context)),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            Text(
-              detail,
-              style: TextStyle(fontSize: 10, color: _muted(context)),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: Redesign.rose),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: serifDisplay(20, color: _ink(context)),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(fontSize: 12, color: _muted(context)),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Text(
+            detail,
+            style: TextStyle(fontSize: 11, color: _muted(context)),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }

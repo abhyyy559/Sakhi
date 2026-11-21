@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:sakhi/core/branding/loading_logo.dart';
@@ -84,8 +85,31 @@ class _SakhiAppState extends ConsumerState<SakhiApp> {
           themeMode: ThemeMode.system,
           routerConfig: router,
           debugShowCheckedModeBanner: false,
-          builder: (context, child) =>
-              AppLockGate(child: HealthConnectForegroundSync(child: child!)),
+          builder: (context, child) {
+            // System status-bar icons must match the surface: dark icons on
+            // cream, light icons on black. Otherwise the clock/battery
+            // disappear on partner and log screens.
+            final dark = Theme.of(context).brightness == Brightness.dark;
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: dark
+                  ? const SystemUiOverlayStyle(
+                      statusBarBrightness: Brightness.dark,
+                      statusBarIconBrightness: Brightness.light,
+                      systemNavigationBarColor: Colors.black,
+                      systemNavigationBarIconBrightness: Brightness.light,
+                    )
+                  : const SystemUiOverlayStyle(
+                      statusBarBrightness: Brightness.light,
+                      statusBarIconBrightness: Brightness.dark,
+                      statusBarColor: Colors.transparent,
+                      systemNavigationBarColor: Color(0xFFFDF8F5),
+                      systemNavigationBarIconBrightness: Brightness.dark,
+                    ),
+              child: AppLockGate(
+                child: HealthConnectForegroundSync(child: child!),
+              ),
+            );
+          },
         );
       },
       loading: () => MaterialApp(
