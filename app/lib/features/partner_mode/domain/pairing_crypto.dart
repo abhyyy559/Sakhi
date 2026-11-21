@@ -19,6 +19,11 @@ abstract final class PairingCrypto {
   static final X25519 _x25519 = X25519();
   static final AesGcm _aesGcm = AesGcm.with256bits();
 
+  /// HKDF-SHA256 derives the symmetric key from the ECDH secret, binding it
+  /// to both public keys and to this protocol version. Raw ECDH output is
+  /// never used directly as an AES key.
+  static final Hkdf _hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
+
   /// Unambiguous alphabet: no I/L/O/0/1, so codes read aloud can't be
   /// misheard. Used for the 6-char manual code and the confirmation code.
   static const String codeAlphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -57,15 +62,39 @@ abstract final class PairingCrypto {
     return SimplePublicKey(bytes, type: KeyPairType.x25519);
   }
 
-  /// ECDH shared secret. The raw 32-byte X25519 output is used directly as
-  /// the AES-256-GCM key — both sides derive identical bytes.
+  /// ECDH shared secret, passed through HKDF-SHA256 before use as the
+  /// AES-256-GCM key. Both sides derive identical bytes because the info
+  /// string is built from the lexicographically ordered public keys.
+  ///
+  /// Low-order peer keys make X25519 produce an attacker-known (often
+  /// all-zero) shared secret, so both the peer key and the raw output are
+  /// checked before derivation.
   static Future<SecretKey> sharedSecret({
     required SimpleKeyPair ownKeyPair,
     required SimplePublicKey peerPublicKey,
-  }) {
-    return _x25519.sharedSecretKey(
+  }) async {
+    final peerBytes = peerPublicKey.bytes;
+    if (peerBytes.length != 32 || peerBytes.every((b) => b == 0)) {
+      throw ArgumentError('Invalid X25519 peer public key');
+    }
+    final raw = await _x25519.sharedSecretKey(
       keyPair: ownKeyPair,
       remotePublicKey: peerPublicKey,
+    );
+    final rawBytes = await raw.extractBytes();
+    if (rawBytes.length != 32 || rawBytes.every((b) => b == 0)) {
+      throw ArgumentError('Invalid X25519 shared secret (low-order peer key)');
+    }
+    final ownBytes = (await ownKeyPair.extractPublicKey()).bytes;
+    final first = _lexicographicallySmaller(ownBytes, peerBytes);
+    final second = identical(first, ownBytes) ? peerBytes : ownBytes;
+    return _hkdf.deriveKey(
+      secretKey: raw,
+      info: <int>[
+        ...utf8.encode('sakhi-pairing-v1|'),
+        ...first,
+        ...second,
+      ],
     );
   }
 
@@ -122,19 +151,16 @@ abstract final class PairingCrypto {
       ...first,
       ...second,
     ]);
-    // 40 bits -> 8 chars of the code alphabet. The alphabet is 31 chars
-    // (ambiguous glyphs removed), so map the 5-bit chunk with a modulo
-    // rather than assuming a 32-char alphabet.
-    var bits = 0;
-    var acc = 0;
+    // 8 chars from the 31-char alphabet (ambiguous glyphs removed). Map
+    // bytes with rejection sampling: a plain `% 31` biases 'A' (31 -> 0)
+    // to roughly double probability. This code is the sole out-of-band
+    // authentication factor, so keep every character equally likely.
+    final n = codeAlphabet.length;
+    final limit = (256 ~/ n) * n; // 248: discard the biased tail 248..255
     final out = StringBuffer();
     for (final byte in digest.bytes) {
-      acc = (acc << 8) | byte;
-      bits += 8;
-      while (bits >= 5 && out.length < 8) {
-        bits -= 5;
-        out.write(codeAlphabet[((acc >> bits) & 31) % codeAlphabet.length]);
-      }
+      if (byte >= limit) continue;
+      out.write(codeAlphabet[byte % n]);
       if (out.length >= 8) break;
     }
     final code = out.toString();
@@ -252,6 +278,7 @@ class PairingPayload {
       throw FormatException('Bad pairing payload encoding: $e');
     }
 
+    final at = now ?? DateTime.now();
     final payload = PairingPayload(
       ownerPublicKey: ownerKeyBytes,
       nonce: nonceBytes,
@@ -263,7 +290,15 @@ class PairingPayload {
     if (payload.ownerPublicKey.length != 32) {
       throw const FormatException('Bad owner public key length');
     }
-    if ((now ?? DateTime.now()).isAfter(payload.expiresAt)) {
+    // A forged far-future expiry must not buy a permanent pairing code:
+    // the protocol TTL is 5 minutes, so anything beyond now + TTL is bad.
+    if (payload.expiresAt.isAfter(at.add(PairingPayload.timeToLive)) ||
+        payload.expiresAt.isBefore(
+          at.subtract(PairingPayload.timeToLive),
+        )) {
+      throw const FormatException('Bad pairing expiry');
+    }
+    if (at.isAfter(payload.expiresAt)) {
       throw PairingExpiredException(payload.expiresAt);
     }
     return payload;

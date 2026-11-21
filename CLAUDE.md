@@ -51,7 +51,8 @@ lib/
 │   │   ├── data/
 │   │   ├── domain/
 │   │   └── presentation/
-│   ├── ai_insights/    # BYOK only
+│   ├── health_connect/ # Read-only Health Connect import (shipped)
+│   ├── ai_insights/    # Historical idea only — NOT implemented
 │   ├── mcp_bridge/     # STUB in MVP — interface definitions only, no live commerce
 │   └── settings/
 └── main.dart
@@ -105,12 +106,14 @@ on both devices.
 ## WORKFLOW
 1. First create ONLY the folder structure + empty files + this `CLAUDE.md`.
    Wait for OK before implementing.
-2. Implement one feature at a time, in order:
-   `cycle_tracking` → `partner_mode` → `mcp_bridge` (stub) → `ai_insights` → `settings`.
+2. Implement one feature at a time. Shipped in this repo:
+   `cycle_tracking` → `partner_mode` → `health_connect` → `mcp_bridge` (stub) → `settings`.
+   `ai_insights` (BYOK) is a historical idea, NOT implemented — no such folder.
 3. After each feature: `flutter analyze` and `flutter test` — both green before moving on.
-4. After each feature: push → GitHub Actions builds the iOS simulator artifact
-   (`.github/workflows/flutter-build.yml`) → preview in browser via Appetize.io;
-   Android via local emulator or APK.
+4. After each feature: push → GitHub Actions builds the Android release APK
+   (`.github/workflows/build-apk.yml`) and an iOS simulator `.app`
+   (`.github/workflows/build-ios.yml`). The iOS artifact is downloaded and
+   uploaded to Appetize.io manually; the workflow does not do that upload.
 
 ## COMMIT CONVENTION
 ```

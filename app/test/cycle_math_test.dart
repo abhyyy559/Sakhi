@@ -45,6 +45,30 @@ void main() {
       expect(cycleIntervals(starts, dropNonPositive: true), [28]);
     });
 
+    test('CycleStats ignores duplicate starts and corrupt bleed lengths', () {
+      final anchor = DateTime(2026, 9, 29);
+      final starts = startsFrom([28, 28, 28, 28, 28], anchor);
+      final cycles = <Cycle>[
+        for (var i = 0; i < starts.length; i++)
+          _cycle(
+            i + 1,
+            starts[i],
+            bleedDays: i == starts.length - 1 ? 200 : 5,
+          ),
+        _cycle(99, starts.first), // duplicate start -> 0-day gap
+      ]..sort((a, b) => a.startDate.compareTo(b.startDate));
+
+      final stats = CycleStats.from(cycles);
+      expect(stats.shortest, 28);
+      expect(stats.longest, 28);
+      expect(stats.variation, 0);
+      expect(stats.regularityLabel, 'Very regular');
+      expect(stats.avgPeriod, 5.0);
+
+      final history = cycleHistoryRows(cycles, limit: 20);
+      expect(history.first.periodDays, isNull); // corrupt 200-day bleed
+    });
+
     test('sanePeriodLengths keeps only 1..14 day bleeds', () {
       final spans = [
         PeriodSpan(

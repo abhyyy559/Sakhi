@@ -9,6 +9,7 @@ import 'package:sakhi/core/lock/app_lock.dart';
 import 'package:sakhi/core/lock/secure_window.dart';
 import 'package:sakhi/core/lock/widgets/pin_pad.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
+import 'package:sakhi/core/utils/clock.dart';
 
 /// Full-screen lock shown when [lockedProvider] is true.
 ///
@@ -48,13 +49,15 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   DateTime? _lockoutUntil;
   Timer? _lockoutTicker;
 
+  DateTime get _now => ref.read(lockClockProvider)();
+
   bool get _isLockedOut =>
-      _lockoutUntil != null && DateTime.now().isBefore(_lockoutUntil!);
+      _lockoutUntil != null && _now.isBefore(_lockoutUntil!);
 
   int get _lockoutRemainingSeconds {
     final until = _lockoutUntil;
     if (until == null) return 0;
-    return max(0, until.difference(DateTime.now()).inSeconds + 1);
+    return max(0, until.difference(_now).inSeconds + 1);
   }
 
   @override
@@ -189,7 +192,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
           30 * (1 << (_failedAttempts - _maxAttemptsBeforeLockout)),
           _maxLockoutSeconds,
         );
-        _lockoutUntil = DateTime.now().add(Duration(seconds: seconds));
+        _lockoutUntil = _now.add(Duration(seconds: seconds));
         _startLockoutTicker();
       }
       // Persist before updating the UI: a kill between the failed attempt
@@ -246,7 +249,12 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final settings = ref.watch(appLockProvider).value;
+    final lockAsync = ref.watch(appLockProvider);
+    final settings = lockAsync.value;
+    // If secure storage failed, PIN verification cannot work. Say so plainly
+    // and point at the device-credential recovery instead of silently
+    // rejecting every PIN with the generic "wrong PIN" message.
+    final storageUnavailable = lockAsync.hasError;
     // Only offer the biometric button when the setting is on AND the
     // device actually has usable biometrics — otherwise the tap would
     // silently do nothing.
@@ -294,6 +302,18 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                       'Too many wrong PINs — try again in '
                       '${_lockoutRemainingSeconds}s',
                       style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                if (storageUnavailable)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      'Secure storage is unavailable. Use "Forgot PIN?" to '
+                      'remove the lock with your device credential.',
+                      style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.error,
                       ),
                       textAlign: TextAlign.center,

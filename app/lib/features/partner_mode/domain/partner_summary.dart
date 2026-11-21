@@ -233,13 +233,21 @@ class PartnerSummary {
   /// Payloads whose `'v'` is not 1 are rejected outright: a future v2
   /// sender's fields must never be silently misparsed as v1.
   factory PartnerSummary.fromJson(String raw) {
-    final map = jsonDecode(raw) as Map<String, dynamic>;
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map) {
+      throw const FormatException('Partner summary must be a JSON object.');
+    }
+    final map = Map<String, dynamic>.from(decoded);
     if (map['v'] != 1) {
       throw FormatException(
         'Unsupported partner summary version: ${map['v']} (expected 1).',
       );
     }
-    final inner = Map<String, dynamic>.from(map['fields'] as Map);
+    final fields = map['fields'];
+    if (fields is! Map) {
+      throw const FormatException('Partner summary fields must be an object.');
+    }
+    final inner = Map<String, dynamic>.from(fields);
     inner.removeWhere((k, _) => !PartnerFields.all.contains(k));
     return PartnerSummary._({
       'generated_at': map['generated_at'],

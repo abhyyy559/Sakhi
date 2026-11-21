@@ -120,8 +120,10 @@ String _closingWithCauses(String causes) =>
 ///
 /// [periodStartsAsc] should be ascending by start date; it is sorted
 /// defensively anyway so a future caller passing unsorted input can't
-/// silently produce garbage flags. Duplicates are harmless — a zero-length
-/// interval simply never triggers a rule.
+/// silently produce garbage flags. Duplicate/out-of-order starts are
+/// discarded as non-positive gaps before any rule runs — otherwise a
+/// zero-day interval would falsely satisfy the "< 24 days" frequent rule
+/// and inflate the variation range.
 /// [ageRange] of null/[AgeRange.undisclosed]/[AgeRange.under18] engages
 /// the adolescent guard: no flags, [IrregularityEvaluation.adolescentNote]
 /// is true. Pass [now] in tests to control the long-gap rule.
@@ -134,7 +136,9 @@ IrregularityEvaluation evaluateIrregularity({
     ..sort((a, b) => a.compareTo(b));
   // Interval math is shared with CycleStats / the doctor PDF so the FIGO
   // thresholds and the day count cannot drift between surfaces.
-  final intervals = cycleIntervals(starts);
+  // Reject duplicate/out-of-order starts before thresholds: a 0-day gap
+  // would otherwise count as a "short" cycle and wreck the min/max range.
+  final intervals = cycleIntervals(starts, dropNonPositive: true);
 
   if (intervals.length < 6) {
     return IrregularityEvaluation(

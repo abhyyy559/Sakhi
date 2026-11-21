@@ -1,17 +1,23 @@
-# sakhi
+# Sakhi (Flutter app)
 
-A new Flutter project.
+Privacy-first menstrual-cycle tracker. Everything is computed and stored on
+the device: no account, no cloud, no analytics, no ads.
 
-## Getting Started
+See the repository [`README.md`](../README.md) for features, architecture,
+verification results and known limits. This folder contains only the Flutter
+app; research briefs live in [`../docs/`](../docs/).
 
-This project is a starting point for a Flutter application.
+## Run locally
 
-A few resources to get you started if this is your first Flutter project:
+Use Flutter 3.47.6 (Dart `^3.13.4`).
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```bash
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+flutter test
+flutter run
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+The SQLite3MultipleCiphers build hook in `pubspec.yaml` supplies the native
+encryption library. `flutter test` runs unit, widget and golden screenshot
+tests; four PDF-text tests skip when `pdftotext` is not installed.

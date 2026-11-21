@@ -31,6 +31,23 @@ void main() {
       expect(eval.adolescentNote, isFalse);
     });
 
+    test('duplicate starts are dropped, not counted as short cycles', () {
+      final base = startsFromIntervals([28, 28, 28, 28, 28, 28]);
+      // Two accidental double-taps on "log period" must not produce 0-day
+      // gaps that fire the frequent/variable clinical flags.
+      final withDuplicates = <DateTime>[...base]
+        ..insert(1, base.first)
+        ..insert(4, base[2]);
+
+      final eval = evaluateIrregularity(
+        periodStartsAsc: withDuplicates,
+        ageRange: AgeRange.adult,
+      );
+      expect(eval.hasEnoughData, isTrue);
+      expect(eval.completeCycles, 6);
+      expect(eval.flags, isEmpty);
+    });
+
     test('data gate: exactly 6 cycles -> evaluation runs', () {
       final eval = evaluateIrregularity(
         periodStartsAsc: startsFromIntervals([28, 28, 28, 28, 28, 28]),

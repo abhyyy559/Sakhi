@@ -46,7 +46,16 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
       _backgroundStopwatch.stop();
       final away = _backgroundStopwatch.elapsed;
       _backgroundStopwatch.reset();
-      final settings = ref.read(appLockProvider).value;
+      final lockAsync = ref.read(appLockProvider);
+      if (lockAsync.hasError) {
+        // Fail closed on resume too: a broken secure store must not leave
+        // the app exposed when returning from the background.
+        if (ref.read(lockConfiguredProvider) ?? true) {
+          ref.read(lockedProvider.notifier).state = true;
+        }
+        return;
+      }
+      final settings = lockAsync.value;
       if (settings == null || !settings.lockEnabled || !settings.hasPin) {
         return;
       }
@@ -66,13 +75,16 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
     // widget may have built after settings already resolved (in which case
     // the old listen-based approach never fired).
     final settings = lockAsync.value;
+    final lockConfigured = ref.watch(lockConfiguredProvider);
     if (!_coldStartLockApplied && (settings != null || lockAsync.hasError)) {
       _coldStartLockApplied = true;
-      // Fail-open on storage errors (matching previous behavior): a broken
-      // secure store can't verify a PIN anyway, so a permanent lock-out
-      // would be worse than showing the app.
-      final shouldLock =
-          !lockAsync.hasError && settings!.lockEnabled && settings.hasPin;
+      // Fail CLOSED on secure-storage errors. If a lock was configured (or
+      // we cannot tell), keep the content behind the lock screen; the
+      // device-credential "Forgot PIN?" path can always remove it. Showing
+      // the app unlocked here would expose decrypted health data.
+      final shouldLock = lockAsync.hasError
+          ? (lockConfigured ?? true)
+          : (settings!.lockEnabled && settings.hasPin);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         ref.read(lockedProvider.notifier).state = shouldLock;
       });

@@ -42,6 +42,39 @@ void main() {
       expect(() => _grant(repo), throwsA(isA<StateError>()));
     });
 
+    test('getActiveConnection refuses revoked and expired grants', () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final dao = PartnerDao(db);
+      final repo = PartnerRepository(dao, InMemoryPartnerKeyStore());
+      final id = await repo.createConnection(
+        displayName: 'Asha',
+        scopePreset: PartnerScopePreset.periodTiming,
+        enabledFields: const {},
+        expiresAt: DateTime.now().add(const Duration(days: 1)),
+        partnerDeviceId: 'device-1',
+        connectionCode: 'A3F9KQ',
+      );
+      final now = DateTime.now();
+      expect(await dao.getActiveConnection(id, now: now), isNotNull);
+
+      // Expiry that has not been swept yet must still block pairing/sending.
+      expect(
+        (await dao.getActiveConnection(
+              id,
+              now: now.add(const Duration(days: 2)),
+            )) ==
+            null,
+        isTrue,
+      );
+
+      await dao.revoke(id, now);
+      expect(
+        (await dao.getActiveConnection(id, now: now)) == null,
+        isTrue,
+      );
+    });
+
     test('custom scope resolves only from toggles', () async {
       final repo = await _repo(InMemoryPartnerKeyStore());
       final id = await repo.createConnection(

@@ -260,9 +260,9 @@ class _SettingsBody extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
-            'App lock keeps casual glances out of Sakhi. Full database '
-            'encryption is on the roadmap — until then, your phone\u2019s lock '
-            'screen is the main protection for data at rest.',
+            'App lock keeps casual glances out of Sakhi. Your cycle data is '
+            'encrypted at rest on this device, and your phone\u2019s lock screen '
+            'adds another layer of privacy.',
             style: theme.textTheme.bodySmall?.copyWith(
               color: SakhiColors.muted,
             ),

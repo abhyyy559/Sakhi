@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:sakhi/core/lock/app_lock.dart';
 import 'package:sakhi/core/lock/widgets/lock_screen.dart';
+import 'package:sakhi/core/utils/clock.dart';
 
 /// Regression tests for SEC-04 (and SEC-06 wiring): brute-force throttling
 /// state (failed-attempt counter + lockout deadline) is persisted in secure
@@ -18,6 +19,8 @@ import 'package:sakhi/core/lock/widgets/lock_screen.dart';
 void main() {
   final stored = <String, String>{};
   final secureWindowCalls = <Map<String, Object?>>[];
+  // Deterministic clock: advancing it expires lockouts without real waits.
+  var fakeNow = DateTime(2026, 11, 21, 10, 0);
 
   setUpAll(() {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -61,6 +64,7 @@ void main() {
   setUp(() {
     stored.clear();
     secureWindowCalls.clear();
+    fakeNow = DateTime(2026, 11, 21, 10, 0);
     SharedPreferences.setMockInitialValues({});
   });
 
@@ -75,7 +79,9 @@ void main() {
     await seed.read(appLockProvider.notifier).enableWithPin('1234');
     seed.dispose();
 
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [lockClockProvider.overrideWith((ref) => () => fakeNow)],
+    );
     // Wait for the async settings load in build().
     for (var i = 0; i < 200; i++) {
       if (container.read(appLockProvider).value != null) break;
@@ -142,19 +148,19 @@ void main() {
     final untilMs = int.parse(stored['sakhi_lock_lockout_until_ms']!);
     expect(
       untilMs,
-      greaterThan(DateTime.now().millisecondsSinceEpoch),
+      greaterThan(fakeNow.millisecondsSinceEpoch),
       reason: 'lockout deadline must be in the future',
     );
 
     // Kill the app: widget state dies, keychain survives.
     await killAndDispose(tester, container);
 
-    // Shorten the persisted deadline to 1.5 wall-clock seconds so the test
-    // doesn't wait out the real 30s lockout. Lockout deadlines are
-    // wall-clock (`DateTime.now()` vs the persisted epoch-ms): pumping fake
-    // time can never expire them, so expiry needs a real (short) wait.
+    // Shorten the persisted deadline to 2 fake-clock seconds so the test
+    // doesn't wait out the real 30s lockout. The lock screen reads time from
+    // lockClockProvider, so expiry is driven by advancing `fakeNow` below —
+    // no race with cold-start JIT/plugin setup.
     stored['sakhi_lock_lockout_until_ms'] =
-        '${DateTime.now().millisecondsSinceEpoch + 1500}';
+        '${fakeNow.millisecondsSinceEpoch + 2000}';
 
     // "Restart": fresh container, same keychain.
     container = await makeLockedContainer(tester);
@@ -167,21 +173,17 @@ void main() {
     // The restored counter still drives the exponential backoff: let the
     // shortened lockout expire for real, fail once more, and the new lockout
     // must be the doubled 60s one — not a fresh 30s.
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(seconds: 2));
-    });
-    // Advance fake time so the lockout ticker fires, observes the
-    // (wall-clock) expiry, and rebuilds — exactly what happens on a real
-    // device as seconds pass. A bare pump() would leave the clean widget
-    // showing the stale text.
-    await tester.pump(const Duration(seconds: 2));
+    // Advance the injected clock past the deadline, then let the ticker
+    // fire. Deterministic: no real-time wait, no residual flake.
+    fakeNow = fakeNow.add(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 1));
     expect(find.textContaining('Too many wrong PINs'), findsNothing);
     await enterPin(tester, '0000');
     expect(find.textContaining('Too many wrong PINs'), findsOneWidget);
     expect(stored['sakhi_lock_failed_attempts'], '6');
     final untilMs2 = int.parse(stored['sakhi_lock_lockout_until_ms']!);
     final remainingSecs =
-        (untilMs2 - DateTime.now().millisecondsSinceEpoch) / 1000;
+        (untilMs2 - fakeNow.millisecondsSinceEpoch) / 1000;
     expect(
       remainingSecs,
       greaterThan(45),
@@ -241,7 +243,7 @@ void main() {
     // Stale keychain state: 5 attempts, deadline 10s in the past.
     stored['sakhi_lock_failed_attempts'] = '5';
     stored['sakhi_lock_lockout_until_ms'] =
-        '${DateTime.now().millisecondsSinceEpoch - 10000}';
+        '${fakeNow.millisecondsSinceEpoch - 10000}';
 
     final container = await makeLockedContainer(tester);
     await pumpLockScreen(tester, container);

@@ -9,7 +9,7 @@
 Verified against `app/pubspec.yaml`, `app/lib/` source, and `docs/ARCHITECTURE.md` (not assumed):
 
 - **Framework:** Flutter 3.32+, Dart 3.13 (`sdk: ^3.13.4`), Material 3 with phase-aware theming.
-- **State:** Riverpod 3.x with code generation, `@riverpod` annotations only.
+- **State:** Riverpod 3.x — `@riverpod` codegen for repositories/screens, plus hand-written providers for the clock, bootstrap, app lock and streams; no `StateNotifier`/`ChangeNotifier`.
 - **Database:** Drift 2.35 over SQLite, encrypted at rest with SQLCipher via the `sqlite3mc` (SQLite3MultipleCiphers) build hook; 256-bit key held in `flutter_secure_storage`; crash-safe plaintext→encrypted migration (`core/database/encrypted_database.dart`).
 - **Navigation:** GoRouter (deep links such as `/hormones?phase=…`, `/partner`).
 - **Reminders:** `flutter_local_notifications` + timezone (fully local scheduling).
@@ -17,23 +17,23 @@ Verified against `app/pubspec.yaml`, `app/lib/` source, and `docs/ARCHITECTURE.m
 - **PDF export:** `pdf` + `share_plus`.
 - **Health data:** `health: 13.3.1` (Android Health Connect / iOS HealthKit), read-only display context — no writes back, no network.
 - **App lock:** `local_auth` (biometrics/PIN), discreet mode, secure-window flag.
-- **Build/CI:** GitHub Actions workflow builds a debug APK on pushes to `main`; `build_runner` for Riverpod + Drift codegen.
+- **Build/CI:** GitHub Actions builds an obfuscated **release** APK (`build-apk.yml`) and an unsigned iOS simulator `.app` (`build-ios.yml`) on pushes to `main` that touch `app/`; `build_runner` for Riverpod + Drift codegen.
 
 ## LinkedIn bullets (honest, source-grounded)
 
 - Built a privacy-first Flutter period tracker with on-device encrypted storage (SQLCipher/SQLite3MultipleCiphers plus `flutter_secure_storage`), deliberately shipping no account, cloud sync, analytics, or ads.
 - Implemented consent-controlled partner sharing as opportunistic local-Wi-Fi LAN transfer (not cloud or cross-device sync) using X25519 key exchange and AES-256-GCM, with QR pairing, a verbally verified confirmation code, and one-tap revocation that deletes keys — raw logs, symptoms, moods, and notes are never shared.
 - Added transparent, FIGO-aligned irregular-cycle flags (insights only, 6+ complete cycles, adolescent guard, no diagnosis or risk score) and evidence-graded hormone-phase education showing typical patterns rather than measured levels, guarded by a programmatic banned-phrase scan so health copy stays informational.
-- Hardened a 233-test Flutter suite by extracting cycle math into a pure Dart module and adding an injectable partner-transport seam with byte-identical framing, plus focused regression tests for input validation and a PIN-pad stale-timer bug; final run 233 passed / 0 failed and `flutter analyze` clean.
+- Hardened a 242-test Flutter suite by extracting cycle math into a pure Dart module and adding an injectable partner-transport seam with byte-identical framing, plus focused regression tests for input validation, a PIN-pad stale-timer bug, fail-closed app lock, duplicate-cycle handling and consent re-checks; latest run 238 passed / 4 skipped / 0 failed and `flutter analyze` clean.
 
 ## Verification (final sign-off)
 
 Source: `docs/TEST_PLAN.md` (FINAL VERIFICATION block) and `docs/CODE_REVIEW.md`. From `app/` with `C:/src/flutter/bin/flutter` (Flutter 3.47.6 stable, revision `5fc3468`):
 
-- `flutter test --no-pub` → **233 passed, 0 failed, exit 0**; six of seven full runs clean.
+- `flutter test --no-pub` → **238 passed, 4 skipped, 0 failed, exit 0**; four skips are `pdftotext`-dependent PDF assertions.
 - `flutter analyze --no-pub` → **No issues found!, exit 0**.
-- One intermittent cold-start failure on the first of seven runs in `app/test/lockout_persistence_test.dart` (`lockout persists across an app kill`); it passes 4/4 in isolation and never recurred. Residual flake, not a regression.
-- The 16 screenshot goldens under `app/test/screenshots/` were regenerated on this machine with Flutter 3.47.6; pin the Flutter version or make golden tests rasterisation-independent before citing them as portability evidence.
+- The former lockout-persistence flake is fixed: `lockClockProvider` lets the test drive lockout expiry with a fake clock instead of a 1.5 s wall-clock race.
+- The 16 screenshot goldens under `app/test/screenshots/` were regenerated on Flutter 3.47.6; both CI workflows now pin the same version. They remain rasterisation-specific — different font/colour stacks may see pixel diffs.
 
 ## Known limits
 
@@ -44,9 +44,9 @@ Source: `docs/TEST_PLAN.md` (FINAL VERIFICATION block) and `docs/CODE_REVIEW.md`
 - **Health Connect/HealthKit is read-only** and display-only; manual entries remain the source of truth.
 - **`mcp_bridge` is a stub** — `app/lib/features/mcp_bridge/` has interface/audit-table definitions only (`mcp_actions` table), no implemented runtime bridge and no agent control.
 - **No published release:** not listed on any app store while the naming collision is unresolved.
-- **Screenshot goldens are machine-specific** (see Verification): the 16 PNGs under `app/test/screenshots/` were regenerated on this machine with Flutter 3.47.6; pin the toolchain or make golden tests rasterisation-independent before relying on them as portability evidence.
-- **One residual test flake** (see Verification): `app/test/lockout_persistence_test.dart` failed on the first of seven full runs; it passes 4/4 in isolation and did not recur. It is not fixed.
-- **Test counts:** the full suite is 233 passed / 0 failed at final sign-off; unit, widget and golden tests live under `app/test/`. Older 206/21 (triage) and 217/16 counts in `docs/BUILD_CHANGES.md` and `docs/TEST_PLAN.md` are dated, superseded intermediate stages — cite the 233/0 FINAL VERIFICATION block.
+- **Screenshot goldens are rasterisation-specific** (see Verification): the 16 PNGs under `app/test/screenshots/` were regenerated with Flutter 3.47.6, which CI now pins; other font/colour stacks may still produce pixel diffs.
+- **No known residual test flake** (see Verification): the lockout persistence test drives expiry through an injected clock.
+- **Test counts:** the full suite is 238 passed / 4 skipped / 0 failed at last verification; unit, widget and golden tests live under `app/test/`. Older 206/21 (triage), 217/16 and 233/0 counts in `docs/BUILD_CHANGES.md` / `docs/TEST_PLAN.md` are dated, superseded intermediate stages.
 
 ## Links and media (placeholders)
 

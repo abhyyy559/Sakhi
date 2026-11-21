@@ -15,8 +15,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// lives in SharedPreferences.
 ///
 /// Honesty note: the app lock guards the UI against casual glances. The
-/// database itself is not yet encrypted (SQLCipher is on the roadmap), so
-/// this is not presented as encryption anywhere in the UI.
+/// database is separately encrypted at rest with SQLCipher-compatible
+/// SQLite3MultipleCiphers (see core/database/encrypted_database.dart); this
+/// controller stores only a salted PIN hash, not a database key.
 class AppLockSettings {
   const AppLockSettings({
     required this.lockEnabled,
@@ -78,6 +79,15 @@ enum LockTimeout {
 /// users who have no lock).
 final lockedProvider = StateProvider<bool?>((ref) => null);
 
+/// Non-secret marker mirrored from SharedPreferences when lock settings load.
+///
+/// If secure storage fails, [AppLockController] ends up in [AsyncError] and
+/// cannot verify a PIN. The lock gate uses this marker to FAIL CLOSED: a
+/// broken secure store must never turn into "show the app unlocked". Unknown
+/// (null) is treated as configured, and the device-credential "Forgot PIN?"
+/// path remains available to recover.
+final lockConfiguredProvider = StateProvider<bool?>((ref) => null);
+
 /// Whether this device can do biometric auth (best-effort: false in tests
 /// and on devices without the hardware).
 final biometricAvailableProvider = FutureProvider<bool>((ref) async {
@@ -100,6 +110,7 @@ class AppLockController extends Notifier<AsyncValue<AppLockSettings>> {
   static const _saltKey = 'sakhi_pin_salt';
   static const _hashKey = 'sakhi_pin_hash';
   static const _lockEnabledKey = 'sakhi_lock_enabled';
+  static const _lockConfiguredKey = 'sakhi_lock_configured_v1';
   static const _biometricKey = 'sakhi_lock_biometric';
   static const _discreetKey = 'sakhi_discreet_notifications';
   static const _timeoutKey = 'sakhi_lock_timeout_secs';
@@ -117,6 +128,10 @@ class AppLockController extends Notifier<AsyncValue<AppLockSettings>> {
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      // Publish the non-secret marker BEFORE touching secure storage. If the
+      // store throws, the gate still knows whether a lock was configured.
+      ref.read(lockConfiguredProvider.notifier).state =
+          prefs.getBool(_lockConfiguredKey) ?? false;
       final salt = await _storage.read(key: _saltKey);
       final hash = await _storage.read(key: _hashKey);
       state = AsyncData(
@@ -160,6 +175,8 @@ class AppLockController extends Notifier<AsyncValue<AppLockSettings>> {
     await _storage.write(key: _hashKey, value: _hashPin(salt, pin));
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_lockEnabledKey, true);
+    await prefs.setBool(_lockConfiguredKey, true);
+    ref.read(lockConfiguredProvider.notifier).state = true;
     state = AsyncData(
       (_settings ??
               const AppLockSettings(
@@ -192,7 +209,9 @@ class AppLockController extends Notifier<AsyncValue<AppLockSettings>> {
     await _storage.delete(key: _hashKey);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_lockEnabledKey, false);
+    await prefs.setBool(_lockConfiguredKey, false);
     await prefs.setBool(_biometricKey, false);
+    ref.read(lockConfiguredProvider.notifier).state = false;
     state = AsyncData(
       (_settings ??
               const AppLockSettings(

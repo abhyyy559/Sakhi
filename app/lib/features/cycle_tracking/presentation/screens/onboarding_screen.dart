@@ -762,8 +762,8 @@ class _PrivacyPage extends StatelessWidget {
               ),
               const SizedBox(height: 28),
               Text(
-                'Full database encryption is on the roadmap — until then, '
-                'your phone\u2019s lock screen is what keeps this app private.',
+                'Your cycle data is encrypted at rest on this device. '
+                'Your phone\u2019s lock screen adds another layer of privacy.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall,
               ),

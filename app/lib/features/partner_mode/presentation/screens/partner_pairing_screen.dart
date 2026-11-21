@@ -43,7 +43,6 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
   SecretKey? _sharedKey;
   SimplePublicKey? _peerKey;
   String? _error;
-  PartnerConnection? _connection;
   bool _resync = false;
 
   @override
@@ -63,7 +62,10 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
   Future<void> _begin() async {
     try {
       final dao = ref.read(appDatabaseProvider).partnerDao;
-      final conn = await dao.getConnection(widget.connectionId);
+      // Only a grant that is active RIGHT NOW can be paired. A revoked or
+      // expired row may still exist for the audit trail, but must not start
+      // a new session.
+      final conn = await dao.getActiveConnection(widget.connectionId);
       if (conn == null || !mounted) {
         setState(() {
           _phase = _Phase.error;
@@ -71,7 +73,6 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
         });
         return;
       }
-      _connection = conn;
 
       final repo = ref.read(partnerRepositoryProvider);
       final keys = _partnerKeys();
@@ -177,10 +178,19 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
     if (session == null || key == null) return;
     setState(() => _phase = _Phase.sending);
     try {
+      // Re-check consent at the send boundary. The grant can be revoked or
+      // expire while the QR is on screen; a stale in-memory session/key must
+      // not be able to push health data after consent ended.
+      final dao = ref.read(appDatabaseProvider).partnerDao;
+      final live = await dao.getActiveConnection(widget.connectionId);
+      if (live == null || !mounted) {
+        await _consentEnded();
+        return;
+      }
       final repo = ref.read(partnerRepositoryProvider);
       final summary = (await ref.read(
         livePartnerSummaryProvider(widget.connectionId).future,
-      )).withExpiry(_connection?.expiresAt);
+      )).withExpiry(live.expiresAt);
       // Audit the attempt BEFORE the bytes leave: a crash mid-send must
       // still leave evidence the partner may have received data.
       await repo.recordSummarySending(widget.connectionId);
@@ -197,7 +207,6 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
         }
         await keys.delete(PartnerKeyStore.pairingKey());
       }
-      final dao = ref.read(appDatabaseProvider).partnerDao;
       await dao.updateConnection(
         widget.connectionId,
         PartnerConnectionsCompanion(
@@ -220,6 +229,22 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
     }
   }
 
+  /// The grant was revoked/expired while a session was open: close the
+  /// socket, forget the in-memory key and refuse to send. Revocation also
+  /// deletes the stored key; this closes the remaining in-memory gap so
+  /// "one-tap revoke" really is immediate.
+  Future<void> _consentEnded() async {
+    final session = _session;
+    _session = null;
+    _sharedKey = null;
+    await session?.close();
+    if (!mounted) return;
+    setState(() {
+      _phase = _Phase.error;
+      _error = 'Sharing was stopped or expired. Nothing was sent.';
+    });
+  }
+
   Future<void> _cancel() async {
     await _partnerKeys().delete(PartnerKeyStore.pairingKey());
     await _session?.close();
@@ -228,6 +253,18 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Watch the live consent grant: a revoke/expiry from the Partner screen
+    // must kill an in-flight pairing session, not just block future ones.
+    ref.listen<AsyncValue<PartnerConnection?>>(
+      activeConnectionProvider,
+      (previous, next) {
+        if (previous == null || next.isLoading || _session == null) return;
+        final conn = next.value;
+        if (conn == null || conn.id != widget.connectionId) {
+          unawaited(_consentEnded());
+        }
+      },
+    );
     final theme = Theme.of(context);
     return Scaffold(
       backgroundColor: SakhiColors.background,

@@ -182,6 +182,67 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('secure-storage failure fails CLOSED when a lock was configured', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final container = ProviderContainer(
+      overrides: [
+        dbOverride,
+        appLockProvider.overrideWith(_FailingLock.new),
+        lockConfiguredProvider.overrideWith((ref) => true),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const SakhiApp()),
+    );
+    for (var i = 0; i < 100; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      if (container.read(lockedProvider) != null) break;
+    }
+    await tester.pump();
+
+    expect(container.read(lockedProvider), isTrue);
+    expect(find.byType(LockScreen), findsOneWidget);
+    expect(find.textContaining('Secure storage is unavailable'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('storage error with no configured lock does not lock users out', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final container = ProviderContainer(
+      overrides: [
+        dbOverride,
+        appLockProvider.overrideWith(_FailingLock.new),
+        lockConfiguredProvider.overrideWith((ref) => false),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const SakhiApp()),
+    );
+    for (var i = 0; i < 100; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      if (container.read(lockedProvider) != null) break;
+    }
+    await tester.pump();
+
+    expect(container.read(lockedProvider), isFalse);
+    expect(find.byType(LockScreen), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('five wrong PINs trigger the brute-force lockout', (
     tester,
   ) async {
@@ -264,4 +325,13 @@ void main() {
 class _NeverResolvingLock extends AppLockController {
   @override
   AsyncValue<AppLockSettings> build() => const AsyncLoading();
+}
+
+/// Secure storage that throws: the gate must fail closed, not reveal data.
+class _FailingLock extends AppLockController {
+  @override
+  AsyncValue<AppLockSettings> build() => AsyncError<AppLockSettings>(
+    StateError('secure storage unavailable'),
+    StackTrace.current,
+  );
 }

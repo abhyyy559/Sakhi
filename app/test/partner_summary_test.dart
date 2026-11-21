@@ -102,6 +102,17 @@ void main() {
       expect(() => PartnerSummary.fromJson(v2), throwsFormatException);
     });
 
+    test('fromJson rejects non-object payloads and non-map fields', () {
+      expect(
+        () => PartnerSummary.fromJson('["v",1]'),
+        throwsFormatException,
+      );
+      expect(
+        () => PartnerSummary.fromJson('{"v":1,"fields":42}'),
+        throwsFormatException,
+      );
+    });
+
     test('fromJson rejects a payload with no version', () {
       final noVersion = jsonEncode({
         'generated_at': '2026-09-26T00:00:00.000',

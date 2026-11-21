@@ -76,6 +76,21 @@ void main() {
     });
   });
 
+  test('rejects low-order / degenerate peer public keys before ECDH', () async {
+    final own = await PairingCrypto.newKeyPair();
+    final lowOrder = SimplePublicKey(
+      List<int>.filled(32, 0),
+      type: KeyPairType.x25519,
+    );
+    expect(
+      () => PairingCrypto.sharedSecret(
+        ownKeyPair: own,
+        peerPublicKey: lowOrder,
+      ),
+      throwsArgumentError,
+    );
+  });
+
   group('confirmationCode', () {
     test('is order-independent and stable', () {
       final a = List<int>.generate(32, (i) => i);
@@ -173,6 +188,16 @@ void main() {
       expect(
         () => PairingPayload.fromQrJson(payload.toQrJson()),
         throwsA(isA<PairingExpiredException>()),
+      );
+    });
+
+    test('rejects a forged far-future expiry', () {
+      final payload = sample(
+        expiresAt: DateTime.now().add(const Duration(days: 365)),
+      );
+      expect(
+        () => PairingPayload.fromQrJson(payload.toQrJson()),
+        throwsFormatException,
       );
     });
 

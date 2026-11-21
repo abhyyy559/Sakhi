@@ -56,6 +56,23 @@ class PartnerDao {
     )..where((c) => c.id.equals(id))).getSingleOrNull();
   }
 
+  /// A connection that is STILL authorized right now: not revoked, status
+  /// active, and not past its expiry. Pairing/sending must use this rather
+  /// than [getConnection] so consent changes can never be ignored.
+  Future<PartnerConnection?> getActiveConnection(int id, {DateTime? now}) {
+    return (_db.select(_db.partnerConnections)
+          ..where(
+            (c) =>
+                c.id.equals(id) &
+                c.revokedAt.isNull() &
+                c.status.equals('active') &
+                (c.expiresAt.isNull() |
+                    c.expiresAt.isBiggerThanValue(now ?? DateTime.now())),
+          )
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
   Future<int> createConnection(PartnerConnectionsCompanion entry) =>
       _db.into(_db.partnerConnections).insert(entry);
 

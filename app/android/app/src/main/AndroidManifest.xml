@@ -22,11 +22,12 @@
     <uses-permission android:name="android.permission.health.READ_SLEEP"/>
     <uses-permission android:name="android.permission.health.READ_HYDRATION"/>
     <uses-permission android:name="android.permission.health.READ_EXERCISE"/>
-    <!-- No cloud backup of app data: the database holds intimate health
-         data and is not yet encrypted at rest (SQLCipher lands before
-         any store submission). Until then, Android Auto Backup must not
-         copy the database or preferences to Google Drive. Revisit with
-         scoped backup rules once SQLCipher is in place. -->
+    <!-- No cloud backup of app data. The database holds intimate health
+         data and IS encrypted at rest with SQLCipher-compatible
+         SQLite3MultipleCiphers (see core/database/encrypted_database.dart),
+         but the encryption key lives only on this device: an Android Auto
+         Backup restore could not open it. Auto Backup stays disabled so
+         the database and preferences are never copied to Google Drive. -->
     <application
         android:label="sakhi"
         android:name="${applicationName}"

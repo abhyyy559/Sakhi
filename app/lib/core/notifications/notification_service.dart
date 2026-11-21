@@ -56,7 +56,20 @@ class NotificationService {
         tz.getLocation((await FlutterTimezone.getLocalTimezone()).identifier),
       );
     } catch (_) {
-      // Fall back to the default local location; scheduling still works.
+      // tz.local's default is often UTC, which would silently shift every
+      // reminder by hours. Derive a fixed-offset zone from the platform's
+      // current zone instead (DST transitions are unavailable, but the
+      // wall-clock hour is right — far better than a silent wrong hour).
+      final offset = DateTime.now().timeZoneOffset;
+      tz.setLocalLocation(
+        tz.Location('SakhiLocal', const [], const [], [
+          tz.TimeZone(
+            offset.inMilliseconds,
+            isDst: false,
+            abbreviation: 'LOCAL',
+          ),
+        ]),
+      );
     }
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
@@ -100,7 +113,13 @@ class NotificationService {
         _suppressedNudgeIds.clear();
         _suppressedNudgeDay = null;
       }
-      await _plugin.cancelAll();
+      // Cancel only IDs this service previously scheduled. A global
+      // cancelAll() destroys notification kinds that are not in this
+      // particular list — onboarding, for example, refreshes with cycle
+      // reminders only, which would wipe partner-expiry reminders.
+      for (final previous in _lastScheduled) {
+        await _plugin.cancel(previous.id);
+      }
       final effective = reminders
           .where((r) => !_suppressedNudgeIds.contains(r.id))
           .toList();

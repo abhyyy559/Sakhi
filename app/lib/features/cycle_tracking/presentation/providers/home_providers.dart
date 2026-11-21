@@ -33,7 +33,9 @@ DateTime? nextPeriodEta(Ref ref) {
   final periodCycles = cycles
       .map((c) => PeriodCycle(startDate: c.startDate, endDate: c.endDate))
       .toList();
-  return predictedNextPeriod(periodCycles);
+  // Use the injected clock like the other home providers so a mocked "now"
+  // cannot disagree with the displayed cycle day/phase.
+  return predictedNextPeriod(periodCycles, from: ref.watch(nowProvider));
 }
 
 /// Average cycle length in days (last 3 intervals, fallback 28).

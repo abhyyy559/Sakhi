@@ -32,7 +32,12 @@ class CycleStats {
   static CycleStats from(List<Cycle> sortedAsc) {
     // All derived arithmetic lives in cycle_math so this surface cannot
     // drift from the flag engine, the doctor PDF or the Home stats strip.
-    final intervals = cycleIntervals(sortedAsc.map((c) => c.startDate));
+    // Duplicate/out-of-order starts are corrupt input, not a 0-day cycle:
+    // keep the flag engine and this stats surface on the same cleaned gaps.
+    final intervals = cycleIntervals(
+      sortedAsc.map((c) => c.startDate),
+      dropNonPositive: true,
+    );
     final periodLengths = sanePeriodLengths(
       sortedAsc.map((c) => PeriodSpan(start: c.startDate, end: c.endDate)),
     );
@@ -103,14 +108,21 @@ List<CycleHistoryRow> cycleHistoryRows(
                 dateOnly(recent[i].startDate),
                 dateOnly(recent[i - 1].startDate),
               ),
-        periodDays: recent[i].endDate == null
-            ? null
-            : cycleDaysBetween(
-                    dateOnly(recent[i].startDate),
-                    dateOnly(recent[i].endDate!),
-                  ) +
-                1,
+        periodDays: _saneHistoryPeriodDays(
+          recent[i].startDate,
+          recent[i].endDate,
+        ),
         isLatest: i == 0,
       ),
   ];
+}
+
+/// Inclusive bleed length for the history table, or null when the end date
+/// is missing or corrupt. Uses the same 1..[maxSanePeriodDays] cap as the
+/// aggregate stats so a bad `endDate` cannot render "2000 days" in the
+/// history table or the doctor PDF.
+int? _saneHistoryPeriodDays(DateTime start, DateTime? end) {
+  if (end == null) return null;
+  final days = cycleDaysBetween(dateOnly(start), dateOnly(end)) + 1;
+  return days > 0 && days <= maxSanePeriodDays ? days : null;
 }

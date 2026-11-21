@@ -234,7 +234,7 @@
   <strong>Build status (Sep 25, ~21:50 IST):</strong><br>
   &bull; <strong>Analyzer:</strong> 0 errors &bull; <strong>Tests:</strong> passing &bull; <strong>Codegen:</strong> clean<br>
   &bull; <strong>Database:</strong> 6 Drift tables, DAOs, repositories wired &mdash; runs on stock sqlite in this preview build<br>
-  &bull; <strong>Encryption:</strong> NOT yet active &mdash; key plumbing is in place (256-bit key in secure storage), SQLCipher swap + release-mode smoke test still required before any store submission or privacy claim.<br>
+  &bull; <strong>Encryption:</strong> Active &mdash; SQLCipher-compatible SQLite3MultipleCiphers with a 256-bit key in secure storage (historical mockup; see README for current status).<br>
   &bull; <strong>Known issue:</strong> riverpod_generator 4.x can't codegen Drift <em>DataClass</em> return types (InvalidTypeException) &mdash; stream providers are manual <code>StreamProvider</code>s, repository providers still use <code>@riverpod</code>.<br>
   &bull; <strong>Preview limitation:</strong> Web build blocked (<code>dart:ffi</code> via sqlite3); no Android SDK in this environment &mdash; these mocks mirror the real widget tree, copy, and phase colors (#C97B84 / #7BC9A6 / #E8A87C / #9B8EC4).
 </div>

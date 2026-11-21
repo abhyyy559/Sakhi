@@ -8,3 +8,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// provider is the only place that needs to change for tests: consumers
 /// keep their existing behaviour with no extra plumbing.
 final nowProvider = Provider<DateTime>((ref) => DateTime.now());
+
+/// Injectable clock FUNCTION for deadline logic that must advance (the
+/// brute-force lockout countdown). [nowProvider] is a fixed instant for
+/// rendering; this provider returns the current time on every read.
+///
+/// Tests override it with a controllable clock so lockout expiry is fully
+/// deterministic — no 1.5 s wall-clock race against a cold start.
+final lockClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);

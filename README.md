@@ -34,7 +34,7 @@ Most cycle trackers monetize the very data they promise to protect — accounts,
 | Layer | Choice |
 |---|---|
 | Framework | Flutter (Material 3, phase-aware theming) |
-| State | Riverpod 3.x with code generation (`@riverpod` only) |
+| State | Riverpod 3.x — `@riverpod` codegen for repositories/screens, plus a small set of hand-written providers (clock, bootstrap, lock, streams) |
 | Database | Drift ORM over SQLite — **on-device only** |
 | Navigation | GoRouter (deep links: `/hormones?phase=…`, `/partner`, …) |
 | Reminders | `flutter_local_notifications` (fully local scheduling) |
@@ -45,7 +45,7 @@ Most cycle trackers monetize the very data they promise to protect — accounts,
 
 ## Getting started
 
-Prerequisites: [Flutter SDK](https://docs.flutter.dev/get-started/install) 3.32+. For reproducible golden-screenshot tests, use Flutter 3.47.6 stable (revision `5fc3468`) — see [Verification](#verification-final-sign-off).
+Prerequisites: [Flutter SDK](https://docs.flutter.dev/get-started/install) with Dart `^3.13.4` (Flutter 3.47.6 in CI and for golden-screenshot tests, revision `5fc3468`) — see [Verification](#verification-final-sign-off).
 
 ```bash
 git clone https://github.com/abhyyy559/Sakhi.git
@@ -83,7 +83,7 @@ Sakhi/
 │   │       ├── partner_mode/     # Pairing, encrypted local sharing
 │   │       ├── settings/
 │   │       └── mcp_bridge/       # Schema/interface stub only — no runtime bridge
-│   └── test/                     # Full suite (233 tests at final sign-off), incl. golden screenshots
+│   └── test/                     # Full suite (242 declared: 238 pass, 4 skipped), incl. goldens
 ├── docs/                         # Research briefs behind each feature
 │   ├── research-hormone-phases.md
 │   ├── research-partner-mode.md
@@ -136,12 +136,12 @@ Standing contribution rules:
 
 Run from `app/` with `C:/src/flutter/bin/flutter` (Flutter 3.47.6 stable, revision `5fc3468`):
 
-- `flutter test --no-pub` → **233 passed, 0 failed, exit 0**. Six of seven full runs were clean.
+- `flutter test --no-pub` → **238 passed, 4 skipped, 0 failed, exit 0** (re-verified 2026-11-21 after the bug-fix pass). The four skips are `doctor_report_test.dart` PDF-text assertions that require `pdftotext` on PATH. Six of seven earlier full runs were clean.
 - `flutter analyze --no-pub` → **No issues found!, exit 0**.
-- One intermittent cold-start failure was seen on the first of seven runs in `app/test/lockout_persistence_test.dart` (`lockout persists across an app kill`). That test passes 4/4 on its own and never failed again with no file changed between runs — an unfixed residual flake, not a regression.
-- The 16 screenshot goldens under `app/test/screenshots/` were regenerated on this machine with Flutter 3.47.6. Pin that Flutter version (or make golden tests rasterisation-independent) before treating them as portable evidence; a teammate on a different Flutter/font/colour stack may see the same pixel diffs.
+- The former residual flake in `app/test/lockout_persistence_test.dart` is fixed: the lock screen now reads time from an injectable `lockClockProvider`, so the test advances a fake clock instead of racing a 1.5 s wall-clock deadline during cold start.
+- The 16 screenshot goldens under `app/test/screenshots/` were regenerated on this machine with Flutter 3.47.6 (again after corrected privacy copy). Both CI workflows now pin the same 3.47.6, so CI runs against the version that baked them. They are still rasterisation-specific: a teammate on a different font/colour stack may see pixel diffs, so pin your toolchain before treating them as portable evidence.
 
-Source: `docs/TEST_PLAN.md` (FINAL VERIFICATION block) and `docs/CODE_REVIEW.md`. Earlier 206/21 and 217/16 test counts in those docs are intermediate, dated stages superseded by the 233/0 final block.
+Source: `docs/TEST_PLAN.md` (FINAL VERIFICATION block) and `docs/CODE_REVIEW.md`. Earlier 206/21 and 217/16 test counts in those docs are intermediate, dated stages superseded by the current run above (238 passed / 4 skipped / 0 failed). The 4 skips are environmental (`pdftotext`), not failures.
 
 ## Current status and honest limits
 
@@ -151,8 +151,8 @@ Read this before repeating any claim about Sakhi.
 2. **`mcp_bridge` is a stub.** `app/lib/features/mcp_bridge/` holds schema/interface definitions and the `mcp_actions` table only — there is no runtime MCP bridge or agent control.
 3. **Local-only, no cloud sync.** No account, cloud backup, analytics, or cross-device sync. Partner mode is opportunistic same-Wi-Fi LAN transfer with manual re-share — not continuous or remote sync.
 4. **Health insights are not diagnoses.** Irregular-cycle flags need at least 6 complete logged cycles, skip adolescents/undisclosed age, and never diagnose, score risk, or predict symptoms. Hormone views show typical patterns, not measured levels — Sakhi does not test hormones. The banned-phrase scan must stay passing.
-5. **Goldens are machine-specific.** See Verification above: regenerated here; Flutter pinning recommended.
-6. **One residual test flake.** See Verification above: `app/test/lockout_persistence_test.dart`, passed in isolation.
+5. **Goldens are rasterisation-specific.** Regenerated on Flutter 3.47.6, the version CI now pins; other font/colour stacks may still see pixel diffs.
+6. **No known residual test flake.** The lockout persistence test now uses an injected clock (see Verification).
 
 ## Demo and screenshots (placeholders)
 

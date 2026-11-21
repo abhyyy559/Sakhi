@@ -76,25 +76,54 @@ List<ScheduledReminder> computeReminders({
   DateTime? nextPeriodStart,
   DateTime? fertileWindowStart,
   int logNudgeDays = 7,
-  bool discreet = false,
+  bool discreet = true,
 }) {
   final reminders = <ScheduledReminder>[];
 
   DateTime at(int hour, int minute, DateTime day) =>
       DateTime(day.year, day.month, day.day, hour, minute);
 
+  /// Time to send a morning reminder tied to [day].
+  ///
+  /// If the natural 09:00 slot has already passed *today*, move it to
+  /// tomorrow morning instead of dropping it — e.g. a period due in two
+  /// days computed at noon must still produce an actionable reminder.
+  /// Predictions older than that stay dropped (no stale "buzz late").
+  DateTime? actionableMorning(DateTime day) {
+    final fireAt = at(9, 0, day);
+    if (fireAt.isAfter(now)) return fireAt;
+    final fireDate = DateTime(day.year, day.month, day.day);
+    final today = DateTime(now.year, now.month, now.day);
+    if (fireDate == today) {
+      return at(9, 0, today.add(const Duration(days: 1)));
+    }
+    return null;
+  }
+
+  int daysUntil(DateTime fireAt, DateTime event) =>
+      DateTime(event.year, event.month, event.day)
+          .difference(DateTime(fireAt.year, fireAt.month, fireAt.day))
+          .inDays;
+
   // Neutral copy used for every reminder in discreet mode.
   const discreetTitle = 'Sakhi';
   const discreetBody = 'A gentle reminder is waiting for you.';
 
   if (nextPeriodStart != null) {
-    final fireAt = at(9, 0, nextPeriodStart.subtract(const Duration(days: 2)));
-    if (fireAt.isAfter(now)) {
+    final fireAt = actionableMorning(
+      nextPeriodStart.subtract(const Duration(days: 2)),
+    );
+    if (fireAt != null) {
+      final days = daysUntil(fireAt, nextPeriodStart);
       reminders.add(
         ScheduledReminder(
           id: ReminderIds.periodDue,
           title: discreet ? discreetTitle : 'Period due soon',
-          body: discreet ? discreetBody : 'Your period is expected in 2 days. Stock up and be gentle with yourself.',
+          body: discreet
+              ? discreetBody
+              : 'Your period is expected in $days '
+                  'day${days == 1 ? '' : 's'}. '
+                  'Stock up and be gentle with yourself.',
           dateTime: fireAt,
         ),
       );
@@ -102,19 +131,20 @@ List<ScheduledReminder> computeReminders({
   }
 
   if (fertileWindowStart != null) {
-    final fireAt = at(
-      9,
-      0,
+    final fireAt = actionableMorning(
       fertileWindowStart.subtract(const Duration(days: 1)),
     );
-    if (fireAt.isAfter(now)) {
+    if (fireAt != null) {
+      final days = daysUntil(fireAt, fertileWindowStart);
       reminders.add(
         ScheduledReminder(
           id: ReminderIds.fertileWindow,
           title: discreet ? discreetTitle : 'Fertile window ahead',
           body: discreet
               ? discreetBody
-              : 'Your fertile window starts tomorrow.',
+              : days <= 0
+                  ? 'Your fertile window starts today.'
+                  : 'Your fertile window starts tomorrow.',
           dateTime: fireAt,
         ),
       );
