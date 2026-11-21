@@ -11,6 +11,7 @@ import 'package:sakhi/core/database/app_database.dart';
 import 'package:sakhi/core/database/database_provider.dart';
 import 'package:sakhi/core/theme/phase_colors.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
+import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
@@ -21,6 +22,23 @@ import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/irregularity_cards.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/supplies_section.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/symptom_chip.dart';
+import 'package:sakhi/motion/motion.dart';
+
+/// Redesign foreground helpers (the artboards are light; keep dark legible).
+bool _isDark(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark;
+
+Color _ink(BuildContext context) =>
+    _isDark(context) ? Colors.white : Redesign.ink;
+
+Color _muted(BuildContext context) =>
+    _isDark(context) ? const Color(0xFFB8AAA4) : Redesign.muted;
+
+Color _paper(BuildContext context) =>
+    _isDark(context) ? const Color(0xFF12100F) : Redesign.paper;
+
+BoxDecoration _card(BuildContext context) =>
+    _isDark(context) ? Redesign.darkCard : Redesign.card;
 
 /// Aggregated symptom counts across all daily logs.
 ///
@@ -49,15 +67,13 @@ class InsightsScreen extends ConsumerWidget {
     final cyclesAsync = ref.watch(cyclesStreamProvider);
 
     return Scaffold(
-      backgroundColor: SakhiColors.background,
-      appBar: AppBar(
-        title: Text('Insights', style: sakhiSerif(size: 24)),
-        backgroundColor: SakhiColors.background,
-      ),
-      body: cyclesAsync.when(
-        data: (cycles) => _InsightsBody(cycles: cycles),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Could not load data: $e')),
+      backgroundColor: _paper(context),
+      body: SafeArea(
+        child: cyclesAsync.when(
+          data: (cycles) => _InsightsBody(cycles: cycles),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Center(child: Text('Could not load data: $e')),
+        ),
       ),
       bottomNavigationBar: const SakhiNavBar(currentIndex: 3),
     );
@@ -80,14 +96,12 @@ class _InsightsBody extends ConsumerWidget {
     final stats = CycleStats.from(sortedAsc);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
       children: [
-        Text(
-          'Your patterns, at a glance',
-          style: Theme.of(context).textTheme.bodyLarge
-              ?.copyWith(color: SakhiColors.muted),
-        ),
-        const SizedBox(height: 16),
+        SakhiDisplay('Insights', size: 44, color: _ink(context)),
+        const SizedBox(height: 18),
+        _AverageHero(stats: stats),
+        const SizedBox(height: 20),
         // Irregular-cycle flags (or the keep-logging / adolescent note).
         // This is the ONLY surface flags appear on — never notifications,
         // the lock screen, widgets, or partner-mode auto-share.
@@ -97,17 +111,54 @@ class _InsightsBody extends ConsumerWidget {
           periodStartsAsc: sortedAsc.map((c) => c.startDate).toList(),
         ),
         _StatsGrid(stats: stats),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         _HormoneStrip(cycles: sortedAsc),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         // Commerce deep-links: small, non-pushy, external-only.
         const SuppliesSection(),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         _CycleHistoryCard(cycles: sortedAsc),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         _SymptomPatternsCard(),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         _DoctorExportCard(cycles: sortedAsc),
+      ],
+    );
+  }
+}
+
+/// Oversized average-cycle number with the period/cycle/regularity summary.
+class _AverageHero extends StatelessWidget {
+  const _AverageHero({required this.stats});
+
+  final CycleStats stats;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            SakhiDisplay(
+              stats.avgCycle == null ? '–' : '${stats.avgCycle}',
+              size: 96,
+              color: _ink(context),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              'days',
+              style: serifDisplay(30, color: _ink(context)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Your average cycle',
+          style: TextStyle(fontSize: 16, color: _muted(context)),
+        ),
       ],
     );
   }
@@ -120,44 +171,55 @@ class _StatsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-      childAspectRatio: 1.35,
-      children: [
-        _StatCard(
-          icon: Icons.refresh_rounded,
-          label: 'Avg cycle',
-          value: stats.avgCycle == null ? '—' : '${stats.avgCycle} days',
-          detail: stats.cycleCount > 1 ? 'last 3 cycles' : 'log more periods',
+    return Container(
+      margin: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: Redesign.hairline),
+          bottom: BorderSide(color: Redesign.hairline),
         ),
-        _StatCard(
-          icon: Icons.water_drop_outlined,
-          label: 'Avg period',
-          value: stats.avgPeriod == null
-              ? '—'
-              : '${stats.avgPeriod!.toStringAsFixed(1)} days',
-          detail: 'bleeding length',
-        ),
-        _StatCard(
-          icon: Icons.unfold_more_rounded,
-          label: 'Range',
-          value: (stats.shortest == null || stats.longest == null)
-              ? '—'
-              : '${stats.shortest}–${stats.longest} days',
-          detail: 'shortest · longest',
-        ),
-        _StatCard(
-          icon: Icons.show_chart_rounded,
-          label: 'Regularity',
-          value: stats.regularityLabel,
-          detail: stats.regularityDetail,
-        ),
-      ],
+      ),
+      child: Row(
+        children: [
+          _StatCard(
+            icon: Icons.refresh_rounded,
+            label: 'Avg cycle',
+            value: stats.avgCycle == null ? '—' : '${stats.avgCycle} days',
+            detail: stats.cycleCount > 1 ? 'last 3 cycles' : 'log more periods',
+          ),
+          _divider(),
+          _StatCard(
+            icon: Icons.water_drop_outlined,
+            label: 'Avg period',
+            value: stats.avgPeriod == null
+                ? '—'
+                : '${stats.avgPeriod!.toStringAsFixed(1)} days',
+            detail: 'bleeding length',
+          ),
+          _divider(),
+          _StatCard(
+            icon: Icons.unfold_more_rounded,
+            label: 'Range',
+            value: (stats.shortest == null || stats.longest == null)
+                ? '—'
+                : '${stats.shortest}–${stats.longest} days',
+            detail: 'shortest · longest',
+          ),
+          _divider(),
+          _StatCard(
+            icon: Icons.show_chart_rounded,
+            label: 'Regularity',
+            value: stats.regularityLabel,
+            detail: stats.regularityDetail,
+          ),
+        ],
+      ),
     );
+  }
+
+  Widget _divider() {
+    return Container(width: 1, height: 44, color: Redesign.hairline);
   }
 }
 
@@ -176,46 +238,37 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      decoration: sakhiCardDecoration(),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: SakhiColors.primaryTint,
-              borderRadius: BorderRadius.circular(12),
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Column(
+          children: [
+            Icon(icon, size: 18, color: Redesign.rose),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: serifDisplay(18, color: _ink(context)),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            alignment: Alignment.center,
-            child: Icon(icon, size: 20, color: SakhiColors.primary),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                value,
-                style: sakhiSerif(size: 19),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                '$label · $detail',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: SakhiColors.muted,
-                  fontSize: 11,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-        ],
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: TextStyle(fontSize: 11, color: _muted(context)),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            Text(
+              detail,
+              style: TextStyle(fontSize: 10, color: _muted(context)),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -233,7 +286,6 @@ class _HormoneStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final phase = phaseForDay(
@@ -241,22 +293,22 @@ class _HormoneStrip extends StatelessWidget {
       date: today,
     );
 
-    return GestureDetector(
-      onTap: () => context.push('/hormones?phase=${phase.name}'),
-      child: Semantics(
-        button: true,
-        label: 'Hormones across a typical cycle. Learn how hormones typically shift.',
+    return Semantics(
+      button: true,
+      label: 'Hormones across a typical cycle. Learn how hormones typically shift.',
+      child: PopOnTap(
+        onTap: () => context.push('/hormones?phase=${phase.name}'),
         child: Container(
-          decoration: sakhiCardDecoration(),
-          padding: const EdgeInsets.all(20),
+          decoration: _card(context),
+          padding: const EdgeInsets.all(18),
           child: Row(
             children: [
               Container(
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
+                  shape: BoxShape.circle,
                   color: phase.tint,
-                  borderRadius: BorderRadius.circular(14),
                 ),
                 alignment: Alignment.center,
                 child: Icon(
@@ -272,38 +324,23 @@ class _HormoneStrip extends StatelessWidget {
                   children: [
                     Text(
                       'Hormones across a typical cycle',
-                      style: sakhiSerif(size: 18),
+                      style: serifDisplay(19, color: _ink(context)),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     Text(
                       'How estrogen, progesterone, LH, FSH and testosterone '
                       'typically shift — and what that can feel like.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: SakhiColors.muted,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.4,
+                        color: _muted(context),
                       ),
                     ),
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: phase.color.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  phase.displayName,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: SakhiColors.text,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
-              const Icon(Icons.chevron_right_rounded, color: SakhiColors.muted),
+              const SizedBox(width: 8),
+              const Icon(Icons.chevron_right_rounded, color: Redesign.rose),
             ],
           ),
         ),
@@ -321,24 +358,24 @@ class _CycleHistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final recent = cycles.reversed.take(6).toList();
 
     return Container(
-      decoration: sakhiCardDecoration(),
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+      decoration: _card(context),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Cycle history', style: sakhiSerif(size: 19)),
+              Text(
+                'Cycle history',
+                style: serifDisplay(21, color: _ink(context)),
+              ),
               Text(
                 '${cycles.length} logged',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: SakhiColors.muted,
-                ),
+                style: TextStyle(fontSize: 12, color: _muted(context)),
               ),
             ],
           ),
@@ -351,9 +388,8 @@ class _CycleHistoryCard extends StatelessWidget {
               isLatest: i == 0,
             ),
             if (i < recent.length - 1)
-              const Divider(height: 1, color: SakhiColors.border, indent: 52),
+              const Divider(height: 1, color: Redesign.hairline, indent: 0),
           ],
-          const SizedBox(height: 8),
         ],
       ),
     );
@@ -373,7 +409,6 @@ class _CycleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final start = dateOnly(cycle.startDate);
     final next = nextStart;
     // Use the same sane-value filters as the doctor PDF and CycleStats so
@@ -394,74 +429,61 @@ class _CycleRow extends StatelessWidget {
         'period length unknown',
     ].join(' · ');
 
+    final fraction = cycleLength == null || cycleLength <= 0
+        ? 0.0
+        : (periodDays ?? 0) / cycleLength;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: CyclePhase.menstrual.color.withValues(
-                alpha: isLatest ? 0.22 : 0.12,
-              ),
-              border: isLatest
-                  ? Border.all(color: CyclePhase.menstrual.color, width: 1.5)
-                  : null,
-            ),
-            alignment: Alignment.center,
-            child: Icon(
-              Icons.water_drop_rounded,
-              size: 18,
-              color: CyclePhase.menstrual.color,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      formatDay(start),
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (isLatest) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: SakhiColors.primaryTint,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          'latest',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: SakhiColors.primary,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
+          Row(
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: CyclePhase.menstrual.color,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  detail,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: SakhiColors.muted,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  formatDay(start),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: _ink(context),
                   ),
                 ),
-              ],
+              ),
+              Text(
+                cycleLength == null ? '—' : '$cycleLength',
+                style: serifDisplay(19, color: _ink(context)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: Container(
+              height: 8,
+              color: Redesign.hairline.withValues(alpha: 0.6),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: fraction.clamp(0.0, 1.0),
+                  child: Container(color: CyclePhase.menstrual.color),
+                ),
+              ),
             ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            detail,
+            style: TextStyle(fontSize: 11, color: _muted(context)),
           ),
         ],
       ),
@@ -473,32 +495,25 @@ class _CycleRow extends StatelessWidget {
 class _SymptomPatternsCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final countsAsync = ref.watch(symptomCountsProvider);
 
     return Container(
-      decoration: sakhiCardDecoration(),
+      decoration: _card(context),
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Symptom patterns', style: sakhiSerif(size: 19)),
-          const SizedBox(height: 4),
           Text(
-            'What you log most often',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: SakhiColors.muted,
-            ),
+            'Most logged symptoms',
+            style: serifDisplay(21, color: _ink(context)),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           countsAsync.when(
             data: (counts) {
               if (counts.isEmpty) {
                 return Text(
                   'No symptoms logged yet — they will show up here as patterns emerge.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: SakhiColors.muted,
-                  ),
+                  style: TextStyle(fontSize: 14, color: _muted(context)),
                 );
               }
               final sorted = counts.entries.toList()
@@ -543,54 +558,43 @@ class _SymptomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 3,
-                ),
-                decoration: BoxDecoration(
-                  color: SakhiColors.primaryTint,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  '×$count',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: SakhiColors.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
+          SizedBox(
+            width: 112,
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 14, color: _ink(context)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: fraction.clamp(0.0, 1.0),
-              minHeight: 8,
-              backgroundColor: SakhiColors.border,
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                SakhiColors.primary,
+          const SizedBox(width: 12),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: Container(
+                height: 10,
+                color: Redesign.hairline.withValues(alpha: 0.6),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: fraction.clamp(0.0, 1.0),
+                    child: Container(color: Redesign.lavender),
+                  ),
+                ),
               ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 40,
+            child: Text(
+              '×$count',
+              textAlign: TextAlign.right,
+              style: serifDisplay(16, color: _ink(context)),
             ),
           ),
         ],
@@ -602,47 +606,52 @@ class _SymptomBar extends StatelessWidget {
 class _EmptyInsights extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 96,
-              height: 96,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: SakhiColors.primaryTint,
+    return SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 96,
+                height: 96,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Redesign.mintSurface,
+                  border: Border.all(
+                    color: CyclePhase.follicular.color.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: const Icon(
+                  Icons.bar_chart_rounded,
+                  size: 44,
+                  color: Redesign.rose,
+                ),
               ),
-              child: const Icon(
-                Icons.bar_chart_rounded,
-                size: 44,
-                color: SakhiColors.primary,
+              const SizedBox(height: 24),
+              Text(
+                'Insights unlock as you log',
+                style: serifDisplay(26, color: _ink(context)),
+                textAlign: TextAlign.center,
               ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Insights unlock as you log',
-              style: sakhiSerif(size: 24),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Log a couple of periods and daily check-ins, and Sakhi will start surfacing your cycle stats and symptom patterns here.',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: SakhiColors.muted,
+              const SizedBox(height: 12),
+              Text(
+                'Log a couple of periods and daily check-ins, and Sakhi will start surfacing your cycle stats and symptom patterns here.',
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 1.5,
+                  color: _muted(context),
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: () => context.go('/log'),
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Log today'),
-            ),
-          ],
+              const SizedBox(height: 24),
+              SakhiPrimaryButton(
+                label: 'Log today',
+                onPressed: () => context.go('/log'),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -711,9 +720,8 @@ class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Container(
-      decoration: sakhiCardDecoration(),
+      decoration: _card(context),
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -724,13 +732,13 @@ class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: SakhiColors.primaryTint,
-                  borderRadius: BorderRadius.circular(12),
+                  shape: BoxShape.circle,
+                  color: Redesign.rose.withValues(alpha: 0.10),
                 ),
                 alignment: Alignment.center,
                 child: const Icon(
                   Icons.picture_as_pdf_outlined,
-                  color: SakhiColors.primary,
+                  color: Redesign.rose,
                 ),
               ),
               const SizedBox(width: 12),
@@ -738,13 +746,18 @@ class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Doctor visit summary', style: sakhiSerif(size: 19)),
-                    const SizedBox(height: 2),
+                    Text(
+                      'Doctor visit summary',
+                      style: serifDisplay(20, color: _ink(context)),
+                    ),
+                    const SizedBox(height: 4),
                     Text(
                       'A one-page PDF of your cycle history — generated '
                       'on your phone, ready to share with your doctor.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: SakhiColors.muted,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.4,
+                        color: _muted(context),
                       ),
                     ),
                   ],
@@ -752,27 +765,43 @@ class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           SizedBox(
             width: double.infinity,
-            child: FilledButton.icon(
+            height: 52,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Redesign.rose,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               onPressed: _busy ? null : _export,
-              icon: _busy
+              child: _busy
                   ? const SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
                     )
-                  : const Icon(Icons.share_outlined),
-              label: Text(_busy ? 'Generating…' : 'Generate PDF'),
+                  : const Text('Generate PDF'),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text(
-            'Free forever. Nothing is uploaded — the PDF never leaves '
-            'your phone except through the share you choose.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: SakhiColors.muted,
+            'Free forever. The PDF is made on your phone; once you share '
+            'it, you control where it goes.',
+            style: TextStyle(
+              fontSize: 11,
+              height: 1.4,
+              color: _muted(context),
             ),
             textAlign: TextAlign.center,
           ),

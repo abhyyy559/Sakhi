@@ -1,4 +1,5 @@
-import 'dart:math' as math;
+import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,7 @@ import 'package:sakhi/core/routing/app_router.dart';
 import 'package:sakhi/core/theme/app_theme.dart';
 import 'package:sakhi/core/theme/phase_colors.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
+import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
@@ -21,6 +23,106 @@ import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_p
 import 'package:sakhi/features/partner_mode/presentation/providers/partner_providers.dart';
 import 'package:sakhi/features/health_connect/data/health_connect_gateway.dart';
 import 'package:sakhi/features/health_connect/data/repositories/health_connect_repository.dart';
+import 'package:sakhi/motion/motion.dart';
+
+const _roseTint = Color(0xFFFBE7EA);
+const _softBeige = Color(0xFFF4E9E2);
+const _progressIdle = Color(0xFFE7D9D2);
+
+TextStyle _display(double size, {Color color = Redesign.ink}) => TextStyle(
+  fontFamily: 'Georgia',
+  fontFamilyFallback: const ['serif'],
+  fontSize: size,
+  fontWeight: FontWeight.w600,
+  letterSpacing: -0.9,
+  height: 1.12,
+  color: color,
+);
+
+TextStyle _bodyText(ThemeData theme) =>
+    theme.textTheme.bodyLarge?.copyWith(
+      color: Redesign.muted,
+      fontSize: 16,
+      height: 1.5,
+    ) ??
+    const TextStyle(fontSize: 16, color: Redesign.muted, height: 1.5);
+
+/// Scroll-safe page shell used by every onboarding step.
+///
+/// The page's own Column is the direct child of [IntrinsicHeight] (no extra
+/// flex wrapper): during intrinsic measurement a Column with [Spacer]s must
+/// not be laid out with unbounded height.
+Widget _pageShell(Widget child) => LayoutBuilder(
+  builder: (context, constraints) => SingleChildScrollView(
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: constraints.maxHeight),
+      child: IntrinsicHeight(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(28, 28, 28, 20),
+          child: child,
+        ),
+      ),
+    ),
+  ),
+);
+
+Widget _actionArea(Widget child) => Padding(
+  padding: const EdgeInsets.only(top: 20),
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const Divider(height: 1, color: Redesign.hairline),
+      const SizedBox(height: 20),
+      child,
+    ],
+  ),
+);
+
+Widget _primaryButton(
+  String label,
+  VoidCallback? onPressed, {
+  bool loading = false,
+  Color color = Redesign.rose,
+  Color textColor = Colors.white,
+}) {
+  return SizedBox(
+    width: double.infinity,
+    height: 56,
+    child: FilledButton(
+      style: FilledButton.styleFrom(
+        backgroundColor: color,
+        foregroundColor: textColor,
+        disabledBackgroundColor: color.withValues(alpha: 0.35),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        elevation: 0,
+      ),
+      onPressed: onPressed,
+      child: loading
+          ? const SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: Colors.white,
+              ),
+            )
+          : Text(label),
+    ),
+  );
+}
+
+Widget _secondaryButton(String label, VoidCallback onPressed) => TextButton(
+  onPressed: onPressed,
+  child: Text(
+    label,
+    style: const TextStyle(
+      color: Redesign.rose,
+      fontSize: 15,
+      fontWeight: FontWeight.w700,
+    ),
+  ),
+);
 
 /// First-launch flow: welcome → role → identity → privacy → permissions →
 /// last period date (or a supporter welcome page instead of the date page).
@@ -86,6 +188,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       // before the flag commits makes the redirect bounce back to
       // onboarding for a frame.
       await ref.read(onboardingStateProvider.notifier).complete();
+      if (!mounted) return;
+      // The four-phase ring celebrates setup finishing; never blocks the
+      // route (in debug/tests this resolves immediately).
+      await SakhiRewards.play(context, Reward.allSet);
       if (mounted) {
         context.go(role == UserRole.supporter ? '/partner' : '/home');
       }
@@ -95,21 +201,38 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   void _nextPage() {
-    _pageController.nextPage(
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeOutCubic,
+    // One signature motion per step: the page tears, then the next page rises.
+    unawaited(
+      SakhiRewards.play(
+        context,
+        Reward.pageTear,
+        midpointMs: 180,
+        onMidpoint: () => _pageController.nextPage(
+          duration: SakhiMotion.page,
+          curve: SakhiMotion.signature,
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final dark = _page == 0;
     return Scaffold(
+      backgroundColor: dark ? Redesign.night : Redesign.paper,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        foregroundColor: dark ? Redesign.paper : Redesign.ink,
         actions: [
           TextButton(
             onPressed: () => _finish(saveCycle: false),
-            child: const Text('Skip'),
+            child: Text(
+              'Skip',
+              style: TextStyle(
+                color: dark ? Redesign.paper : Redesign.rose,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ],
       ),
@@ -182,19 +305,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 ],
               ),
             ),
-            _Dots(count: 6, active: _page),
-            const SizedBox(height: 24),
-            Padding(
-              padding: EdgeInsets.only(
-                bottom: math.max(8.0, MediaQuery.of(context).padding.bottom),
-              ),
-              child: Text(
-                'Sakhi · your cycle companion',
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
-                ),
-              ),
-            ),
+            if (!dark) ...[
+              _ProgressBars(count: 6, active: _page),
+              const SizedBox(height: 20),
+            ],
           ],
         ),
       ),
@@ -202,166 +316,91 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 }
 
-/// Slow-rotating, gently pulsing orb blending all four phase colors.
-class _PhaseOrb extends StatefulWidget {
-  const _PhaseOrb();
-
-  @override
-  State<_PhaseOrb> createState() => _PhaseOrbState();
-}
-
-class _PhaseOrbState extends State<_PhaseOrb> with TickerProviderStateMixin {
-  static const _size = 230.0;
-
-  late final AnimationController _spin;
-  late final AnimationController _pulse;
-
-  @override
-  void initState() {
-    super.initState();
-    _spin = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 16),
-    )..repeat();
-    _pulse = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 3),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _spin.dispose();
-    _pulse.dispose();
-    super.dispose();
-  }
+/// Soft four-colour orb with a hairline orbit and a rose marker, echoing the
+/// welcome artboard. Static on purpose: it is calm and honours reduce-motion.
+class _WelcomeOrb extends StatelessWidget {
+  const _WelcomeOrb();
 
   @override
   Widget build(BuildContext context) {
-    final colors = [
-      CyclePhase.menstrual.color,
-      CyclePhase.follicular.color,
-      CyclePhase.ovulatory.color,
-      CyclePhase.luteal.color,
-    ];
-    return AnimatedBuilder(
-      animation: Listenable.merge([_spin, _pulse]),
-      builder: (context, _) {
-        final scale = 1.0 + 0.05 * Curves.easeInOut.transform(_pulse.value);
-        return Transform.scale(
-          scale: scale,
-          child: Container(
-            width: _size,
-            height: _size,
+    return SizedBox(
+      width: 292,
+      height: 292,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: 258,
+            height: 258,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: CyclePhase.menstrual.color.withValues(alpha: 0.35),
-                  blurRadius: 56,
-                  spreadRadius: 6,
-                ),
-                BoxShadow(
-                  color: CyclePhase.luteal.color.withValues(alpha: 0.22),
-                  blurRadius: 80,
-                  spreadRadius: 10,
-                ),
-              ],
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.18),
+                width: 1.2,
+              ),
             ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Transform.rotate(
-                  angle: _spin.value * 2 * math.pi,
-                  child: Container(
-                    width: _size,
-                    height: _size,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: SweepGradient(
-                        colors: [...colors, colors.first],
-                      ),
+          ),
+          ClipOval(
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+              child: SizedBox(
+                width: 228,
+                height: 228,
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: Container(color: Redesign.night)),
+                    Positioned(
+                      top: -18,
+                      left: -18,
+                      child: _orbBlob(CyclePhase.menstrual.color),
                     ),
-                  ),
+                    Positioned(
+                      top: -18,
+                      right: -18,
+                      child: _orbBlob(CyclePhase.follicular.color),
+                    ),
+                    Positioned(
+                      bottom: -18,
+                      right: -18,
+                      child: _orbBlob(CyclePhase.ovulatory.color),
+                    ),
+                    Positioned(
+                      bottom: -18,
+                      left: -18,
+                      child: _orbBlob(CyclePhase.luteal.color),
+                    ),
+                  ],
                 ),
-                Container(
-                  width: _size * 0.66,
-                  height: _size * 0.66,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Theme.of(context).scaffoldBackgroundColor,
-                    boxShadow: const [sakhiSoftShadow],
-                  ),
-                  child: const Icon(
-                    Icons.favorite_rounded,
-                    size: 56,
-                    color: sakhiBlushRose,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-        );
-      },
-    );
-  }
-}
-
-/// Soft ambient background blobs in phase colors.
-class _AmbientBackground extends StatelessWidget {
-  const _AmbientBackground();
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Positioned(
-          top: -70,
-          right: -70,
-          child: _BlurBlob(
-            size: 220,
-            color: CyclePhase.menstrual.color.withValues(alpha: 0.16),
+          const Positioned(
+            top: 16,
+            right: 32,
+            child: SizedBox(
+              width: 14,
+              height: 14,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Redesign.rose,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
           ),
-        ),
-        Positioned(
-          bottom: 60,
-          left: -80,
-          child: _BlurBlob(
-            size: 240,
-            color: CyclePhase.luteal.color.withValues(alpha: 0.14),
-          ),
-        ),
-        Positioned(
-          top: 200,
-          left: -60,
-          child: _BlurBlob(
-            size: 160,
-            color: CyclePhase.follicular.color.withValues(alpha: 0.12),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _BlurBlob extends StatelessWidget {
-  const _BlurBlob({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: color,
-        boxShadow: [BoxShadow(color: color, blurRadius: 90, spreadRadius: 20)],
+        ],
       ),
     );
   }
+
+  Widget _orbBlob(Color color) => Container(
+    width: 150,
+    height: 150,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: color.withValues(alpha: 0.85),
+    ),
+  );
 }
 
 class _WelcomePage extends StatelessWidget {
@@ -371,44 +410,35 @@ class _WelcomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Stack(
-      children: [
-        const _AmbientBackground(),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 36),
-          child: Column(
-            children: [
-              const Spacer(flex: 2),
-              const _PhaseOrb(),
-              const SizedBox(height: 48),
-              Text(
-                'Your cycle,\nbeautifully understood.',
-                textAlign: TextAlign.center,
-                style: serifDisplay(36, color: theme.colorScheme.onSurface),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Sakhi learns your rhythm and turns it into calm, '
-                'clear insight — designed around you.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const Spacer(flex: 3),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: onNext,
-                  child: const Text('Get started'),
-                ),
-              ),
-              const SizedBox(height: 24),
-            ],
+    return _pageShell(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Spacer(flex: 3),
+          const Center(child: _WelcomeOrb()),
+          const Spacer(flex: 2),
+          SakhiDisplay(
+            'Your cycle,\nunderstood.',
+            size: 44,
+            color: Colors.white,
           ),
-        ),
-      ],
+          const SizedBox(height: 18),
+          Text(
+            'No account, no cloud. Everything stays on this phone.',
+            style: _bodyText(Theme.of(context))
+                .copyWith(color: const Color(0xFFB9B1AB), fontSize: 17),
+          ),
+          const Spacer(flex: 2),
+          _actionArea(
+            _primaryButton(
+              'Get started',
+              onNext,
+              color: Redesign.paper,
+              textColor: Redesign.ink,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -433,57 +463,33 @@ class _RolePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    const icons = {
-      UserRole.tracker: Icons.water_drop_outlined,
-      UserRole.supporter: Icons.favorite_outline,
-      UserRole.explorer: Icons.explore_outlined,
-    };
-    return Stack(
-      children: [
-        const _AmbientBackground(),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 36),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-              Text(
-                'What brings you\nto Sakhi?',
-                textAlign: TextAlign.center,
-                style: serifDisplay(32, color: theme.colorScheme.onSurface),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'This shapes what Sakhi shows you.\n'
-                'You can change it later in Settings.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 32),
-              for (final role in UserRole.values)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _ChoiceCard(
-                    icon: icons[role]!,
-                    title: role.label,
-                    text: role.description,
-                    selected: selected == role,
-                    onTap: () => onChanged(role),
-                  ),
-                ),
-              const Spacer(),
-              FilledButton(
-                onPressed: selected == null ? null : onNext,
-                child: const Text('Continue'),
-              ),
-              const SizedBox(height: 24),
-            ],
+    return _pageShell(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SakhiDisplay('What brings you\nto Sakhi?', size: 36),
+          const SizedBox(height: 10),
+          Text(
+            'You can change this later in Settings.',
+            style: _bodyText(Theme.of(context)),
           ),
-        ),
-      ],
+          const SizedBox(height: 28),
+          for (final role in UserRole.values)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _ChoiceCard(
+                title: role.label,
+                text: role.description,
+                selected: selected == role,
+                onTap: () => onChanged(role),
+              ),
+            ),
+          const Spacer(),
+          _actionArea(
+            _primaryButton('Continue', selected == null ? null : onNext),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -503,69 +509,65 @@ class _IdentityPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Stack(
-      children: [
-        const _AmbientBackground(),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 36),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    return _pageShell(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SakhiDisplay('How do you\nidentify?', size: 36),
+          const SizedBox(height: 10),
+          Text(
+            'Stored on this phone only.\n'
+            'It never changes what Sakhi shows you.',
+            style: _bodyText(Theme.of(context)),
+          ),
+          const SizedBox(height: 28),
+          Wrap(
+            alignment: WrapAlignment.start,
+            spacing: 10,
+            runSpacing: 10,
             children: [
-              const Spacer(),
-              Text(
-                'How do you\nidentify?',
-                textAlign: TextAlign.center,
-                style: serifDisplay(32, color: theme.colorScheme.onSurface),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Stored on this phone only.\n'
-                'It never changes what Sakhi shows you.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+              for (final value in GenderIdentity.values)
+                ChoiceChip(
+                  label: Text(value.label),
+                  selected: selected == value,
+                  showCheckmark: false,
+                  shape: const StadiumBorder(),
+                  side: BorderSide(
+                    color: selected == value
+                        ? Redesign.rose
+                        : Redesign.hairline,
+                    width: selected == value ? 1.5 : 1,
+                  ),
+                  backgroundColor: Colors.white,
+                  selectedColor: _roseTint,
+                  labelStyle: TextStyle(
+                    color: selected == value ? Redesign.roseDark : Redesign.ink,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                  ),
+                  onSelected: (on) => onChanged(on ? value : null),
                 ),
-              ),
-              const SizedBox(height: 32),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final value in GenderIdentity.values)
-                    ChoiceChip(
-                      label: Text(value.label),
-                      selected: selected == value,
-                      onSelected: (on) => onChanged(on ? value : null),
-                    ),
-                ],
-              ),
-              const Spacer(),
-              FilledButton(
-                onPressed: selected == null ? null : onNext,
-                child: const Text('Continue'),
-              ),
-              const SizedBox(height: 24),
             ],
           ),
-        ),
-      ],
+          const Spacer(),
+          _actionArea(
+            _primaryButton('Continue', selected == null ? null : onNext),
+          ),
+        ],
+      ),
     );
   }
 }
 
-/// Tappable option card with a selected state, in the _PrivacyRow idiom.
+/// Tappable option card with a selected state, in the privacy-row idiom.
 class _ChoiceCard extends StatelessWidget {
   const _ChoiceCard({
-    required this.icon,
     required this.title,
     required this.text,
     required this.selected,
     required this.onTap,
   });
 
-  final IconData icon;
   final String title;
   final String text;
   final bool selected;
@@ -573,52 +575,67 @@ class _ChoiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return InkWell(
+    return PopOnTap(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(sakhiCardRadius),
       child: Container(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
         decoration: BoxDecoration(
-          // Theme-aware: hard white cards are unreadable in dark mode
-          // (near-white text on white).
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(sakhiCardRadius),
+          color: selected ? _roseTint : Colors.white,
+          borderRadius: BorderRadius.circular(Redesign.radius),
           border: Border.all(
-            color: selected ? sakhiBlushRose : theme.colorScheme.outlineVariant,
-            width: selected ? 2 : 1,
+            color: selected ? Redesign.rose : Redesign.hairline,
+            width: selected ? 1.5 : 1,
           ),
-          boxShadow: const [sakhiSoftShadow],
         ),
         child: Row(
           children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: sakhiBlushRose.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(icon, color: sakhiBlushRose),
-            ),
-            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: theme.textTheme.titleSmall),
-                  const SizedBox(height: 2),
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: Redesign.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
                   Text(
                     text,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.45,
+                      color: Redesign.muted,
                     ),
                   ),
                 ],
               ),
             ),
-            if (selected)
-              const Icon(Icons.check_circle_rounded, color: sakhiBlushRose),
+            const SizedBox(width: 14),
+            Container(
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected ? Redesign.rose : Redesign.hairline,
+                  width: 1.5,
+                ),
+              ),
+              child: selected
+                  ? const Padding(
+                      padding: EdgeInsets.all(4),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Redesign.rose,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    )
+                  : null,
+            ),
           ],
         ),
       ),
@@ -636,64 +653,83 @@ class _SupporterDonePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Stack(
-      children: [
-        const _AmbientBackground(),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 36),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-              Container(
-                width: 88,
-                height: 88,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: sakhiBlushRose.withValues(alpha: 0.12),
-                  boxShadow: const [sakhiSoftShadow],
-                ),
-                child: const Icon(
-                  Icons.favorite_rounded,
-                  size: 40,
-                  color: sakhiBlushRose,
-                ),
-              ),
-              const SizedBox(height: 32),
-              Text(
-                'Ready when\nthey are.',
-                textAlign: TextAlign.center,
-                style: serifDisplay(32, color: theme.colorScheme.onSurface),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'You\u2019ll see only the summaries they choose to share — '
-                'nothing more. They can stop sharing anytime.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const Spacer(),
-              FilledButton(
-                onPressed: saving ? null : onStart,
-                child: saving
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Text('Get started'),
-              ),
-              const SizedBox(height: 24),
-            ],
+    return _pageShell(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Spacer(flex: 2),
+          const Center(child: _OverlappingCircles()),
+          const SizedBox(height: 40),
+          SakhiDisplay('Ready when\nthey are.', size: 38),
+          const SizedBox(height: 14),
+          Text(
+            'When they share their cycle with you, it appears in the '
+            'Partner tab. Nothing is shared until they choose.',
+            textAlign: TextAlign.center,
+            style: _bodyText(Theme.of(context)),
           ),
-        ),
-      ],
+          const Spacer(flex: 2),
+          _actionArea(
+            _primaryButton(
+              'Get started',
+              saving ? null : onStart,
+              loading: saving,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OverlappingCircles extends StatelessWidget {
+  const _OverlappingCircles();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 200,
+      height: 110,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned(
+            left: 12,
+            child: Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Redesign.ink, width: 2),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 12,
+            child: Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Redesign.rose, width: 2),
+              ),
+            ),
+          ),
+          const Positioned(
+            top: 0,
+            child: SizedBox(
+              width: 14,
+              height: 14,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Redesign.rose,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -705,79 +741,53 @@ class _PrivacyPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Stack(
-      children: [
-        const _AmbientBackground(),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 36),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-              Container(
-                width: 88,
-                height: 88,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: CyclePhase.follicular.color.withValues(alpha: 0.16),
-                  boxShadow: const [sakhiSoftShadow],
-                ),
-                child: Icon(
-                  Icons.lock_rounded,
-                  size: 40,
-                  color: CyclePhase.follicular.color,
-                ),
-              ),
-              const SizedBox(height: 32),
-              Text(
-                'Private by design.',
-                textAlign: TextAlign.center,
-                style: serifDisplay(34, color: theme.colorScheme.onSurface),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Sakhi works without an account and without a cloud.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 36),
-              const _PrivacyRow(
-                icon: Icons.person_off_outlined,
-                title: 'No account',
-                text: 'Nothing ties your logs to an identity.',
-              ),
-              const SizedBox(height: 14),
-              const _PrivacyRow(
-                icon: Icons.cloud_off_outlined,
-                title: 'No cloud',
-                text: 'Your data stays in this app, on this device.',
-              ),
-              const SizedBox(height: 14),
-              const _PrivacyRow(
-                icon: Icons.visibility_off_outlined,
-                title: 'No analytics',
-                text: "We can't see what you log. Neither can advertisers.",
-              ),
-              const SizedBox(height: 28),
-              Text(
-                'Your cycle data is encrypted at rest on this device. '
-                'Your phone\u2019s lock screen adds another layer of privacy.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall,
-              ),
-              const Spacer(),
-              FilledButton(
-                onPressed: onNext,
-                child: const Text('I love that — continue'),
-              ),
-              const SizedBox(height: 24),
-            ],
+    return _pageShell(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SakhiDisplay('Private by design.', size: 38),
+          const SizedBox(height: 10),
+          Text(
+            'Sakhi works without an account and without a cloud.',
+            style: _bodyText(Theme.of(context)),
           ),
-        ),
-      ],
+          const SizedBox(height: 24),
+          const _PrivacyRow(
+            icon: Icons.person_off_outlined,
+            title: 'No account',
+            text: 'Nothing ties your logs to an identity.',
+          ),
+          const _PrivacyRow(
+            icon: Icons.cloud_off_outlined,
+            title: 'No cloud',
+            text: 'Your data stays in this app, on this device.',
+          ),
+          const _PrivacyRow(
+            icon: Icons.visibility_off_outlined,
+            title: 'No analytics',
+            text: "We can't see what you log. Neither can advertisers.",
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: _softBeige,
+              borderRadius: BorderRadius.circular(Redesign.radius),
+            ),
+            child: Text(
+              'Your cycle data is encrypted at rest on this device. '
+              'Your phone\u2019s lock screen adds another layer of privacy.',
+              style: const TextStyle(
+                fontSize: 14,
+                height: 1.5,
+                color: Redesign.muted,
+              ),
+            ),
+          ),
+          const Spacer(),
+          _actionArea(_primaryButton('I love that — continue', onNext)),
+        ],
+      ),
     );
   }
 }
@@ -795,35 +805,45 @@ class _PrivacyRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        // Theme-aware (see _ChoiceCard): hard white is unreadable in dark.
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(sakhiCardRadius),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-        boxShadow: const [sakhiSoftShadow],
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Redesign.hairline)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: sakhiBlushRose.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(16),
+            width: 46,
+            height: 46,
+            decoration: const BoxDecoration(
+              color: _roseTint,
+              shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: sakhiBlushRose),
+            child: Icon(icon, color: Redesign.rose, size: 22),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: theme.textTheme.titleSmall),
-                const SizedBox(height: 2),
-                Text(text, style: theme.textTheme.bodyMedium),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: Redesign.ink,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  text,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    height: 1.4,
+                    color: Redesign.muted,
+                  ),
+                ),
               ],
             ),
           ),
@@ -908,168 +928,150 @@ class _PermissionsPageState extends ConsumerState<_PermissionsPage> {
     final permanentlyDenied = _status?.isPermanentlyDenied ?? false;
     final denied = _status != null && !granted && !permanentlyDenied;
 
-    return Stack(
-      children: [
-        const _AmbientBackground(),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 36),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-              Container(
-                width: 88,
-                height: 88,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: granted
-                      ? CyclePhase.follicular.color.withValues(alpha: 0.16)
-                      : sakhiBlushRose.withValues(alpha: 0.12),
-                  boxShadow: const [sakhiSoftShadow],
-                ),
-                child: Icon(
-                  granted
-                      ? Icons.notifications_active_rounded
-                      : Icons.notifications_outlined,
-                  size: 40,
-                  color: granted ? CyclePhase.follicular.color : sakhiBlushRose,
-                ),
-              ),
-              const SizedBox(height: 32),
-              Text(
-                granted
-                    ? 'You\u2019re all set.'
-                    : 'Gentle reminders,\nonly with your okay.',
-                textAlign: TextAlign.center,
-                style: serifDisplay(34, color: theme.colorScheme.onSurface),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                granted
-                    ? 'Sakhi will nudge you at the right moments — '
-                          'everything still stays on this device.'
-                    : 'Sakhi can nudge you at the right moments. '
-                          'Everything is computed on your device — a reminder '
-                          'never sends your health data anywhere.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 36),
-              const _PrivacyRow(
-                icon: Icons.event_rounded,
-                title: 'Period due soon',
-                text: 'A quiet heads-up a day or two before it starts.',
-              ),
-              const SizedBox(height: 14),
-              const _PrivacyRow(
-                icon: Icons.favorite_rounded,
-                title: 'Fertile window',
-                text: 'Know your most fertile days ahead of time.',
-              ),
-              const SizedBox(height: 14),
-              const _PrivacyRow(
-                icon: Icons.edit_note_rounded,
-                title: 'Log nudges',
-                text: 'A soft prompt if you forget to log for a few days.',
-              ),
-              const SizedBox(height: 28),
-              if (denied)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    'No problem — reminders stay off. '
-                    'You can turn them on later from your phone\u2019s Settings.',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
-              if (permanentlyDenied)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    'Notifications are turned off for Sakhi in your phone\u2019s '
-                    'Settings. Flip them on there if you change your mind.',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
-              const Spacer(),
-              if (granted)
-                FilledButton(
-                  onPressed: widget.onNext,
-                  child: const Text('Continue'),
-                )
-              else if (permanentlyDenied)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    FilledButton(
-                      onPressed: () => openAppSettings(),
-                      child: const Text('Open Settings'),
-                    ),
-                    const SizedBox(height: 12),
-                    TextButton(
-                      onPressed: widget.onNext,
-                      child: const Text('Continue without reminders'),
-                    ),
-                  ],
-                )
-              else if (denied)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    FilledButton(
-                      onPressed: _requesting ? null : _request,
-                      child: _requesting
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text('Try again'),
-                    ),
-                    const SizedBox(height: 12),
-                    TextButton(
-                      onPressed: widget.onNext,
-                      child: const Text('Continue'),
-                    ),
-                  ],
-                )
-              else
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    FilledButton(
-                      onPressed: _requesting ? null : _request,
-                      child: _requesting
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text('Enable notifications'),
-                    ),
-                    const SizedBox(height: 12),
-                    TextButton(
-                      onPressed: widget.onNext,
-                      child: const Text('Not now'),
-                    ),
-                  ],
-                ),
-              const _HealthConnectOptIn(),
-              const SizedBox(height: 24),
-            ],
+    return _pageShell(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: _ReminderTarget(blocked: permanentlyDenied, on: granted),
           ),
-        ),
-      ],
+          const SizedBox(height: 28),
+          Text(
+            granted
+                ? 'You\u2019re all set.'
+                : permanentlyDenied
+                ? 'Reminders are blocked'
+                : 'Quiet, helpful reminders',
+            textAlign: TextAlign.center,
+            style: _display(34),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            granted
+                ? 'Sakhi will nudge you at the right moments — '
+                      'everything still stays on this device.'
+                : permanentlyDenied
+                ? 'Turn them on for Sakhi in your phone\u2019s '
+                      'Settings. You can carry on without them.'
+                : 'A gentle heads-up before your period and fertile '
+                      'window. You can make them discreet at any time.',
+            textAlign: TextAlign.center,
+            style: _bodyText(theme),
+          ),
+          const Spacer(),
+          if (denied)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                'No problem — reminders stay off. '
+                'You can turn them on later from your phone\u2019s Settings.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: Redesign.muted,
+                ),
+              ),
+            ),
+          if (permanentlyDenied)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                'Notifications are turned off for Sakhi in your phone\u2019s '
+                'Settings. Flip them on there if you change your mind.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: Redesign.muted,
+                ),
+              ),
+            ),
+          _actionArea(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (granted)
+                  _primaryButton('Continue', widget.onNext)
+                else if (permanentlyDenied) ...[
+                  _primaryButton('Open Settings', openAppSettings),
+                  const SizedBox(height: 10),
+                  _secondaryButton('Continue without reminders', widget.onNext),
+                ] else if (denied) ...[
+                  _primaryButton(
+                    _requesting ? 'Trying…' : 'Try again',
+                    _requesting ? null : _request,
+                    loading: _requesting,
+                  ),
+                  const SizedBox(height: 10),
+                  _secondaryButton('Continue', widget.onNext),
+                ] else ...[
+                  _primaryButton(
+                    _requesting ? 'Turning on…' : 'Turn on reminders',
+                    _requesting ? null : _request,
+                    loading: _requesting,
+                  ),
+                  const SizedBox(height: 10),
+                  _secondaryButton('Not now', widget.onNext),
+                ],
+                const SizedBox(height: 10),
+                const _HealthConnectOptIn(),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReminderTarget extends StatelessWidget {
+  const _ReminderTarget({required this.blocked, required this.on});
+
+  final bool blocked;
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 220,
+      height: 220,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          for (final size in <double>[220, 166, 112])
+            Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Redesign.hairline),
+              ),
+            ),
+          Container(
+            width: 112,
+            height: 112,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: blocked
+                  ? const Color(0xFFE4DDD5)
+                  : _roseTint.withValues(alpha: 0.8),
+            ),
+          ),
+          Positioned(
+            top: 38,
+            right: 52,
+            child: Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: blocked
+                    ? const Color(0xFF8E837C)
+                    : (on
+                          ? Redesign.rose
+                          : Redesign.rose.withValues(alpha: 0.7)),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1147,9 +1149,7 @@ class _HealthConnectOptInState extends ConsumerState<_HealthConnectOptIn> {
             const SizedBox(width: 6),
             Text(
               'Activity data connected',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: SakhiColors.muted,
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: Redesign.muted),
             ),
           ],
         ),
@@ -1188,133 +1188,68 @@ class _DatePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Stack(
-      children: [
-        const _AmbientBackground(),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 36),
-          // Scroll-safe: at phone test size the content fits and the
-          // spacers distribute it; on short screens it scrolls instead of
-          // overflowing once the age-range block is added.
-          child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: IntrinsicHeight(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Spacer(),
-                      Text(
-                        'When did your\nlast period start?',
-                        textAlign: TextAlign.center,
-                        style: serifDisplay(
-                          32,
-                          color: theme.colorScheme.onSurface,
+    return _pageShell(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SakhiDisplay('When did your\nlast period start?', size: 34),
+          const SizedBox(height: 10),
+          Text(
+            'This calibrates your predictions.\nYou can adjust it later.',
+            style: _bodyText(Theme.of(context)),
+          ),
+          const SizedBox(height: 24),
+          PopOnTap(
+            onTap: onPickDate,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(Redesign.radius),
+                border: Border.all(color: Redesign.rose, width: 1.5),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Start date',
+                          style: TextStyle(fontSize: 13, color: Redesign.muted),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'This calibrates your predictions.\nYou can adjust it later.',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                        const SizedBox(height: 4),
+                        Text(
+                          DateFormat('EEE, d MMMM').format(selected),
+                          style: _display(26),
                         ),
-                      ),
-                      const SizedBox(height: 32),
-                      InkWell(
-                        onTap: onPickDate,
-                        borderRadius: BorderRadius.circular(28),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 28,
-                            horizontal: 24,
-                          ),
-                          decoration: BoxDecoration(
-                            // Theme-aware (see _ChoiceCard): hard white is
-                            // unreadable in dark mode.
-                            color: theme.colorScheme.surface,
-                            borderRadius: BorderRadius.circular(28),
-                            border: Border.all(
-                              color: theme.colorScheme.outlineVariant,
-                            ),
-                            boxShadow: const [sakhiSoftShadow],
-                          ),
-                          child: Column(
-                            children: [
-                              Text(
-                                DateFormat('EEEE').format(selected),
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  color: sakhiBlushRose,
-                                  letterSpacing: 1.4,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                DateFormat('d').format(selected),
-                                style: serifDisplay(
-                                  72,
-                                  color: theme.colorScheme.onSurface,
-                                ),
-                              ),
-                              Text(
-                                DateFormat('MMMM yyyy').format(selected),
-                                style: serifHeadline(
-                                  20,
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(
-                                    Icons.calendar_today_outlined,
-                                    size: 16,
-                                    color: sakhiBlushRose,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'Tap to change',
-                                    style: theme.textTheme.labelLarge?.copyWith(
-                                      color: sakhiBlushRose,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      _AgeRangeCard(
-                        selected: ageRange,
-                        onChanged: onAgeRangeChanged,
-                      ),
-                      const Spacer(),
-                      FilledButton(
-                        onPressed: saving ? null : onStart,
-                        child: saving
-                            ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.5,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text('Begin tracking'),
-                      ),
-                      const SizedBox(height: 24),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
+                  const Text(
+                    'Change',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: Redesign.rose,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-        ),
-      ],
+          const SizedBox(height: 24),
+          _AgeRangeCard(selected: ageRange, onChanged: onAgeRangeChanged),
+          const Spacer(),
+          _actionArea(
+            _primaryButton(
+              'Begin tracking',
+              saving ? null : onStart,
+              loading: saving,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1330,7 +1265,6 @@ class _AgeRangeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     const options = [
       (AgeRange.under18, 'Under 18'),
       (AgeRange.adult, '18 or older'),
@@ -1341,29 +1275,37 @@ class _AgeRangeCard extends StatelessWidget {
       children: [
         Text(
           'How old are you? (optional)',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(fontWeight: FontWeight.w700, color: Redesign.ink),
         ),
         const SizedBox(height: 4),
-        Text(
+        const Text(
           'Only used to tune health insights on this device.',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          style: TextStyle(fontSize: 13, color: Redesign.muted),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
+          alignment: WrapAlignment.start,
+          spacing: 10,
+          runSpacing: 10,
           children: [
             for (final (value, label) in options)
               ChoiceChip(
                 label: Text(label),
                 selected: selected == value,
+                showCheckmark: false,
+                shape: const StadiumBorder(),
+                side: BorderSide(
+                  color: selected == value ? Redesign.rose : Redesign.hairline,
+                  width: selected == value ? 1.5 : 1,
+                ),
+                backgroundColor: Colors.white,
+                selectedColor: _roseTint,
+                labelStyle: TextStyle(
+                  color: selected == value ? Redesign.roseDark : Redesign.ink,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                ),
                 onSelected: (on) => onChanged(on ? value : null),
               ),
           ],
@@ -1373,32 +1315,34 @@ class _AgeRangeCard extends StatelessWidget {
   }
 }
 
-class _Dots extends StatelessWidget {
-  const _Dots({required this.count, required this.active});
+class _ProgressBars extends StatelessWidget {
+  const _ProgressBars({required this.count, required this.active});
 
   final int count;
   final int active;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(count, (i) {
-        final isActive = i == active;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOutCubic,
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          width: isActive ? 28 : 8,
-          height: 8,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(4),
-            color: isActive
-                ? sakhiBlushRose
-                : sakhiBlushRose.withValues(alpha: 0.22),
-          ),
-        );
-      }),
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 28),
+      child: Row(
+        children: List.generate(count, (i) {
+          final filled = i <= active;
+          return Expanded(
+            child: AnimatedContainer(
+              duration: reduceMotion ? Duration.zero : SakhiMotion.standard,
+              curve: SakhiMotion.signature,
+              margin: EdgeInsets.only(right: i == count - 1 ? 0 : 6),
+              height: 5,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(3),
+                color: filled ? Redesign.rose : _progressIdle,
+              ),
+            ),
+          );
+        }),
+      ),
     );
   }
 }

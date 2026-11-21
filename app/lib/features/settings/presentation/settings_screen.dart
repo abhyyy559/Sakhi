@@ -5,10 +5,53 @@ import 'package:go_router/go_router.dart';
 import 'package:sakhi/core/lock/app_lock.dart';
 import 'package:sakhi/core/lock/secure_window.dart';
 import 'package:sakhi/core/lock/widgets/pin_pad.dart';
-import 'package:sakhi/core/theme/sakhi_design.dart';
+import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
+import 'package:sakhi/motion/motion.dart';
+
+const _roseTint = Color(0xFFFBE7EA);
+
+TextStyle _serif(double size, {Color color = Redesign.ink}) => TextStyle(
+  fontFamily: 'Georgia',
+  fontFamilyFallback: const ['serif'],
+  fontSize: size,
+  fontWeight: FontWeight.w600,
+  letterSpacing: -0.5,
+  color: color,
+);
+
+Widget _card(List<Widget> children) => Container(
+  decoration: BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(Redesign.radius),
+    border: Border.all(color: Redesign.hairline),
+  ),
+  clipBehavior: Clip.antiAlias,
+  child: Material(
+    color: Colors.transparent,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
+  ),
+);
+
+Widget _divider() => const Divider(height: 1, indent: 20, endIndent: 20);
+
+Widget _sectionTitle(String text) => Padding(
+  padding: const EdgeInsets.fromLTRB(4, 16, 4, 10),
+  child: Text(text, style: _serif(22)),
+);
+
+Widget _caption(String text) => Padding(
+  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+  child: Text(
+    text,
+    style: const TextStyle(fontSize: 13, height: 1.5, color: Redesign.muted),
+  ),
+);
 
 /// Settings: privacy controls (app lock, discreet notifications), app role,
 /// and about.
@@ -24,10 +67,10 @@ class SettingsScreen extends ConsumerWidget {
     final role = ref.watch(userRoleStateProvider).value ?? UserRole.tracker;
 
     return Scaffold(
-      backgroundColor: SakhiColors.background,
+      backgroundColor: Redesign.paper,
       appBar: AppBar(
-        title: Text('Settings', style: sakhiSerif(size: 24)),
-        backgroundColor: SakhiColors.background,
+        title: Text('Settings', style: _serif(24)),
+        backgroundColor: Colors.transparent,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () =>
@@ -59,9 +102,9 @@ class _SettingsBody extends ConsumerWidget {
       final pin = await showModalBottomSheet<String>(
         context: context,
         isScrollControlled: true,
-        backgroundColor: SakhiColors.background,
+        backgroundColor: Redesign.paper,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         builder: (context) => const _SetPinSheet(),
       );
@@ -75,22 +118,14 @@ class _SettingsBody extends ConsumerWidget {
     } else {
       final confirm = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Turn off app lock?'),
-          content: const Text(
-            'Anyone who opens Sakhi on this phone will see your data. '
-            'Your logs stay on the device either way.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Keep lock'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Turn off'),
-            ),
-          ],
+        builder: (context) => _confirmDialog(
+          context,
+          title: 'Turn off app lock?',
+          content:
+              'Anyone who opens Sakhi on this phone will see your data. '
+              'Your logs stay on the device either way.',
+          cancelLabel: 'Keep lock',
+          confirmLabel: 'Turn off',
         ),
       );
       if (confirm == true) {
@@ -129,19 +164,12 @@ class _SettingsBody extends ConsumerWidget {
     };
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(content),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Switch'),
-          ),
-        ],
+      builder: (context) => _confirmDialog(
+        context,
+        title: title,
+        content: content,
+        cancelLabel: 'Cancel',
+        confirmLabel: 'Switch',
       ),
     );
     if (confirm == true) {
@@ -156,238 +184,275 @@ class _SettingsBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final biometricAvailable =
         ref.watch(biometricAvailableProvider).value ?? false;
     final role = ref.watch(userRoleStateProvider).value ?? UserRole.tracker;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
       children: [
-        _SectionTitle('Privacy'),
-        // Material inside the decorated card: ListTiles paint ink splashes
-        // on the nearest Material ancestor — without this the card's
-        // DecoratedBox would hide them (and Flutter asserts in debug).
-        Container(
-          decoration: sakhiCardDecoration(),
-          clipBehavior: Clip.antiAlias,
-          child: Material(
-            color: Colors.transparent,
-            child: Column(
-              children: [
-                SwitchListTile(
-                  title: const Text('App lock'),
-                  subtitle: const Text('Require a PIN to open Sakhi'),
-                  value: settings.lockEnabled,
-                  onChanged: (on) => _toggleLock(context, ref, on),
-                ),
-                if (settings.lockEnabled) ...[
-                  const Divider(height: 1, indent: 16, endIndent: 16),
-                  ListTile(
-                    title: const Text('Change PIN'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () async {
-                      final pin = await showModalBottomSheet<String>(
-                        context: context,
-                        isScrollControlled: true,
-                        backgroundColor: SakhiColors.background,
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(24),
-                          ),
-                        ),
-                        builder: (context) =>
-                            const _SetPinSheet(title: 'Choose a new PIN'),
-                      );
-                      if (pin != null) {
-                        await ref
-                            .read(appLockProvider.notifier)
-                            .enableWithPin(pin);
-                      }
-                    },
-                  ),
-                  if (biometricAvailable) ...[
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile(
-                      title: const Text('Unlock with biometrics'),
-                      subtitle: const Text(
-                        'Fingerprint or face, instead of PIN',
-                      ),
-                      value: settings.useBiometric,
-                      onChanged: (v) =>
-                          ref.read(appLockProvider.notifier).setUseBiometric(v),
-                    ),
-                  ],
-                  const Divider(height: 1, indent: 16, endIndent: 16),
-                  ListTile(
-                    title: const Text('Lock when'),
-                    trailing: DropdownButton<LockTimeout>(
-                      value: settings.lockTimeout,
-                      underline: const SizedBox.shrink(),
-                      items: LockTimeout.values
-                          .map(
-                            (t) => DropdownMenuItem(
-                              value: t,
-                              child: Text(t.label),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (t) {
-                        if (t != null) {
-                          ref.read(appLockProvider.notifier).setLockTimeout(t);
-                        }
-                      },
-                    ),
-                  ),
-                ],
-                const Divider(height: 1, indent: 16, endIndent: 16),
-                SwitchListTile(
-                  title: const Text('Discreet notifications'),
-                  subtitle: const Text(
-                    'Hide cycle details in notification previews — '
-                    'they only say a gentle reminder is waiting.',
-                  ),
-                  value: settings.discreetNotifications,
-                  onChanged: (v) => ref
-                      .read(appLockProvider.notifier)
-                      .setDiscreetNotifications(v),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text(
-            'App lock keeps casual glances out of Sakhi. Your cycle data is '
-            'encrypted at rest on this device, and your phone\u2019s lock screen '
-            'adds another layer of privacy.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: SakhiColors.muted,
-            ),
-          ),
-        ),
-        const SizedBox(height: 24),
-        if (role != UserRole.supporter) ...[
-          _SectionTitle('Connected data'),
-          Container(
-            decoration: sakhiCardDecoration(),
-            clipBehavior: Clip.antiAlias,
-            child: Material(
-              color: Colors.transparent,
-              child: ListTile(
-                leading: const Icon(
-                  Icons.health_and_safety_outlined,
-                  color: SakhiColors.primary,
-                ),
-                title: const Text('Health Connect'),
-                subtitle: const Text(
-                  'Optional: steps, sleep, water and workouts as context',
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => context.push('/settings/health-connect'),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
+        // Quiet profile header — no account, so no invented name.
+        _card([
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              'Read-only. Imports are labeled by source and never change '
-              'your manual logs.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: SakhiColors.muted,
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-        ],
-        _SectionTitle('Your role'),
-        Container(
-          decoration: sakhiCardDecoration(),
-          clipBehavior: Clip.antiAlias,
-          child: Material(
-            color: Colors.transparent,
-            child: ListTile(
-              title: const Text('App role'),
-              subtitle: Text(role.label),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => _switchRole(context, ref, role),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text(
-            'Your role shapes what Sakhi shows you. Supporter mode is '
-            'read-only: it hides your tracking screens.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: SakhiColors.muted,
-            ),
-          ),
-        ),
-        const SizedBox(height: 24),
-        _SectionTitle('About Sakhi'),
-        Container(
-          decoration: sakhiCardDecoration(),
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Private by design', style: sakhiSerif(size: 18)),
-              const SizedBox(height: 8),
-              for (final line in const [
-                'No account · no cloud · no analytics',
-                'Your data never leaves this phone',
-                'No ads · no paid features · open source',
-              ])
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Row(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: const BoxDecoration(
+                    color: _roseTint,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text('S', style: _serif(30, color: Redesign.rose)),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
-                        Icons.check_rounded,
-                        size: 16,
-                        color: SakhiColors.primary,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          line,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: SakhiColors.muted,
-                          ),
-                        ),
+                      Text('Sakhi', style: _serif(26)),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'Everything stays on this phone',
+                        style: TextStyle(fontSize: 14, color: Redesign.muted),
                       ),
                     ],
                   ),
                 ),
-            ],
+                PopOnTap(
+                  onTap: () => _switchRole(context, ref, role),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: Redesign.hairline),
+                    ),
+                    child: const Text(
+                      'Switch role',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Redesign.ink,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
+        ]),
+        _sectionTitle('Privacy'),
+        _card([
+          SwitchListTile(
+            title: const Text('App lock'),
+            subtitle: const Text('Require a PIN to open Sakhi'),
+            value: settings.lockEnabled,
+            activeThumbColor: Redesign.rose,
+            activeTrackColor: Redesign.rose.withValues(alpha: 0.45),
+            inactiveThumbColor: Colors.white,
+            inactiveTrackColor: Redesign.hairline,
+            onChanged: (on) => _toggleLock(context, ref, on),
+          ),
+          if (settings.lockEnabled) ...[
+            _divider(),
+            ListTile(
+              title: const Text('Change PIN'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () async {
+                final pin = await showModalBottomSheet<String>(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Redesign.paper,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(28),
+                    ),
+                  ),
+                  builder: (context) =>
+                      const _SetPinSheet(title: 'Choose a new PIN'),
+                );
+                if (pin != null) {
+                  await ref.read(appLockProvider.notifier).enableWithPin(pin);
+                }
+              },
+            ),
+            if (biometricAvailable) ...[
+              _divider(),
+              SwitchListTile(
+                title: const Text('Unlock with biometrics'),
+                subtitle: const Text('Fingerprint or face, instead of PIN'),
+                value: settings.useBiometric,
+                activeThumbColor: Redesign.rose,
+                activeTrackColor: Redesign.rose.withValues(alpha: 0.45),
+                inactiveThumbColor: Colors.white,
+                inactiveTrackColor: Redesign.hairline,
+                onChanged: (v) =>
+                    ref.read(appLockProvider.notifier).setUseBiometric(v),
+              ),
+            ],
+            _divider(),
+            ListTile(
+              title: const Text('Lock when'),
+              trailing: DropdownButton<LockTimeout>(
+                value: settings.lockTimeout,
+                underline: const SizedBox.shrink(),
+                items: LockTimeout.values
+                    .map(
+                      (t) => DropdownMenuItem(value: t, child: Text(t.label)),
+                    )
+                    .toList(),
+                onChanged: (t) {
+                  if (t != null) {
+                    ref.read(appLockProvider.notifier).setLockTimeout(t);
+                  }
+                },
+              ),
+            ),
+          ],
+          _divider(),
+          SwitchListTile(
+            title: const Text('Discreet notifications'),
+            subtitle: const Text(
+              'Hide cycle details in notification previews — '
+              'they only say a gentle reminder is waiting.',
+            ),
+            value: settings.discreetNotifications,
+            activeThumbColor: Redesign.rose,
+            activeTrackColor: Redesign.rose.withValues(alpha: 0.45),
+            inactiveThumbColor: Colors.white,
+            inactiveTrackColor: Redesign.hairline,
+            onChanged: (v) =>
+                ref.read(appLockProvider.notifier).setDiscreetNotifications(v),
+          ),
+        ]),
+        _caption(
+          'App lock keeps casual glances out of Sakhi. Your cycle data is '
+          'encrypted at rest on this device, and your phone\u2019s lock screen '
+          'adds another layer of privacy.',
         ),
+        if (role != UserRole.supporter) ...[
+          _sectionTitle('Connected data'),
+          _card([
+            ListTile(
+              leading: const Icon(
+                Icons.health_and_safety_outlined,
+                color: Redesign.rose,
+              ),
+              title: const Text('Health Connect'),
+              subtitle: const Text(
+                'Optional: steps, sleep, water and workouts as context',
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => context.push('/settings/health-connect'),
+            ),
+          ]),
+          _caption(
+            'Read-only. Imports are labeled by source and never change '
+            'your manual logs.',
+          ),
+        ],
+        _sectionTitle('Your role'),
+        _card([
+          ListTile(
+            title: const Text('App role'),
+            subtitle: Text(role.label),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => _switchRole(context, ref, role),
+          ),
+        ]),
+        _caption(
+          'Your role shapes what Sakhi shows you. Supporter mode is '
+          'read-only: it hides your tracking screens.',
+        ),
+        _sectionTitle('About Sakhi'),
+        _card([
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Private by design', style: _serif(20)),
+                const SizedBox(height: 10),
+                for (final line in const [
+                  'No account · no cloud · no analytics',
+                  'Stays on this phone unless you choose partner sharing',
+                  'No ads · no paid features · open source',
+                ])
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.check_rounded,
+                          size: 16,
+                          color: Redesign.rose,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            line,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: Redesign.muted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ]),
       ],
     );
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.titleMedium
-            ?.copyWith(fontWeight: FontWeight.w700),
+/// Shared confirmation-dialog shell — serif title, calm cream surface.
+Widget _confirmDialog(
+  BuildContext context, {
+  required String title,
+  required String content,
+  required String cancelLabel,
+  required String confirmLabel,
+}) {
+  return AlertDialog(
+    backgroundColor: Redesign.paper,
+    surfaceTintColor: Colors.transparent,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(Redesign.radius),
+      side: const BorderSide(color: Redesign.hairline),
+    ),
+    title: Text(title, style: _serif(22)),
+    content: Text(
+      content,
+      style: const TextStyle(fontSize: 15, height: 1.5, color: Redesign.muted),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(false),
+        child: Text(cancelLabel, style: const TextStyle(color: Redesign.muted)),
       ),
-    );
-  }
+      FilledButton(
+        onPressed: () => Navigator.of(context).pop(true),
+        style: FilledButton.styleFrom(
+          backgroundColor: Redesign.rose,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(999),
+          ),
+        ),
+        child: Text(confirmLabel),
+      ),
+    ],
+  );
 }
 
 /// Role picker: the three roles with their one-line descriptions.
@@ -407,7 +472,13 @@ class _RolePickerDialogState extends State<_RolePickerDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Choose your role'),
+      backgroundColor: Redesign.paper,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Redesign.radius),
+        side: const BorderSide(color: Redesign.hairline),
+      ),
+      title: Text('Choose your role', style: _serif(22)),
       content: RadioGroup<UserRole>(
         groupValue: _picked,
         onChanged: (v) {
@@ -428,10 +499,17 @@ class _RolePickerDialogState extends State<_RolePickerDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: const Text('Cancel', style: TextStyle(color: Redesign.muted)),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_picked),
+          style: FilledButton.styleFrom(
+            backgroundColor: Redesign.rose,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
           child: const Text('Continue'),
         ),
       ],
@@ -486,7 +564,6 @@ class _SetPinSheetState extends State<_SetPinSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
@@ -499,26 +576,24 @@ class _SetPinSheetState extends State<_SetPinSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 40,
+              width: 44,
               height: 4,
               decoration: BoxDecoration(
-                color: SakhiColors.border,
+                color: Redesign.hairline,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
             const SizedBox(height: 20),
-            Text(widget.title, style: sakhiSerif(size: 22)),
-            const SizedBox(height: 6),
+            Text(widget.title, style: _serif(24)),
+            const SizedBox(height: 8),
             Text(
               _first == null
                   ? 'You\u2019ll enter this every time you open Sakhi.'
                   : 'Enter it once more to confirm.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: SakhiColors.muted,
-              ),
+              style: const TextStyle(fontSize: 14, color: Redesign.muted),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
             PinPad(
               key: ValueKey(_padKey),
               onCompleted: _onCompleted,

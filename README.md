@@ -2,9 +2,15 @@
 
 **Your cycle. Your companion. Your control.**
 
-Sakhi is a privacy-first menstrual cycle tracker for India. No account. No cloud. No analytics. No ads. Your intimate health data never leaves your phone — because there are no servers to send it to.
+Sakhi is a **public beta**, privacy-first menstrual cycle tracker for India. No account. No cloud. No analytics. No ads. Your logs stay in an encrypted database on your phone — **the only outbound path is the optional partner mode**, which sends five derived fields you choose to one trusted person over your local Wi-Fi. There is no server, and we keep no copy of your data.
 
 > **Working title.** "Sakhi" collides with an existing App Store app and several GitHub projects, so a rename plus trademark/store search happens before any store submission. There is **no store release**. See [Naming: App Store / Galgotias collision](#naming-app-store--galgotias-collision---read-before-store-submission).
+
+> **Beta, not store-released.** Read [PRODUCT_EXPLAINER.md](docs/PRODUCT_EXPLAINER.md)
+> for plain-language architecture, [CLAIM_AUDIT.md](docs/CLAIM_AUDIT.md) for
+> claims we do **not** make (no "zero data retention", no medical promises),
+> [REDESIGN_NOTES.md](docs/REDESIGN_NOTES.md) for the screen/motion system, and
+> [ROADMAP.md](docs/ROADMAP.md) for what is genuinely planned vs. unverified.
 
 ## Why Sakhi exists
 

@@ -1,19 +1,37 @@
-import 'dart:math';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import 'package:sakhi/core/database/app_database.dart';
 import 'package:sakhi/core/theme/phase_colors.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
+import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/core/utils/clock.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/daily_log_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
+import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/symptom_chip.dart';
+import 'package:sakhi/motion/motion.dart';
+
+/// Redesign foreground helpers (the artboards are light; keep dark legible).
+bool _isDark(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark;
+
+Color _ink(BuildContext context) =>
+    _isDark(context) ? Colors.white : Redesign.ink;
+
+Color _muted(BuildContext context) =>
+    _isDark(context) ? const Color(0xFFB8AAA4) : Redesign.muted;
+
+Color _paper(BuildContext context) =>
+    _isDark(context) ? const Color(0xFF12100F) : Redesign.paper;
 
 /// Premium month calendar: every day tinted by its phase, period days marked,
 /// predicted next period outlined (dashed).
@@ -58,42 +76,59 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final today = dateOnly(ref.watch(nowProvider));
 
     return Scaffold(
-      backgroundColor: SakhiColors.background,
-      appBar: AppBar(
-        title: Text('Calendar', style: sakhiSerif(size: 24)),
-        backgroundColor: SakhiColors.background,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.bar_chart_outlined),
-            tooltip: 'Insights',
-            onPressed: () => context.go('/insights'),
-          ),
-        ],
-      ),
-      body: cyclesAsync.when(
-        data: (cycles) {
-          final sorted = List<Cycle>.from(cycles)
-            ..sort((a, b) => a.startDate.compareTo(b.startDate));
-          final periodCycles = sorted
-              .map(
-                (c) => PeriodCycle(
-                  startDate: dateOnly(c.startDate),
-                  endDate: c.endDate == null ? null : dateOnly(c.endDate!),
-                ),
-              )
-              .toList();
-          final predicted = predictedNextPeriod(
-            periodCycles,
-            from: ref.watch(nowProvider),
-          );
+      backgroundColor: _paper(context),
+      body: SafeArea(
+        child: cyclesAsync.when(
+          data: (cycles) {
+            final sorted = List<Cycle>.from(cycles)
+              ..sort((a, b) => a.startDate.compareTo(b.startDate));
+            final periodCycles = sorted
+                .map(
+                  (c) => PeriodCycle(
+                    startDate: dateOnly(c.startDate),
+                    endDate: c.endDate == null ? null : dateOnly(c.endDate!),
+                  ),
+                )
+                .toList();
+            final predicted = predictedNextPeriod(
+              periodCycles,
+              from: ref.watch(nowProvider),
+            );
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-            child: Column(
+            final selectedDay = _selectedDate;
+            final covering = _cycleForDay(sorted, selectedDay);
+            CyclePhase? phase;
+            int? dayNum;
+            if (covering != null) {
+              phase = phaseForDay(
+                cycleStart: dateOnly(covering.startDate),
+                date: selectedDay,
+              );
+              dayNum = daysBetween(covering.startDate, selectedDay) + 1;
+            }
+            final avgLength = ref.watch(averageCycleLengthValueProvider);
+            final fertile = sorted.isEmpty
+                ? null
+                : predictedFertileWindow(
+                    periodStart: sorted.last.startDate,
+                    cycleLength: avgLength,
+                  );
+
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
               children: [
+                _CalendarHero(
+                  date: selectedDay,
+                  phase: phase,
+                  dayNum: dayNum,
+                  cycleLength: avgLength,
+                  fertileStart: fertile?.start,
+                  fertileEnd: fertile?.end,
+                ),
+                const SizedBox(height: 22),
                 Container(
-                  decoration: sakhiCardDecoration(),
-                  padding: const EdgeInsets.fromLTRB(8, 12, 8, 16),
+                  decoration: _isDark(context) ? Redesign.darkCard : Redesign.card,
+                  padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
                   child: Column(
                     children: [
                       _MonthHeader(
@@ -116,9 +151,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                           _selectedDate = dateOnly(now);
                         }),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       _WeekdayRow(labels: _weekdayLabels),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       _MonthGrid(
                         focusedMonth: _focusedMonth,
                         sortedCycles: sorted,
@@ -130,21 +165,22 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 const _LegendRow(),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 _DaySummary(
                   date: _selectedDate,
                   sortedCycles: sorted,
                   onLogTap: () =>
                       context.push('/log?date=${_queryDate(_selectedDate)}'),
+                  isToday: isSameDay(_selectedDate, today),
                 ),
               ],
-            ),
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Could not load cycles: $e')),
+            );
+          },
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Center(child: Text('Could not load cycles: $e')),
+        ),
       ),
       bottomNavigationBar: const SakhiNavBar(currentIndex: 1),
     );
@@ -162,6 +198,205 @@ Cycle? _cycleForDay(List<Cycle> sortedAsc, DateTime day) {
     }
   }
   return result;
+}
+
+/// Phase-tinted hero: giant day number, flower accent, day-of-cycle, and a
+/// bold serif heading derived from the same prediction engines as reminders.
+class _CalendarHero extends StatelessWidget {
+  const _CalendarHero({
+    required this.date,
+    required this.phase,
+    required this.dayNum,
+    required this.cycleLength,
+    required this.fertileStart,
+    required this.fertileEnd,
+  });
+
+  final DateTime date;
+  final CyclePhase? phase;
+  final int? dayNum;
+  final int cycleLength;
+  final DateTime? fertileStart;
+  final DateTime? fertileEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    if (phase == null) return const SizedBox.shrink();
+    final accent = phase!.color;
+    final fertileOpen = fertileStart != null &&
+        fertileEnd != null &&
+        !dateOnly(date).isBefore(dateOnly(fertileStart!)) &&
+        !dateOnly(date).isAfter(dateOnly(fertileEnd!));
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: _isDark(context) ? Redesign.nightCard : Redesign.mintSurface,
+        borderRadius: const BorderRadius.vertical(
+          bottom: Radius.circular(48),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(0, 12, 0, 26),
+      child: Container(
+              decoration: Redesign.phaseSurface(accent),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 26),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: SakhiDisplay(
+                          '${date.day}',
+                          size: 112,
+                          color: _ink(context),
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          _PhaseFlower(color: accent),
+                          const SizedBox(height: 10),
+                          Text(
+                            DateFormat('EEEE').format(date),
+                            style: serifDisplay(24, color: _ink(context)),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            phase!.displayName,
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: _muted(context),
+                            ),
+                          ),
+                          if (dayNum != null)
+                            Text(
+                              'Day $dayNum of $cycleLength',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: _muted(context),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    fertileOpen
+                        ? 'Your fertile window is open.'
+                        : _phaseHeading(phase!),
+                    style: serifDisplay(26, color: _ink(context)).copyWith(
+                      height: 1.18,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SakhiUpcomingRow(
+                    label: 'Fertile window',
+                    when: _relative(
+                      date,
+                      fertileStart,
+                      fertileEnd,
+                    ),
+                    color: CyclePhase.ovulatory.color,
+                  ),
+                  SakhiUpcomingRow(
+                    label: 'Next period',
+                    when: _relative(
+                      date,
+                      null,
+                      null,
+                      fallback: _nextPeriodWhen(date, cycleLength, dayNum),
+                    ),
+                    color: CyclePhase.menstrual.color,
+                    border: false,
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+
+  String _phaseHeading(CyclePhase p) {
+    switch (p) {
+      case CyclePhase.menstrual:
+        return 'Rest is productive — your body is renewing itself.';
+      case CyclePhase.follicular:
+        return 'Energy is rising — a good week for new beginnings.';
+      case CyclePhase.ovulatory:
+        return 'You\u2019re at your peak — confidence comes easy today.';
+      case CyclePhase.luteal:
+        return 'Slow down gently — your body is preparing to reset.';
+    }
+  }
+
+  String _relative(
+    DateTime from,
+    DateTime? start,
+    DateTime? end, {
+    String? fallback,
+  }) {
+    if (start == null || end == null) return fallback ?? '—';
+    final a = dateOnly(start);
+    final b = dateOnly(end);
+    final d = dateOnly(from);
+    if (!d.isBefore(a) && !d.isAfter(b)) return 'now';
+    final target = d.isBefore(a) ? a : b;
+    final days = daysBetween(d, target).abs();
+    return days == 0 ? 'now' : 'in $days day${days == 1 ? '' : 's'}';
+  }
+
+  /// Rough next-period countdown from the day-of-cycle and cycle length,
+  /// used only when the predictor has no window for this date.
+  String _nextPeriodWhen(DateTime from, int length, int? dayNum) {
+    if (dayNum == null) return '—';
+    final remaining = length - dayNum;
+    if (remaining <= 0) return 'any day now';
+    return 'in $remaining day${remaining == 1 ? '' : 's'}';
+  }
+}
+
+/// Six-petal phase flower used as the calendar hero accent.
+class _PhaseFlower extends StatelessWidget {
+  const _PhaseFlower({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 58,
+      height: 58,
+      child: CustomPaint(painter: _FlowerPainter(color)),
+    );
+  }
+}
+
+class _FlowerPainter extends CustomPainter {
+  _FlowerPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.width * 0.19;
+    final orbit = size.width * 0.27;
+    final petal = Paint()..color = color.withValues(alpha: 0.85);
+    for (var i = 0; i < 6; i++) {
+      final a = -math.pi / 2 + i * math.pi / 3;
+      canvas.drawCircle(
+        c + Offset(math.cos(a), math.sin(a)) * orbit,
+        r,
+        petal,
+      );
+    }
+    canvas.drawCircle(c, r * 0.82, Paint()..color = Redesign.coral);
+  }
+
+  @override
+  bool shouldRepaint(covariant _FlowerPainter old) => old.color != color;
 }
 
 class _MonthHeader extends StatelessWidget {
@@ -182,26 +417,73 @@ class _MonthHeader extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        IconButton(
-          icon: const Icon(Icons.chevron_left_rounded, size: 28),
-          color: SakhiColors.text,
-          onPressed: onPrevious,
-          tooltip: 'Previous month',
-          style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
-        ),
-        GestureDetector(
-          onTap: onToday,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Text(formatMonth(focusedMonth), style: sakhiSerif(size: 21)),
+        Semantics(
+          button: true,
+          label: 'Previous month',
+          child: PopOnTap(
+            onTap: onPrevious,
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Redesign.hairline),
+              ),
+              child: Icon(
+                Icons.chevron_left_rounded,
+                size: 24,
+                color: _muted(context),
+              ),
+            ),
           ),
         ),
-        IconButton(
-          icon: const Icon(Icons.chevron_right_rounded, size: 28),
-          color: SakhiColors.text,
-          onPressed: onNext,
-          tooltip: 'Next month',
-          style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+        Expanded(
+          child: Center(
+            child: Semantics(
+              button: true,
+              label: 'Today',
+              child: PopOnTap(
+                onTap: onToday,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    SakhiDisplay(
+                      DateFormat('MMMM').format(focusedMonth),
+                      size: 34,
+                      color: _ink(context),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${focusedMonth.year}',
+                      style: TextStyle(fontSize: 17, color: _muted(context)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Semantics(
+          button: true,
+          label: 'Next month',
+          child: PopOnTap(
+            onTap: onNext,
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Redesign.hairline),
+              ),
+              child: Icon(
+                Icons.chevron_right_rounded,
+                size: 24,
+                color: _muted(context),
+              ),
+            ),
+          ),
         ),
       ],
     );
@@ -222,10 +504,10 @@ class _WeekdayRow extends StatelessWidget {
             child: Center(
               child: Text(
                 label,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: SakhiColors.muted,
+                style: TextStyle(
                   fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: _muted(context),
                 ),
               ),
             ),
@@ -291,26 +573,27 @@ class _MonthGrid extends StatelessWidget {
         final isSelected = isSameDay(day, selectedDate);
 
         final bg = isSelected
-            ? SakhiColors.primary
+            ? (_isDark(context) ? Redesign.nightCard : Colors.white)
+            : isPeriodDay
+            ? CyclePhase.menstrual.color
             : phase == null
             ? Colors.transparent
-            : phase.color.withValues(alpha: 0.16);
-        final textColor = isSelected
-            ? Colors.white
+            : (_isDark(context) ? phase.darkTint : phase.tint);
+        final textColor = isSelected || isPeriodDay
+            ? _ink(context)
             : phase == null
-            ? SakhiColors.muted.withValues(alpha: 0.6)
-            : SakhiColors.text;
+            ? _muted(context).withValues(alpha: 0.6)
+            : _ink(context);
 
         Widget cell = AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: SakhiMotion.quick,
           margin: const EdgeInsets.all(1),
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: BorderRadius.circular(14),
-            border: isToday && !isSelected
-                ? Border.all(color: SakhiColors.primary, width: 1.8)
+            shape: BoxShape.circle,
+            border: isSelected
+                ? Border.all(color: _ink(context), width: 2)
                 : null,
-            boxShadow: isSelected ? const [SakhiShadows.softSm] : null,
           ),
           child: Stack(
             alignment: Alignment.center,
@@ -328,11 +611,11 @@ class _MonthGrid extends StatelessWidget {
                 Positioned(
                   bottom: 6,
                   child: Container(
-                    width: 16,
-                    height: 4,
+                    width: 14,
+                    height: 3,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(2),
-                      color: CyclePhase.menstrual.color,
+                      color: Colors.white.withValues(alpha: 0.9),
                     ),
                   ),
                 ),
@@ -375,7 +658,7 @@ class _DashedOutlinePainter extends CustomPainter {
       ..addRRect(
         RRect.fromRectAndRadius(
           const Offset(2, 2) & Size(size.width - 4, size.height - 4),
-          const Radius.circular(14),
+          Radius.circular(size.width / 2),
         ),
       );
     const dash = 4.0;
@@ -383,7 +666,7 @@ class _DashedOutlinePainter extends CustomPainter {
     for (final metric in path.computeMetrics()) {
       var distance = 0.0;
       while (distance < metric.length) {
-        final length = min(dash, metric.length - distance);
+        final length = math.min(dash, metric.length - distance);
         canvas.drawPath(metric.extractPath(distance, distance + length), paint);
         distance += dash + gap;
       }
@@ -400,46 +683,39 @@ class _LegendRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      decoration: sakhiCardDecoration(),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Wrap(
-        spacing: 14,
-        runSpacing: 8,
-        alignment: WrapAlignment.center,
-        children: [
-          for (final phase in CyclePhase.values)
-            _LegendItem(
-              phase: phase,
-              dotColor: phase.color,
-              label: phase.displayName,
-            ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 12,
-                height: 12,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(
-                    color: CyclePhase.menstrual.color.withValues(alpha: 0.75),
-                    width: 1.5,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 5),
-              Text(
-                'Predicted',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: SakhiColors.muted,
-                ),
-              ),
-            ],
+    return Wrap(
+      spacing: 18,
+      runSpacing: 8,
+      alignment: WrapAlignment.center,
+      children: [
+        for (final phase in CyclePhase.values)
+          _LegendItem(
+            phase: phase,
+            dotColor: phase.color,
+            label: phase.displayName,
           ),
-        ],
-      ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: CyclePhase.menstrual.color.withValues(alpha: 0.75),
+                  width: 1.5,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              'Predicted',
+              style: TextStyle(fontSize: 13, color: _muted(context)),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -461,7 +737,7 @@ class _LegendItem extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Learn about ${phase.displayName} phase hormones',
-      child: GestureDetector(
+      child: PopOnTap(
         onTap: () => context.push('/hormones?phase=${phase.name}'),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -474,11 +750,10 @@ class _LegendItem extends StatelessWidget {
                 color: dotColor,
               ),
             ),
-            const SizedBox(width: 5),
+            const SizedBox(width: 6),
             Text(
               label,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: SakhiColors.muted),
+              style: TextStyle(fontSize: 13, color: _muted(context)),
             ),
           ],
         ),
@@ -494,15 +769,16 @@ class _DaySummary extends ConsumerWidget {
     required this.date,
     required this.sortedCycles,
     required this.onLogTap,
+    required this.isToday,
   });
 
   final DateTime date;
   final List<Cycle> sortedCycles;
   final VoidCallback onLogTap;
+  final bool isToday;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final cycle = _cycleForDay(sortedCycles, date);
     final phase = cycle == null
         ? null
@@ -514,16 +790,21 @@ class _DaySummary extends ConsumerWidget {
     final logAsync = ref.watch(dailyLogStreamProvider(date));
 
     return Container(
-      decoration: sakhiCardDecoration(),
-      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: Redesign.hairline)),
+      ),
+      padding: const EdgeInsets.only(top: 20),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Text(formatDay(date), style: sakhiSerif(size: 19)),
+                child: Text(
+                  formatDay(date),
+                  style: serifDisplay(24, color: _ink(context)),
+                ),
               ),
               if (phase != null)
                 Container(
@@ -532,19 +813,17 @@ class _DaySummary extends ConsumerWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: phase.color.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: phase.color.withValues(alpha: 0.45),
-                    ),
+                    color: phase.tint,
+                    borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
                     dayNum != null
                         ? 'Day $dayNum · ${phase.displayName}'
                         : phase.displayName,
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    style: TextStyle(
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: SakhiColors.text,
+                      color: phase.color,
                     ),
                   ),
                 ),
@@ -556,9 +835,7 @@ class _DaySummary extends ConsumerWidget {
               if (log == null) {
                 return Text(
                   'Nothing logged this day yet.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: SakhiColors.muted,
-                  ),
+                  style: TextStyle(fontSize: 15, color: _muted(context)),
                 );
               }
               return Column(
@@ -573,14 +850,10 @@ class _DaySummary extends ConsumerWidget {
             loading: () => const SizedBox.shrink(),
             error: (_, _) => const SizedBox.shrink(),
           ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: onLogTap,
-              icon: const Icon(Icons.edit_outlined, size: 18),
-              label: const Text('Log this day'),
-            ),
+          const SizedBox(height: 20),
+          SakhiPrimaryButton(
+            label: isToday ? 'Log today' : 'Log this day',
+            onPressed: onLogTap,
           ),
         ],
       ),
@@ -622,19 +895,22 @@ class _WellnessRow extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             decoration: BoxDecoration(
-              color: SakhiColors.background,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: SakhiColors.border),
+              color: _isDark(context) ? Redesign.nightCard : Colors.white,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: Redesign.hairline),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 16, color: SakhiColors.primary),
+                Icon(icon, size: 16, color: Redesign.rose),
                 const SizedBox(width: 6),
                 Text(
                   label,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: _ink(context),
+                  ),
                 ),
               ],
             ),
@@ -651,16 +927,13 @@ class _SymptomSummary extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final symptomsAsync = ref.watch(symptomsStreamProvider(logId));
     return symptomsAsync.when(
       data: (symptoms) {
         if (symptoms.isEmpty) {
           return Text(
             'No symptoms logged.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: SakhiColors.muted,
-            ),
+            style: TextStyle(fontSize: 15, color: _muted(context)),
           );
         }
         return Wrap(
@@ -674,17 +947,20 @@ class _SymptomSummary extends ConsumerWidget {
                   vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: SakhiColors.primaryTint,
-                  borderRadius: BorderRadius.circular(16),
+                  color: Redesign.rose.withValues(
+                    alpha: _isDark(context) ? 0.22 : 0.08,
+                  ),
+                  borderRadius: BorderRadius.circular(999),
                   border: Border.all(
-                    color: SakhiColors.primary.withValues(alpha: 0.3),
+                    color: Redesign.rose.withValues(alpha: 0.35),
                   ),
                 ),
                 child: Text(
                   canonicalSymptoms[s.symptomType] ?? s.symptomType,
-                  style: theme.textTheme.bodySmall?.copyWith(
+                  style: TextStyle(
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: SakhiColors.text,
+                    color: _ink(context),
                   ),
                 ),
               ),

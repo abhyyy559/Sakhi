@@ -58,6 +58,10 @@ dependencies:
   qr_flutter: ^4.1.0
   mobile_scanner: ^7.4.2
 
+  # Motion system (design package): Lottie rewards + optional sound.
+  lottie: ^3.1.0
+  audioplayers: ^6.0.0
+
   # Health Connect (Android) / HealthKit (iOS) wrapper. Used READ-ONLY:
   # steps, sleep, hydration, exercise are imported as display-only context
   # (manual entries stay the source of truth); nothing is ever written back
@@ -80,6 +84,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/lottie/
+    - assets/sfx/
+    - assets/video/
 
 # The sqlite3 native library is bundled via Dart build hooks. Selecting the
 # SQLite3MultipleCiphers build here (instead of stock SQLite) is what makes

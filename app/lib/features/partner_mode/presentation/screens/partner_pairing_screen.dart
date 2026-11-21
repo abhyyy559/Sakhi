@@ -9,13 +9,55 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import 'package:sakhi/core/database/app_database.dart';
 import 'package:sakhi/core/database/database_provider.dart';
-import 'package:sakhi/core/theme/sakhi_design.dart';
+import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/features/partner_mode/data/partner_key_store.dart';
 import 'package:sakhi/features/partner_mode/data/partner_sync.dart';
 import 'package:sakhi/features/partner_mode/data/repositories/partner_repository.dart';
 import 'package:sakhi/features/partner_mode/domain/pairing_crypto.dart';
 import 'package:sakhi/features/partner_mode/presentation/providers/partner_providers.dart';
 import 'package:sakhi/features/partner_mode/presentation/widgets/quick_exit_button.dart';
+import 'package:sakhi/motion/motion.dart';
+
+const _softBeige = Color(0xFFF4E9E2);
+const _roseTintSoft = Color(0xFFFBE7EA);
+
+TextStyle _serif(double size) => TextStyle(
+  fontFamily: 'Georgia',
+  fontFamilyFallback: const ['serif'],
+  fontSize: size,
+  fontWeight: FontWeight.w600,
+  letterSpacing: -0.5,
+  color: Redesign.ink,
+);
+
+Widget _softCard(
+  Widget child, {
+  EdgeInsetsGeometry padding = const EdgeInsets.all(20),
+}) => Container(
+  padding: padding,
+  decoration: BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(Redesign.radius),
+    border: Border.all(color: Redesign.hairline),
+  ),
+  child: child,
+);
+
+Widget _pillButton(String label, VoidCallback? onPressed) => SizedBox(
+  width: double.infinity,
+  height: 56,
+  child: FilledButton(
+    style: FilledButton.styleFrom(
+      backgroundColor: Redesign.rose,
+      foregroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+      elevation: 0,
+    ),
+    onPressed: onPressed,
+    child: Text(label),
+  ),
+);
 
 /// Owner side: shows the pairing QR + manual code, runs the encrypted
 /// handshake, and sends the first summary.
@@ -265,27 +307,43 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
   Widget build(BuildContext context) {
     // Watch the live consent grant: a revoke/expiry from the Partner screen
     // must kill an in-flight pairing session, not just block future ones.
-    ref.listen<AsyncValue<PartnerConnection?>>(
-      activeConnectionProvider,
-      (previous, next) {
-        if (previous == null || next.isLoading || _session == null) return;
-        final conn = next.value;
-        if (conn == null || conn.id != widget.connectionId) {
-          unawaited(_consentEnded());
-        }
-      },
-    );
+    ref.listen<AsyncValue<PartnerConnection?>>(activeConnectionProvider, (
+      previous,
+      next,
+    ) {
+      if (previous == null || next.isLoading || _session == null) return;
+      final conn = next.value;
+      if (conn == null || conn.id != widget.connectionId) {
+        unawaited(_consentEnded());
+      }
+    });
     final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: SakhiColors.background,
+      backgroundColor: Redesign.paper,
       appBar: AppBar(
-        title: const Text('Pair a device'),
+        title: Text('Pair a device', style: _serif(20)),
         backgroundColor: Colors.transparent,
+        leading: PopOnTap(
+          onTap: _cancel,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                border: Border.all(color: Redesign.hairline),
+              ),
+              child: const Icon(Icons.close, size: 18, color: Redesign.ink),
+            ),
+          ),
+        ),
         actions: const [QuickExitButton()],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
           child: _body(theme),
         ),
       ),
@@ -312,12 +370,20 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
   Widget _status(ThemeData theme, String text, bool spinner) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 64),
+        padding: const EdgeInsets.symmetric(vertical: 96),
         child: Column(
           children: [
-            if (spinner) const CircularProgressIndicator(),
-            const SizedBox(height: 16),
-            Text(text, style: theme.textTheme.bodyLarge),
+            if (spinner)
+              const SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: Redesign.rose,
+                ),
+              ),
+            const SizedBox(height: 20),
+            Text(text, style: _serif(22), textAlign: TextAlign.center),
           ],
         ),
       ),
@@ -330,28 +396,26 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
       children: [
         Text(
           _resync ? 'Sync an update' : 'Let them scan this',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
+          style: _serif(32),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 8),
-        Text(
+        const SizedBox(height: 10),
+        const Text(
           'On their phone: open Sakhi → Partner → "View a shared cycle" → '
           'scan. You both need to be on the same Wi-Fi.',
-          style: theme.textTheme.bodyMedium?.copyWith(color: SakhiColors.muted),
+          style: TextStyle(fontSize: 15, height: 1.5, color: Redesign.muted),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 22),
         Center(
-          child: Container(
-            decoration: sakhiCardDecoration(),
-            padding: const EdgeInsets.all(20),
-            child: _qrJson == null
+          child: _softCard(
+            _qrJson == null
                 ? const SizedBox(
                     width: 200,
                     height: 200,
-                    child: Center(child: CircularProgressIndicator()),
+                    child: Center(
+                      child: CircularProgressIndicator(color: Redesign.rose),
+                    ),
                   )
                 : QrImageView(
                     data: _qrJson!,
@@ -361,76 +425,97 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
           ),
         ),
         const SizedBox(height: 20),
-        Container(
-          decoration: sakhiCardDecoration(),
-          padding: const EdgeInsets.all(20),
-          child: Column(
+        _softCard(
+          Column(
             children: [
-              Text(
+              const Text(
                 'No camera? They can enter this code:',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: SakhiColors.muted,
-                ),
+                style: TextStyle(fontSize: 14, color: Redesign.muted),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               SelectableText(
                 _session?.payload.manualCode ?? '…',
-                style: theme.textTheme.headlineMedium?.copyWith(
+                style: const TextStyle(
+                  fontFamily: 'Georgia',
+                  fontFamilyFallback: ['serif'],
+                  fontSize: 34,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 6,
+                  color: Redesign.ink,
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
+              const SizedBox(height: 10),
+              const Divider(height: 1, color: Redesign.hairline),
+              const SizedBox(height: 10),
+              const Text(
                 'They also need the connection details — ask them to tap '
                 '"Enter code manually" and type these:',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: SakhiColors.muted,
-                ),
+                style: TextStyle(fontSize: 13, color: Redesign.muted),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               SelectableText(
                 'Address: ${_session?.payload.host}\n'
                 'Port: ${_session?.payload.port}',
-                style: theme.textTheme.bodyMedium?.copyWith(
+                style: const TextStyle(
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1,
+                  color: Redesign.ink,
                 ),
                 textAlign: TextAlign.center,
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        Text(
+        const SizedBox(height: 14),
+        const Text(
           'This code expires in 5 minutes and works once. '
           'It is shown here only — never sent by message or email.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: SakhiColors.muted,
+          style: TextStyle(
+            fontSize: 13,
+            color: Redesign.muted,
             fontStyle: FontStyle.italic,
           ),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 24),
         Center(
           child: Column(
             children: [
               const SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2),
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Redesign.rose,
+                ),
               ),
-              const SizedBox(height: 8),
-              Text(
+              const SizedBox(height: 10),
+              const Text(
                 'Waiting for them to connect…',
-                style: theme.textTheme.bodyMedium,
+                style: TextStyle(fontSize: 14, color: Redesign.muted),
               ),
             ],
           ),
         ),
         const SizedBox(height: 24),
-        TextButton(onPressed: _cancel, child: const Text('Cancel')),
+        Center(
+          child: PopOnTap(
+            onTap: _cancel,
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 10, horizontal: 20),
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Redesign.rose,
+                ),
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -440,42 +525,74 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Check the code together',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
+          'Do the codes match?',
+          style: _serif(32),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 8),
-        Text(
-          'Ask them to read the code on their screen aloud. '
-          'Only continue if it matches exactly — this proves you are '
-          'connected to each other, not someone else on the network.',
-          style: theme.textTheme.bodyMedium?.copyWith(color: SakhiColors.muted),
+        const SizedBox(height: 10),
+        const Text(
+          'Check that this phone and theirs show the same code. '
+          'Ask them to read the code on their screen aloud — only continue '
+          'if it matches exactly.',
+          style: TextStyle(fontSize: 15, height: 1.5, color: Redesign.muted),
           textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 20),
-        Container(
-          decoration: sakhiCardDecoration(),
-          padding: const EdgeInsets.symmetric(vertical: 28),
-          child: Text(
-            _confirmationCode ?? '…',
-            style: theme.textTheme.headlineLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-              letterSpacing: 4,
-            ),
-            textAlign: TextAlign.center,
-          ),
         ),
         const SizedBox(height: 24),
-        FilledButton(
-          onPressed: _codesMatch,
-          child: const Text('The codes match — send'),
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 20),
+          decoration: BoxDecoration(
+            color: _softBeige,
+            borderRadius: BorderRadius.circular(Redesign.radius),
+          ),
+          child: Column(
+            children: [
+              const Text(
+                'On this phone',
+                style: TextStyle(fontSize: 13, color: Redesign.muted),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _confirmationCode ?? '…',
+                style: const TextStyle(
+                  fontFamily: 'Georgia',
+                  fontFamilyFallback: ['serif'],
+                  fontSize: 46,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 6,
+                  color: Redesign.ink,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 8),
-        TextButton(
-          onPressed: _cancel,
-          child: const Text("They don't match — stop"),
+        const SizedBox(height: 14),
+        const Text(
+          'Nothing is sent until you confirm they match.',
+          style: TextStyle(fontSize: 13, color: Redesign.muted),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 26),
+        _pillButton('The codes match — send', _codesMatch),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 52,
+          child: FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: _roseTintSoft,
+              foregroundColor: Redesign.roseDark,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(999),
+              ),
+              textStyle: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+              elevation: 0,
+            ),
+            onPressed: _cancel,
+            child: const Text("They don't match — stop"),
+          ),
         ),
       ],
     );
@@ -484,31 +601,31 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
   Widget _done(ThemeData theme) {
     return Column(
       children: [
-        const SizedBox(height: 40),
-        Icon(
-          Icons.check_circle_outline,
-          size: 72,
-          color: theme.colorScheme.primary,
-        ),
-        const SizedBox(height: 16),
-        Text(
-          'Shared',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
+        const SizedBox(height: 56),
+        Container(
+          width: 72,
+          height: 72,
+          decoration: const BoxDecoration(
+            color: Redesign.mintSurface,
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.check_rounded,
+            size: 36,
+            color: Color(0xFF4F7A63),
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
+        const SizedBox(height: 20),
+        Text('Shared', style: _serif(32)),
+        const SizedBox(height: 10),
+        const Text(
           'They can now see exactly what you approved — nothing more. '
           'You can stop sharing anytime from the Partner tab.',
-          style: theme.textTheme.bodyMedium?.copyWith(color: SakhiColors.muted),
+          style: TextStyle(fontSize: 15, height: 1.5, color: Redesign.muted),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 24),
-        FilledButton(
-          onPressed: () => context.go('/partner'),
-          child: const Text('Done'),
-        ),
+        const SizedBox(height: 28),
+        _pillButton('Done', () => context.go('/partner')),
       ],
     );
   }
@@ -516,19 +633,32 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
   Widget _errorBody(ThemeData theme) {
     return Column(
       children: [
-        const SizedBox(height: 40),
-        Icon(Icons.error_outline, size: 72, color: theme.colorScheme.error),
-        const SizedBox(height: 16),
+        const SizedBox(height: 56),
+        Container(
+          width: 72,
+          height: 72,
+          decoration: const BoxDecoration(
+            color: _roseTintSoft,
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.close_rounded,
+            size: 34,
+            color: Redesign.rose,
+          ),
+        ),
+        const SizedBox(height: 20),
         Text(
           _error ?? 'Something went wrong.',
-          style: theme.textTheme.bodyLarge,
+          style: const TextStyle(
+            fontSize: 16,
+            height: 1.5,
+            color: Redesign.ink,
+          ),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 24),
-        FilledButton(
-          onPressed: () => context.pop(),
-          child: const Text('Go back'),
-        ),
+        const SizedBox(height: 28),
+        _pillButton('Go back', () => context.pop()),
       ],
     );
   }

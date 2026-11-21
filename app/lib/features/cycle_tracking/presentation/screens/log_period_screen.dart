@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import 'package:sakhi/core/database/app_database.dart';
 import 'package:sakhi/core/notifications/reminder_providers.dart';
 import 'package:sakhi/core/theme/phase_colors.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
+import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/core/utils/clock.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
@@ -15,6 +18,20 @@ import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/symptom_chip.dart';
 import 'package:sakhi/features/health_connect/presentation/widgets/health_connect_context_card.dart';
+import 'package:sakhi/motion/motion.dart';
+
+/// Redesign foreground helpers (the artboards are light; keep dark legible).
+bool _isDark(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark;
+
+Color _ink(BuildContext context) =>
+    _isDark(context) ? Colors.white : Redesign.ink;
+
+Color _muted(BuildContext context) =>
+    _isDark(context) ? const Color(0xFFB8AAA4) : Redesign.muted;
+
+Color _paper(BuildContext context) =>
+    _isDark(context) ? const Color(0xFF12100F) : Redesign.paper;
 
 /// Premium daily log screen: period flow, mood, energy, sleep, symptoms, notes.
 ///
@@ -144,6 +161,9 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
           duration: const Duration(seconds: 2),
         ),
       );
+      // Saving stamps the page, then tears it off — our signature motion.
+      await SakhiRewards.play(context, Reward.logSaved);
+      if (!mounted) return;
       if (context.canPop()) context.pop();
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -243,148 +263,191 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
   Widget build(BuildContext context) {
     final today = dateOnly(ref.watch(nowProvider));
     return Scaffold(
-      backgroundColor: SakhiColors.background,
-      appBar: AppBar(
-        title: Text('Daily log', style: sakhiSerif(size: 24)),
-        backgroundColor: SakhiColors.background,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.calendar_month_outlined),
-            tooltip: 'Calendar',
-            onPressed: () => context.go('/calendar'),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
-        children: [
-          _DateHeader(date: widget.date),
-          const SizedBox(height: 16),
-          _SoftCard(
-            child: _PeriodSection(
+      backgroundColor: _paper(context),
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 132),
+          children: [
+            _DateHeader(date: widget.date),
+            const SizedBox(height: 22),
+            _PeriodSection(
               date: widget.date,
               flowIntensity: _flowIntensity,
               onFlowSelected: (v) => setState(() => _flowIntensity = v),
               onLogStart: _logPeriodStart,
               onEnd: _endPeriod,
             ),
-          ),
-          const SizedBox(height: 16),
-          _SoftCard(
-            title: 'How do you feel?',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _SectionLabel('Mood'),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    for (final (value, icon, label) in _moodOptions)
-                      _MoodOption(
-                        icon: icon,
-                        label: label,
-                        selected: _mood == value,
-                        onTap: () => setState(
-                          () => _mood = _mood == value ? null : value,
+            const SizedBox(height: 8),
+            _SoftCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _SectionLabel('Mood'),
+                      Text(
+                        _mood == null
+                            ? 'Not logged'
+                            : _moodOptions[_mood! - 1].$3,
+                        style: serifDisplay(22, color: _ink(context)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      for (final (value, icon, label) in _moodOptions)
+                        _MoodOption(
+                          value: value,
+                          icon: icon,
+                          label: label,
+                          selected: _mood == value,
+                          onTap: () => setState(
+                            () => _mood = _mood == value ? null : value,
+                          ),
                         ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _SectionLabel('Energy'),
-                    Text(
-                      'Drained · Wired',
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: SakhiColors.muted),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                _EnergyBar(
-                  value: _energy,
-                  onChanged: (v) =>
-                      setState(() => _energy = _energy == v ? null : v),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _SectionLabel('Sleep'),
-                    Text(
-                      _sleepHours == null
-                          ? 'Not logged'
-                          : '${_sleepHours!.toStringAsFixed(1)} hrs',
-                      style: sakhiSerif(size: 20, color: SakhiColors.primary),
-                    ),
-                  ],
-                ),
-                Slider(
-                  value: _sleepHours ?? 7,
-                  min: 0,
-                  max: 12,
-                  divisions: 24,
-                  label: '${(_sleepHours ?? 7).toStringAsFixed(1)} hrs',
-                  onChanged: (v) => setState(() => _sleepHours = v),
-                ),
-              ],
-            ),
-          ),
-          // Imported Health Connect context for today only: steps, last
-          // night's sleep, water, workouts — display-only, labeled by
-          // source, never written into the log. Renders nothing when
-          // there is no imported data.
-          if (isSameDay(widget.date, today)) ...[
-            const SizedBox(height: 16),
-            HealthConnectContextCard(day: widget.date),
-          ],
-          const SizedBox(height: 16),
-          _SoftCard(
-            title: 'Symptoms',
-            subtitle: 'Tap to select · tap dots for intensity',
-            child: Consumer(
-              builder: (context, ref, _) {
-                // Phase tint for the chips, derived from the day's phase when
-                // a cycle is known; falls back to blush rose.
-                final cycle = ref.watch(latestCycleStreamProvider).value;
-                final accent = _phaseAccentFor(cycle, widget.date);
-                return Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    for (final entry in canonicalSymptoms.entries)
-                      SymptomChip(
-                        label: entry.value,
-                        selected: _symptoms.containsKey(entry.key),
-                        severity: _symptoms[entry.key] ?? 1,
-                        accent: accent,
-                        onTap: () => _toggleSymptom(entry.key),
-                        onSeverityTap: _symptoms.containsKey(entry.key)
-                            ? (level) =>
-                                  setState(() => _symptoms[entry.key] = level)
-                            : null,
-                      ),
-                  ],
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 16),
-          _SoftCard(
-            title: 'Notes',
-            child: TextField(
-              controller: _notesController,
-              maxLines: 4,
-              minLines: 3,
-              decoration: const InputDecoration(
-                hintText: 'Anything else worth remembering…',
+                    ],
+                  ),
+                ],
               ),
             ),
-          ),
-        ],
+            _SoftCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _SectionLabel('Energy'),
+                      Text(
+                        _energy == null
+                            ? 'Not logged'
+                            : const [
+                                '',
+                                'Depleted',
+                                'Low',
+                                'Steady',
+                                'High',
+                                'Wired',
+                              ][_energy!],
+                        style: serifDisplay(22, color: _ink(context)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _EnergyBar(
+                    value: _energy,
+                    onChanged: (v) =>
+                        setState(() => _energy = _energy == v ? null : v),
+                  ),
+                ],
+              ),
+            ),
+            _SoftCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      _SectionLabel('Sleep'),
+                      Text(
+                        '${(_sleepHours ?? 7).toStringAsFixed(1)} h',
+                        style: serifDisplay(38, color: _ink(context)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      activeTrackColor: Redesign.lavender,
+                      inactiveTrackColor: Redesign.hairline,
+                      thumbColor: Redesign.lavender,
+                      overlayColor: Redesign.lavender.withValues(alpha: 0.14),
+                      trackHeight: 6,
+                      thumbShape: const RoundSliderThumbShape(
+                        enabledThumbRadius: 12,
+                      ),
+                    ),
+                    child: Slider(
+                      value: _sleepHours ?? 7,
+                      min: 0,
+                      max: 12,
+                      divisions: 24,
+                      label: '${(_sleepHours ?? 7).toStringAsFixed(1)} h',
+                      onChanged: (v) => setState(() => _sleepHours = v),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Imported Health Connect context for today only: steps, last
+            // night's sleep, water, workouts — display-only, labeled by
+            // source, never written into the log. Renders nothing when
+            // there is no imported data.
+            if (isSameDay(widget.date, today)) ...[
+              const SizedBox(height: 8),
+              HealthConnectContextCard(day: widget.date),
+            ],
+            _SoftCard(
+              child: Consumer(
+                builder: (context, ref, _) {
+                  // Phase tint for the chips, derived from the day's phase when
+                  // a cycle is known; falls back to blush rose.
+                  final cycle = ref.watch(latestCycleStreamProvider).value;
+                  final accent = _phaseAccentFor(cycle, widget.date);
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _SectionLabel('Symptoms'),
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          for (final entry in canonicalSymptoms.entries)
+                            _SymptomChip(
+                              label: entry.value,
+                              selected: _symptoms.containsKey(entry.key),
+                              severity: _symptoms[entry.key] ?? 1,
+                              accent: accent,
+                              onTap: () => _toggleSymptom(entry.key),
+                              onSeverityTap: _symptoms.containsKey(entry.key)
+                                  ? (level) => setState(
+                                      () => _symptoms[entry.key] = level,
+                                    )
+                                  : null,
+                            ),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+            _SoftCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _SectionLabel('Notes'),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _notesController,
+                    maxLines: 4,
+                    minLines: 3,
+                    decoration: const InputDecoration(
+                      hintText: 'Anything else worth remembering…',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
       bottomSheet: _SaveBar(saving: _saving, onSave: _save),
       bottomNavigationBar: const SakhiNavBar(currentIndex: 2),
@@ -403,7 +466,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
   }
 }
 
-/// Elegant date header: serif day + phase pill.
+/// Serif "Log" title + date pill + preserved phase context and calendar link.
 class _DateHeader extends ConsumerWidget {
   const _DateHeader({required this.date});
 
@@ -412,6 +475,7 @@ class _DateHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cycle = ref.watch(latestCycleStreamProvider).value;
+    final today = dateOnly(ref.watch(nowProvider));
     CyclePhase? phase;
     int? dayNum;
     if (cycle != null && !dateOnly(date).isBefore(dateOnly(cycle.startDate))) {
@@ -422,86 +486,81 @@ class _DateHeader extends ConsumerWidget {
       );
     }
 
-    return Column(
+    final pillLabel = isSameDay(date, today)
+        ? 'Today, ${DateFormat('d MMM').format(date)}'
+        : DateFormat('EEE, d MMM').format(date);
+
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          DateFormat('EEEE, MMMM d').format(date),
-          style: sakhiSerif(size: 28),
+        Expanded(
+          child: SakhiDisplay('Log', size: 44, color: _ink(context)),
         ),
-        const SizedBox(height: 8),
-        if (phase != null)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-            decoration: BoxDecoration(
-              color: phase.color.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: phase.color.withValues(alpha: 0.45)),
-            ),
-            child: Row(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: phase.color,
+                SakhiDatePill(label: pillLabel),
+                const SizedBox(width: 6),
+                Semantics(
+                  button: true,
+                  child: PopOnTap(
+                    onTap: () => context.go('/calendar'),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _isDark(context)
+                            ? Redesign.nightCard
+                            : Colors.white,
+                        border: Border.all(color: Redesign.hairline),
+                      ),
+                      child: Icon(
+                        Icons.calendar_month_outlined,
+                        size: 20,
+                        color: phase?.color ?? Redesign.rose,
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Day $dayNum · ${phase.displayName} phase',
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
                 ),
               ],
             ),
-          )
-        else
-          Text(
-            'No cycle data for this day yet',
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: SakhiColors.muted),
-          ),
+            const SizedBox(height: 6),
+            if (phase != null)
+              Text(
+                'Day $dayNum · ${phase.displayName} phase',
+                style: TextStyle(fontSize: 13, color: _muted(context)),
+              )
+            else
+              Text(
+                'No cycle data for this day yet',
+                style: TextStyle(fontSize: 13, color: _muted(context)),
+              ),
+          ],
+        ),
       ],
     );
   }
 }
 
-/// White soft-UI card with an optional title.
+/// Airy section: hairline separators instead of boxed cards.
 class _SoftCard extends StatelessWidget {
-  const _SoftCard({this.title, this.subtitle, required this.child});
+  const _SoftCard({required this.child});
 
-  final String? title;
-  final String? subtitle;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Container(
-      decoration: sakhiCardDecoration(),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (title != null) ...[
-            Text(title!, style: sakhiSerif(size: 19)),
-            if (subtitle != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                subtitle!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: SakhiColors.muted,
-                ),
-              ),
-            ],
-            const SizedBox(height: 16),
-          ],
-          child,
-        ],
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Redesign.hairline)),
       ),
+      child: child,
     );
   }
 }
@@ -515,8 +574,11 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: Theme.of(context).textTheme.labelLarge
-          ?.copyWith(fontWeight: FontWeight.w600, color: SakhiColors.text),
+      style: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        color: _muted(context),
+      ),
     );
   }
 }
@@ -546,7 +608,6 @@ class _PeriodSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final cycleAsync = ref.watch(latestCycleStreamProvider);
     return cycleAsync.when(
       data: (cycle) {
@@ -555,23 +616,21 @@ class _PeriodSection extends ConsumerWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Period', style: sakhiSerif(size: 19)),
-              const SizedBox(height: 8),
               Row(
                 children: [
                   Container(
                     width: 10,
                     height: 10,
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      color: CyclePhase.menstrual.color,
+                      color: Redesign.rose,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       'In progress since ${DateFormat('MMM d').format(cycle.startDate)}',
-                      style: theme.textTheme.bodyMedium,
+                      style: TextStyle(fontSize: 15, color: _ink(context)),
                     ),
                   ),
                 ],
@@ -580,6 +639,13 @@ class _PeriodSection extends ConsumerWidget {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Redesign.rose,
+                    side: const BorderSide(color: Redesign.hairline),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                  ),
                   onPressed: () => onEnd(cycle),
                   child: const Text('End period'),
                 ),
@@ -590,21 +656,12 @@ class _PeriodSection extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Period', style: sakhiSerif(size: 19)),
-            const SizedBox(height: 4),
             Text(
               'Did your period start today?',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: SakhiColors.muted,
-              ),
+              style: TextStyle(fontSize: 15, color: _muted(context)),
             ),
-            const SizedBox(height: 16),
-            Text(
-              'Flow',
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            const SizedBox(height: 18),
+            _SectionLabel('Flow'),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -623,13 +680,10 @@ class _PeriodSection extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: onLogStart,
-                icon: const Icon(Icons.water_drop_outlined, size: 20),
-                label: const Text('Log period start'),
-              ),
+            SakhiPrimaryButton(
+              label: 'Log period start',
+              color: CyclePhase.menstrual.color,
+              onPressed: onLogStart,
             ),
           ],
         );
@@ -661,43 +715,41 @@ class _FlowCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rose = CyclePhase.menstrual.color;
-    return GestureDetector(
+    final rose = Redesign.rose;
+    return PopOnTap(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        constraints: const BoxConstraints(minHeight: 104),
+        duration: SakhiMotion.quick,
+        constraints: const BoxConstraints(minHeight: 100),
         decoration: BoxDecoration(
-          color: selected
-              ? rose.withValues(alpha: 0.12)
-              : SakhiColors.background,
-          borderRadius: BorderRadius.circular(16),
+          color: selected ? rose.withValues(alpha: 0.08) : _paper(context),
+          borderRadius: BorderRadius.circular(Redesign.radius),
           border: Border.all(
-            color: selected ? rose : SakhiColors.border,
-            width: selected ? 1.5 : 1,
+            color: selected ? rose : Redesign.hairline,
+            width: selected ? 1.6 : 1,
           ),
-          boxShadow: selected ? const [SakhiShadows.softSm] : null,
         ),
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             SizedBox(
-              width: 34,
-              height: 44,
+              width: 32,
+              height: 42,
               child: CustomPaint(
                 painter: _DropletPainter(
                   fill: fill,
-                  color: selected ? rose : SakhiColors.muted,
+                  color: selected ? rose : _muted(context),
                 ),
               ),
             ),
             const SizedBox(height: 8),
             Text(
               label,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              style: TextStyle(
+                fontSize: 12,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? SakhiColors.text : SakhiColors.muted,
+                color: selected ? _ink(context) : _muted(context),
               ),
               textAlign: TextAlign.center,
             ),
@@ -754,15 +806,17 @@ class _DropletPainter extends CustomPainter {
       old.fill != fill || old.color != color;
 }
 
-/// Mood selector: icon face + word label, 44px+ touch target.
+/// Mood selector: five ring-progress chips (0…100% by value), tappable.
 class _MoodOption extends StatelessWidget {
   const _MoodOption({
+    required this.value,
     required this.icon,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
+  final int value;
   final IconData icon;
   final String label;
   final bool selected;
@@ -770,55 +824,89 @@ class _MoodOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: 60,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: selected
-                    ? SakhiColors.primaryTint
-                    : SakhiColors.background,
-                border: Border.all(
-                  color: selected ? SakhiColors.primary : SakhiColors.border,
-                  width: selected ? 1.5 : 1,
-                ),
-                boxShadow: selected ? const [SakhiShadows.softSm] : null,
-              ),
-              alignment: Alignment.center,
-              child: Icon(
-                icon,
-                size: 26,
-                color: selected ? SakhiColors.primary : SakhiColors.muted,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '$label mood',
+      child: PopOnTap(
+        onTap: onTap,
+        child: SizedBox(
+          width: 58,
+          height: 62,
+          child: CustomPaint(
+            painter: _MoodRingPainter(
+              fraction: value / 5,
+              color: Redesign.rose,
+              track: Redesign.hairline,
+              selected: selected,
+              outline: _ink(context),
+            ),
+            child: Center(
+              child: AnimatedOpacity(
+                duration: SakhiMotion.quick,
+                opacity: selected ? 1 : 0.55,
+                child: Icon(icon, size: 22, color: Redesign.rose),
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? SakhiColors.text : SakhiColors.muted,
-                fontSize: 11,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// 5-segment energy bar: tap a segment to set the level.
+/// Circular progress track + arc, with an outer ring on the selected chip.
+class _MoodRingPainter extends CustomPainter {
+  _MoodRingPainter({
+    required this.fraction,
+    required this.color,
+    required this.track,
+    required this.selected,
+    required this.outline,
+  });
+
+  final double fraction;
+  final Color color, track, outline;
+  final bool selected;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = math.min(size.width, size.height) / 2 - (selected ? 5 : 3);
+    if (selected) {
+      canvas.drawCircle(
+        c,
+        r + 4,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.8
+          ..color = outline,
+      );
+    }
+    final base = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6;
+    canvas.drawCircle(c, r, base..color = track);
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r),
+      -math.pi / 2,
+      2 * math.pi * fraction.clamp(0.0, 1.0),
+      false,
+      base
+        ..color = color
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _MoodRingPainter old) =>
+      old.fraction != fraction ||
+      old.color != color ||
+      old.selected != selected ||
+      old.outline != outline;
+}
+
+/// 5 rounded bars: tap a bar to set the level.
 class _EnergyBar extends StatelessWidget {
   const _EnergyBar({required this.value, required this.onChanged});
 
@@ -831,37 +919,122 @@ class _EnergyBar extends StatelessWidget {
       children: [
         for (var v = 1; v <= 5; v++) ...[
           Expanded(
-            child: GestureDetector(
+            child: PopOnTap(
               onTap: () => onChanged(v),
-              behavior: HitTestBehavior.opaque,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                height: 44,
-                alignment: Alignment.center,
+              child: Semantics(
+                button: true,
+                selected: value == v,
+                label: 'Energy level $v of 5',
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  height: 14,
+                  duration: SakhiMotion.quick,
+                  height: 26,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(7),
                     color: (value ?? 0) >= v
-                        ? SakhiColors.primary
-                        : SakhiColors.border,
-                    boxShadow: (value ?? 0) >= v
-                        ? [
-                            BoxShadow(
-                              color: SakhiColors.primary.withValues(alpha: 0.3),
-                              blurRadius: 8,
-                            ),
-                          ]
+                        ? Redesign.coral
+                        : (value == v
+                            ? Redesign.coral.withValues(alpha: 0.18)
+                            : Redesign.hairline.withValues(alpha: 0.55)),
+                    borderRadius: BorderRadius.circular(13),
+                    border: value == v
+                        ? Border.all(color: _ink(context), width: 1.8)
                         : null,
                   ),
                 ),
               ),
             ),
           ),
-          if (v < 5) const SizedBox(width: 8),
+          if (v < 5) const SizedBox(width: 10),
         ],
       ],
+    );
+  }
+}
+
+/// Outlined symptom chip with small severity dots — same tap contract as
+/// [SymptomChip]: body toggles, individual dots set intensity.
+class _SymptomChip extends StatelessWidget {
+  const _SymptomChip({
+    required this.label,
+    required this.selected,
+    required this.severity,
+    required this.accent,
+    required this.onTap,
+    this.onSeverityTap,
+  }) : assert(severity >= 1 && severity <= 4);
+
+  final String label;
+  final bool selected;
+  final int severity;
+  final Color accent;
+  final VoidCallback onTap;
+  final ValueChanged<int>? onSeverityTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: selected ? '$label, severity $severity' : label,
+      child: PopOnTap(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          decoration: BoxDecoration(
+            color: selected
+                ? accent.withValues(alpha: _isDark(context) ? 0.18 : 0.08)
+                : (_isDark(context) ? Redesign.nightCard : Colors.white),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: selected ? accent : Redesign.hairline,
+              width: selected ? 1.4 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: _ink(context),
+                ),
+              ),
+              if (selected) ...[
+                const SizedBox(width: 8),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: List.generate(4, (i) {
+                    final level = i + 1;
+                    final filled = level <= severity;
+                    final dot = AnimatedContainer(
+                      duration: SakhiMotion.quick,
+                      width: filled ? 8 : 7,
+                      height: filled ? 8 : 7,
+                      margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: filled
+                            ? accent
+                            : Redesign.hairline.withValues(alpha: 0.9),
+                      ),
+                    );
+                    if (onSeverityTap == null) return dot;
+                    return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => onSeverityTap!(level),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: dot,
+                      ),
+                    );
+                  }),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -878,12 +1051,23 @@ class _SaveBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Container(
-        color: SakhiColors.background,
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+        color: _paper(context),
+        padding: const EdgeInsets.fromLTRB(24, 10, 24, 14),
         child: SizedBox(
           width: double.infinity,
-          height: 56,
+          height: 58,
           child: FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Redesign.rose,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(30),
+              ),
+              textStyle: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             onPressed: saving ? null : onSave,
             child: saving
                 ? const SizedBox(
@@ -894,7 +1078,7 @@ class _SaveBar extends StatelessWidget {
                       color: Colors.white,
                     ),
                   )
-                : const Text('Save log'),
+                : const Text('Save today'),
           ),
         ),
       ),

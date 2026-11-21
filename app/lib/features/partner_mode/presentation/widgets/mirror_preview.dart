@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:sakhi/core/theme/sakhi_design.dart';
+import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/features/partner_mode/domain/partner_summary.dart';
 
 /// "What they see": renders a [PartnerSummary] exactly as the partner's
@@ -17,79 +17,94 @@ class MirrorPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final fields = Map<String, dynamic>.from(
       summary.fields['fields'] as Map? ?? {},
     );
     return Container(
-      decoration: sakhiCardDecoration(),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(Redesign.radius),
+        border: Border.all(color: Redesign.hairline),
+      ),
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.visibility_outlined, color: theme.colorScheme.primary),
-              const SizedBox(width: 8),
+              Container(
+                width: 30,
+                height: 30,
+                decoration: const BoxDecoration(
+                  color: Redesign.mintSurface,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.visibility_outlined,
+                  size: 16,
+                  color: Color(0xFF4F7A63),
+                ),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   viewerName == null
                       ? 'What they see'
                       : 'What $viewerName sees',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                  style: const TextStyle(
+                    fontFamily: 'Georgia',
+                    fontFamilyFallback: ['serif'],
+                    fontSize: 21,
+                    fontWeight: FontWeight.w600,
+                    color: Redesign.ink,
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 4),
-          Text(
+          const Text(
             'Exactly this — nothing more, nothing less.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: SakhiColors.muted,
-            ),
+            style: TextStyle(fontSize: 13, color: Redesign.muted),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           if (fields.isEmpty)
-            _emptyState(theme)
+            _emptyState()
           else ...[
             for (final entry in fields.entries)
-              _fieldRow(theme, entry.key, entry.value),
+              _fieldRow(entry.key, entry.value),
           ],
         ],
       ),
     );
   }
 
-  Widget _emptyState(ThemeData theme) {
+  Widget _emptyState() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 24),
       decoration: BoxDecoration(
-        color: SakhiColors.background,
-        borderRadius: BorderRadius.circular(12),
+        color: Redesign.mintSurface,
+        borderRadius: BorderRadius.circular(16),
       ),
-      child: Text(
+      child: const Text(
         'Nothing selected — the partner would see an empty view.',
         textAlign: TextAlign.center,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: SakhiColors.muted,
+        style: TextStyle(
+          fontSize: 14,
+          color: Redesign.muted,
           fontStyle: FontStyle.italic,
         ),
       ),
     );
   }
 
-  Widget _fieldRow(ThemeData theme, String field, dynamic value) {
+  Widget _fieldRow(String field, dynamic value) {
     final info = PartnerFieldInfo.all[field];
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: SakhiColors.background,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: SakhiColors.border),
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Redesign.hairline)),
       ),
       child: Row(
         children: [
@@ -99,23 +114,23 @@ class MirrorPreview extends StatelessWidget {
               children: [
                 Text(
                   info?.title ?? field,
-                  style: theme.textTheme.bodyMedium?.copyWith(
+                  style: const TextStyle(
+                    fontSize: 15,
                     fontWeight: FontWeight.w700,
+                    color: Redesign.ink,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
                   _humanize(field, value),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: SakhiColors.muted,
-                  ),
+                  style: const TextStyle(fontSize: 14, color: Redesign.muted),
                 ),
               ],
             ),
           ),
-          Icon(
+          const Icon(
             Icons.check_circle_outline,
-            color: theme.colorScheme.primary,
+            color: Color(0xFF4F7A63),
             size: 20,
           ),
         ],

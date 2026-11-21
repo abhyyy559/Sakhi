@@ -3,15 +3,79 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
-import 'package:sakhi/core/theme/sakhi_design.dart';
+import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/features/partner_mode/data/repositories/partner_repository.dart';
 import 'package:sakhi/features/partner_mode/domain/pairing_crypto.dart';
 import 'package:sakhi/features/partner_mode/domain/partner_summary.dart';
 import 'package:sakhi/features/partner_mode/presentation/providers/partner_providers.dart';
-import 'package:sakhi/features/partner_mode/presentation/widgets/card_tile.dart';
 import 'package:sakhi/features/partner_mode/presentation/widgets/mirror_preview.dart';
 import 'package:sakhi/features/partner_mode/presentation/widgets/quick_exit_button.dart';
 import 'package:sakhi/features/partner_mode/presentation/widgets/safety_notice.dart';
+import 'package:sakhi/motion/motion.dart';
+
+const _roseTint = Color(0xFFFBE7EA);
+const _progressIdle = Color(0xFFE7D9D2);
+const _mintInk = Color(0xFF4F7A63);
+
+TextStyle _heading(double size) => TextStyle(
+  fontFamily: 'Georgia',
+  fontFamilyFallback: ['serif'],
+  fontSize: size,
+  fontWeight: FontWeight.w600,
+  letterSpacing: -0.7,
+  height: 1.15,
+  color: Redesign.ink,
+);
+
+Widget _softCard(
+  Widget child, {
+  bool selected = false,
+  EdgeInsetsGeometry? margin,
+  EdgeInsetsGeometry? padding,
+}) => Container(
+  margin: margin ?? const EdgeInsets.only(bottom: 12),
+  child: Material(
+    color: selected ? _roseTint : Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(Redesign.radius),
+      side: BorderSide(
+        color: selected ? Redesign.rose : Redesign.hairline,
+        width: selected ? 1.5 : 1,
+      ),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: padding == null ? child : Padding(padding: padding, child: child),
+  ),
+);
+
+Widget _pillButton(
+  String label,
+  VoidCallback? onPressed, {
+  bool loading = false,
+}) => SizedBox(
+  height: 56,
+  child: FilledButton(
+    style: FilledButton.styleFrom(
+      backgroundColor: Redesign.rose,
+      foregroundColor: Colors.white,
+      disabledBackgroundColor: Redesign.rose.withValues(alpha: 0.35),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+      elevation: 0,
+    ),
+    onPressed: onPressed,
+    child: loading
+        ? const SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: Colors.white,
+            ),
+          )
+        : Text(label),
+  ),
+);
 
 /// Owner setup flow: explicit consent BEFORE any pairing code exists.
 ///
@@ -105,21 +169,51 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final base = Theme.of(context);
+    final theme = base.copyWith(
+      radioTheme: base.radioTheme.copyWith(
+        fillColor: WidgetStateProperty.all(Redesign.rose),
+      ),
+    );
     return Scaffold(
-      backgroundColor: SakhiColors.background,
+      backgroundColor: Redesign.paper,
       appBar: AppBar(
-        title: const Text('Share with someone you trust'),
+        title: Text(
+          'Share with someone you trust',
+          style: const TextStyle(
+            fontFamily: 'Georgia',
+            fontFamilyFallback: ['serif'],
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+            color: Redesign.ink,
+          ),
+        ),
         backgroundColor: Colors.transparent,
+        leading: PopOnTap(
+          onTap: _back,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                border: Border.all(color: Redesign.hairline),
+              ),
+              child: const Icon(Icons.close, size: 18, color: Redesign.ink),
+            ),
+          ),
+        ),
         actions: const [QuickExitButton()],
       ),
       body: SafeArea(
         child: Column(
           children: [
-            _stepper(theme),
+            _stepper(),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
                 child: _stepBody(theme),
               ),
             ),
@@ -130,20 +224,21 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
     );
   }
 
-  Widget _stepper(ThemeData theme) {
+  Widget _stepper() {
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
       child: Row(
         children: [
           for (var i = 0; i < _steps.length; i++) ...[
             Expanded(
-              child: Container(
-                height: 4,
+              child: AnimatedContainer(
+                duration: reduceMotion ? Duration.zero : SakhiMotion.standard,
+                curve: SakhiMotion.signature,
+                height: 5,
                 decoration: BoxDecoration(
-                  color: i <= _step
-                      ? theme.colorScheme.primary
-                      : SakhiColors.border,
-                  borderRadius: BorderRadius.circular(2),
+                  color: i <= _step ? Redesign.rose : _progressIdle,
+                  borderRadius: BorderRadius.circular(3),
                 ),
               ),
             ),
@@ -175,55 +270,72 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Your choice, fully',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        Text('Your choice, fully', style: _heading(34)),
         const SizedBox(height: 12),
-        Text(
+        const Text(
           'Sharing lets one person you choose see parts of your cycle. '
           'Read this carefully — nothing is shared until you generate a '
           'pairing code at the end.',
-          style: theme.textTheme.bodyLarge,
+          style: TextStyle(fontSize: 16, height: 1.5, color: Redesign.muted),
         ),
         const SizedBox(height: 16),
         const SafetyNotice(),
         const SizedBox(height: 16),
-        Container(
-          decoration: sakhiCardDecoration(),
-          padding: const EdgeInsets.all(20),
-          child: Column(
+        _softCard(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              const Text(
                 'What can be shared — the complete list',
-                style: theme.textTheme.titleSmall?.copyWith(
+                style: TextStyle(
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
+                  color: Redesign.ink,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               for (final field in PartnerFields.all)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Text(
-                    '• ${PartnerFieldInfo.all[field]!.title}: '
-                    '${PartnerFieldInfo.all[field]!.sees}',
-                    style: theme.textTheme.bodyMedium,
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.check_circle_outline,
+                        size: 18,
+                        color: _mintInk,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '${PartnerFieldInfo.all[field]!.title}: '
+                          '${PartnerFieldInfo.all[field]!.sees}',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            height: 1.45,
+                            color: Redesign.ink,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              const SizedBox(height: 8),
-              Text(
+              const Divider(height: 1, color: Redesign.hairline),
+              const SizedBox(height: 12),
+              const Text(
                 'What is NEVER shared: your logs, symptoms, moods, energy, '
                 'pain, notes, or history. There is no setting that shares '
                 'them.',
-                style: theme.textTheme.bodyMedium?.copyWith(
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 1.45,
                   fontWeight: FontWeight.w700,
+                  color: Redesign.ink,
                 ),
               ),
             ],
           ),
+          padding: const EdgeInsets.all(20),
         ),
       ],
     );
@@ -235,18 +347,23 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        const Text(
           'Choose what they see',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
+          style: TextStyle(
+            fontFamily: 'Georgia',
+            fontFamilyFallback: ['serif'],
+            fontSize: 34,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.7,
+            color: Redesign.ink,
           ),
         ),
         const SizedBox(height: 8),
-        Text(
-          'Start narrow — you can change this later.',
-          style: theme.textTheme.bodyMedium?.copyWith(color: SakhiColors.muted),
+        const Text(
+          'Pick a preset. You can change it later.',
+          style: TextStyle(fontSize: 15, color: Redesign.muted),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         RadioGroup<PartnerScopePreset>(
           groupValue: _preset,
           onChanged: (v) => setState(() {
@@ -274,8 +391,8 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
     final fields = preset == PartnerScopePreset.custom
         ? null
         : presetFields(preset);
-    return CardTile(
-      child: RadioListTile<PartnerScopePreset>(
+    return _softCard(
+      RadioListTile<PartnerScopePreset>(
         value: preset,
         title: Text(
           preset.label,
@@ -287,14 +404,19 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
               : fields!.map((f) => PartnerFieldInfo.all[f]!.title).join(', '),
         ),
       ),
+      selected: _preset == preset,
     );
   }
 
   Widget _toggleTile(ThemeData theme, String field) {
     final info = PartnerFieldInfo.all[field]!;
-    return CardTile(
-      child: SwitchListTile(
+    return _softCard(
+      SwitchListTile(
         value: _customFields.contains(field),
+        activeThumbColor: Redesign.rose,
+        activeTrackColor: Redesign.rose.withValues(alpha: 0.45),
+        inactiveThumbColor: Colors.white,
+        inactiveTrackColor: Redesign.hairline,
         onChanged: (v) => setState(() {
           if (v) {
             _customFields.add(field);
@@ -317,34 +439,29 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'For how long?',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        Text('For how long?', style: _heading(34)),
         const SizedBox(height: 8),
-        Text(
+        const Text(
           'Sharing ends automatically — it never renews itself. '
           'We will ask you (and only you) before anything continues.',
-          style: theme.textTheme.bodyMedium?.copyWith(color: SakhiColors.muted),
+          style: TextStyle(fontSize: 15, color: Redesign.muted),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         RadioGroup<ShareExpiry>(
           groupValue: _expiry,
           onChanged: (v) => setState(() => _expiry = v!),
           child: Column(
             children: [
               for (final expiry in ShareExpiry.values)
-                CardTile(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: RadioListTile<ShareExpiry>(
+                _softCard(
+                  RadioListTile<ShareExpiry>(
                     value: expiry,
                     title: Text(
                       expiry.label,
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
+                  selected: _expiry == expiry,
                 ),
             ],
           ),
@@ -359,23 +476,16 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'What name should they see?',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        Text('What name should they see?', style: _heading(34)),
         const SizedBox(height: 8),
-        Text(
+        const Text(
           'Their screen will say "Shared by [this name]". Use whatever '
           'feels right — a first name is enough.',
-          style: theme.textTheme.bodyMedium?.copyWith(color: SakhiColors.muted),
+          style: TextStyle(fontSize: 15, color: Redesign.muted),
         ),
-        const SizedBox(height: 16),
-        Container(
-          decoration: sakhiCardDecoration(),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-          child: TextField(
+        const SizedBox(height: 20),
+        _softCard(
+          TextField(
             controller: _nameController,
             textCapitalization: TextCapitalization.words,
             decoration: const InputDecoration(
@@ -383,6 +493,7 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
               hintText: 'e.g. Asha',
             ),
           ),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         ),
       ],
     );
@@ -399,57 +510,51 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Review before you share',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        Text('Review before you share', style: _heading(34)),
         const SizedBox(height: 8),
-        Text(
+        const Text(
           'This preview is exactly what they will see. If anything here '
           'surprises you, go back and change it.',
-          style: theme.textTheme.bodyMedium?.copyWith(color: SakhiColors.muted),
+          style: TextStyle(fontSize: 15, color: Redesign.muted),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         MirrorPreview(summary: summary),
         const SizedBox(height: 16),
-        Container(
-          decoration: sakhiCardDecoration(),
-          padding: const EdgeInsets.all(20),
-          child: Column(
+        _softCard(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _reviewLine(theme, 'Sharing with', 'whoever scans your code'),
-              _reviewLine(theme, 'Your name', _nameController.text.trim()),
-              _reviewLine(theme, 'Scope', _preset.label),
-              _reviewLine(theme, 'Ends', _expiry.label),
+              _reviewLine('Sharing with', 'whoever scans your code'),
+              _reviewLine('Your name', _nameController.text.trim()),
+              _reviewLine('Scope', _preset.label),
+              _reviewLine('Ends', _expiry.label),
             ],
           ),
+          padding: const EdgeInsets.all(20),
         ),
       ],
     );
   }
 
-  Widget _reviewLine(ThemeData theme, String label, String value) {
+  Widget _reviewLine(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
           SizedBox(
             width: 110,
             child: Text(
               label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: SakhiColors.muted,
-              ),
+              style: const TextStyle(fontSize: 14, color: Redesign.muted),
             ),
           ),
           Expanded(
             child: Text(
               value.isEmpty ? '—' : value,
-              style: theme.textTheme.bodyMedium?.copyWith(
+              style: const TextStyle(
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
+                color: Redesign.ink,
               ),
             ),
           ),
@@ -462,42 +567,48 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
 
   Widget _navBar(ThemeData theme) {
     final isLast = _step == _steps.length - 1;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+    return Container(
+      decoration: const BoxDecoration(
+        color: Redesign.paper,
+        border: Border(top: BorderSide(color: Redesign.hairline)),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (_error != null) ...[
             Text(
               _error!,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.error,
-              ),
+              style: const TextStyle(fontSize: 14, color: Redesign.roseDark),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
           ],
           Row(
             children: [
               if (_step > 0)
                 TextButton(
                   onPressed: _creating ? null : _back,
-                  child: const Text('Back'),
+                  child: const Text(
+                    'Back',
+                    style: TextStyle(
+                      color: Redesign.muted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               const Spacer(),
-              FilledButton(
-                onPressed: _creating
-                    ? null
-                    : isLast
-                    ? _generateCode
-                    : _next,
-                child: _creating
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(isLast ? 'Generate pairing code' : 'Continue'),
+              SizedBox(
+                width: isLast ? null : 150,
+                child: _pillButton(
+                  isLast ? 'Generate pairing code' : 'Continue',
+                  _creating
+                      ? null
+                      : isLast
+                      ? _generateCode
+                      : _next,
+                  loading: _creating,
+                ),
               ),
             ],
           ),

@@ -8,8 +8,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:sakhi/core/lock/app_lock.dart';
 import 'package:sakhi/core/lock/secure_window.dart';
 import 'package:sakhi/core/lock/widgets/pin_pad.dart';
-import 'package:sakhi/core/theme/sakhi_design.dart';
+import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/core/utils/clock.dart';
+import 'package:sakhi/motion/motion.dart';
 
 /// Full-screen lock shown when [lockedProvider] is true.
 ///
@@ -254,7 +255,6 @@ class _LockScreenState extends ConsumerState<LockScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final lockAsync = ref.watch(appLockProvider);
     final settings = lockAsync.value;
     // If secure storage failed, PIN verification cannot work. Say so plainly
@@ -269,46 +269,39 @@ class _LockScreenState extends ConsumerState<LockScreen> {
         (settings?.useBiometric ?? false) && (biometricAvailable ?? false);
 
     return Scaffold(
-      backgroundColor: SakhiColors.background,
+      backgroundColor: Redesign.paper,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Container(
-                  width: 88,
-                  height: 88,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: SakhiColors.primaryTint,
-                  ),
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.lock_outline_rounded,
-                    size: 40,
-                    color: SakhiColors.primary,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text('Sakhi', style: sakhiSerif(size: 34)),
-                const SizedBox(height: 6),
+                const _LockMark(),
+                const SizedBox(height: 14),
+                SakhiDisplay('Sakhi', size: 40),
+                const SizedBox(height: 8),
                 Text(
-                  'Enter your PIN to continue',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: SakhiColors.muted,
+                  'Enter your PIN',
+                  style: TextStyle(
+                    fontFamily: 'Georgia',
+                    fontFamilyFallback: const ['serif'],
+                    fontSize: 26,
+                    fontWeight: FontWeight.w600,
+                    color: Redesign.ink,
                   ),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 30),
                 if (_isLockedOut)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Text(
                       'Too many wrong PINs — try again in '
                       '${_lockoutRemainingSeconds}s',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.error,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Redesign.roseDark,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -319,8 +312,9 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                     child: Text(
                       'Secure storage is unavailable. Use "Forgot PIN?" to '
                       'remove the lock with your device credential.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.error,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Redesign.roseDark,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -332,25 +326,27 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                   errorText: 'Wrong PIN — try again',
                   enabled: !_isLockedOut,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 if (showBiometric)
-                  TextButton.icon(
-                    onPressed: _biometricBusy ? null : _tryBiometric,
-                    icon: _biometricBusy
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.fingerprint_rounded),
-                    label: const Text('Use biometrics'),
+                  PopOnTap(
+                    onTap: _biometricBusy ? () {} : _tryBiometric,
+                    child: _lockLink(
+                      busy: _biometricBusy,
+                      icon: Icons.fingerprint_rounded,
+                      label: 'Use biometrics',
+                    ),
                   ),
-                TextButton(
-                  onPressed: _forgotPin,
-                  child: Text(
-                    'Forgot PIN?',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: SakhiColors.muted,
+                PopOnTap(
+                  onTap: _forgotPin,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+                    child: Text(
+                      'Forgot PIN?',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Redesign.rose,
+                      ),
                     ),
                   ),
                 ),
@@ -358,6 +354,78 @@ class _LockScreenState extends ConsumerState<LockScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _lockLink({
+    required bool busy,
+    IconData? icon,
+    required String label,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (busy)
+            const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          else if (icon != null)
+            Icon(icon, size: 18, color: Redesign.muted),
+          if (icon != null) const SizedBox(width: 8),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: Redesign.muted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Quiet ring-and-dot mark — the only "imagery" on the lock screen.
+class _LockMark extends StatelessWidget {
+  const _LockMark();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 56,
+      height: 56,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Redesign.ink, width: 2),
+            ),
+          ),
+          const Positioned(
+            top: 2,
+            right: 6,
+            child: SizedBox(
+              width: 11,
+              height: 11,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Redesign.rose,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

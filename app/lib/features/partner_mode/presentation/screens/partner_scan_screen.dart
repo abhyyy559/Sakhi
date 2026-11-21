@@ -6,13 +6,72 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
-import 'package:sakhi/core/theme/sakhi_design.dart';
+import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/features/partner_mode/data/partner_sync.dart';
 import 'package:sakhi/features/partner_mode/data/repositories/partner_repository.dart';
 import 'package:sakhi/features/partner_mode/domain/pairing_crypto.dart';
 import 'package:sakhi/features/partner_mode/presentation/screens/partner_view_screen.dart';
-import 'package:sakhi/features/partner_mode/presentation/widgets/card_tile.dart';
 import 'package:sakhi/features/partner_mode/presentation/widgets/quick_exit_button.dart';
+import 'package:sakhi/motion/motion.dart';
+
+const _roseTint = Color(0xFFFBE7EA);
+const _mintSoft = Color(0xFFE7F2EA);
+
+TextStyle _serif(double size) => TextStyle(
+  fontFamily: 'Georgia',
+  fontFamilyFallback: const ['serif'],
+  fontSize: size,
+  fontWeight: FontWeight.w600,
+  letterSpacing: -0.5,
+  color: Redesign.ink,
+);
+
+Widget _softCard(Widget child, {EdgeInsetsGeometry? padding}) => Container(
+  decoration: BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(Redesign.radius),
+    border: Border.all(color: Redesign.hairline),
+  ),
+  child: Material(
+    color: Colors.transparent,
+    borderRadius: BorderRadius.circular(Redesign.radius),
+    clipBehavior: Clip.antiAlias,
+    child: padding == null ? child : Padding(padding: padding, child: child),
+  ),
+);
+
+Widget _pillButton(String label, VoidCallback? onPressed) => SizedBox(
+  width: double.infinity,
+  height: 56,
+  child: FilledButton(
+    style: FilledButton.styleFrom(
+      backgroundColor: Redesign.rose,
+      foregroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+      elevation: 0,
+    ),
+    onPressed: onPressed,
+    child: Text(label),
+  ),
+);
+
+Widget _closeButton(VoidCallback onTap) => PopOnTap(
+  onTap: onTap,
+  child: Padding(
+    padding: const EdgeInsets.all(12),
+    child: Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        border: Border.all(color: Redesign.hairline),
+      ),
+      child: const Icon(Icons.close, size: 18, color: Redesign.ink),
+    ),
+  ),
+);
 
 /// Partner entry: when a share exists this renders the shared view;
 /// otherwise it offers QR scan or manual code entry.
@@ -25,43 +84,40 @@ class PartnerScanScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final share = ref.watch(activeReceivedShareProvider).value;
     if (share != null) return const PartnerViewScreen();
-    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: SakhiColors.background,
+      backgroundColor: Redesign.paper,
       appBar: AppBar(
-        title: const Text('View a shared cycle'),
+        title: Text('View a shared cycle', style: _serif(20)),
         backgroundColor: Colors.transparent,
+        leading: _closeButton(() => context.pop()),
         actions: const [QuickExitButton()],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Someone shared their cycle with you',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+              Text('Shared with you', style: _serif(36)),
+              const SizedBox(height: 10),
+              const Text(
+                'Someone shared their cycle with you. To see it, connect '
+                'to their phone — you both need to be on the same Wi-Fi, '
+                'and they need to have their pairing screen open.',
+                style: TextStyle(
+                  fontSize: 16,
+                  height: 1.5,
+                  color: Redesign.muted,
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                'To see it, connect to their phone. You both need to be '
-                'on the same Wi-Fi, and they need to have their pairing '
-                'screen open.',
-                style: theme.textTheme.bodyLarge,
-              ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               _option(
-                theme,
                 icon: Icons.qr_code_scanner_outlined,
                 title: 'Scan their code',
                 body: 'Point your camera at the code on their screen.',
                 onTap: () => context.push('/partner/view/scan'),
               ),
               _option(
-                theme,
                 icon: Icons.keyboard_outlined,
                 title: 'Enter code manually',
                 body:
@@ -69,17 +125,21 @@ class PartnerScanScreen extends ConsumerWidget {
                     'they read out.',
                 onTap: () => context.push('/partner/view/manual'),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(12),
+                  color: _mintSoft,
+                  borderRadius: BorderRadius.circular(Redesign.radius),
                 ),
-                child: Text(
+                child: const Text(
                   'You will only ever see the summaries they approved. '
                   'They can stop sharing anytime.',
-                  style: theme.textTheme.bodyMedium,
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 1.45,
+                    color: Redesign.ink,
+                  ),
                 ),
               ),
             ],
@@ -89,20 +149,29 @@ class PartnerScanScreen extends ConsumerWidget {
     );
   }
 
-  Widget _option(
-    ThemeData theme, {
+  Widget _option({
     required IconData icon,
     required String title,
     required String body,
     required VoidCallback onTap,
   }) {
-    return CardTile(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
-        leading: Icon(icon, color: theme.colorScheme.primary),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+    return _softCard(
+      ListTile(
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: const BoxDecoration(
+            color: _roseTint,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, color: Redesign.rose, size: 20),
+        ),
+        title: Text(
+          title,
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+        ),
         subtitle: Text(body),
-        trailing: const Icon(Icons.chevron_right),
+        trailing: const Icon(Icons.chevron_right, color: Redesign.muted),
         onTap: onTap,
       ),
     );
@@ -274,46 +343,47 @@ class _PartnerManualEntryViewState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: SakhiColors.background,
+      backgroundColor: Redesign.paper,
       appBar: AppBar(
-        title: const Text('Enter code manually'),
+        title: Text('Enter code manually', style: _serif(20)),
         backgroundColor: Colors.transparent,
+        leading: _closeButton(() => context.pop()),
         actions: const [QuickExitButton()],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              Text('Enter the details', style: _serif(34)),
+              const SizedBox(height: 10),
+              const Text(
                 'Ask them to read out the details from the "No camera?" '
                 'card on their pairing screen.',
-                style: theme.textTheme.bodyLarge,
+                style: TextStyle(
+                  fontSize: 16,
+                  height: 1.5,
+                  color: Redesign.muted,
+                ),
               ),
-              const SizedBox(height: 20),
-              _field(theme, _code, 'Pairing code', 'ABCDEF', caps: true),
-              _field(theme, _host, 'Address', '192.168.1.5'),
-              _field(theme, _port, 'Port', '54321', number: true),
+              const SizedBox(height: 24),
+              _field(_code, 'Pairing code', 'ABCDEF', caps: true),
+              _field(_host, 'Address', '192.168.1.5'),
+              _field(_port, 'Port', '54321', number: true),
               if (_error != null) ...[
                 const SizedBox(height: 8),
                 Text(
                   _error!,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.error,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Redesign.roseDark,
                   ),
                 ),
               ],
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _submit,
-                  child: const Text('Connect'),
-                ),
-              ),
+              const SizedBox(height: 24),
+              _pillButton('Connect', _submit),
             ],
           ),
         ),
@@ -322,7 +392,6 @@ class _PartnerManualEntryViewState
   }
 
   Widget _field(
-    ThemeData theme,
     TextEditingController controller,
     String label,
     String hint, {
@@ -330,16 +399,21 @@ class _PartnerManualEntryViewState
     bool number = false,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: theme.textTheme.labelLarge),
-          const SizedBox(height: 6),
-          Container(
-            decoration: sakhiCardDecoration(),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: TextField(
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: Redesign.muted,
+            ),
+          ),
+          const SizedBox(height: 8),
+          _softCard(
+            TextField(
               controller: controller,
               textCapitalization: caps
                   ? TextCapitalization.characters
@@ -350,6 +424,7 @@ class _PartnerManualEntryViewState
                 hintText: hint,
               ),
             ),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           ),
         ],
       ),
@@ -466,35 +541,47 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: SakhiColors.background,
+      backgroundColor: Redesign.paper,
       appBar: AppBar(
-        title: const Text('Connect'),
+        title: Text('Connect', style: _serif(20)),
         backgroundColor: Colors.transparent,
+        leading: _closeButton(() => context.pop()),
         actions: const [QuickExitButton()],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: _body(theme),
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+          child: _body(),
         ),
       ),
     );
   }
 
-  Widget _body(ThemeData theme) {
+  Widget _body() {
     switch (_phase) {
       case _JoinPhase.connecting:
         return _center(
-          theme,
-          const CircularProgressIndicator(),
+          const SizedBox(
+            width: 28,
+            height: 28,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.5,
+              color: Redesign.rose,
+            ),
+          ),
           'Connecting to their phone…',
         );
       case _JoinPhase.receiving:
         return _center(
-          theme,
-          const CircularProgressIndicator(),
+          const SizedBox(
+            width: 28,
+            height: 28,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.5,
+              color: Redesign.rose,
+            ),
+          ),
           'Receiving the encrypted summary…',
         );
       case _JoinPhase.verifying:
@@ -502,72 +589,102 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Check the code together',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
+              'Do the codes match?',
+              style: _serif(32),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'Check that this phone and theirs show the same code. Ask '
+              'them to read it aloud — only continue if it matches exactly.',
+              style: TextStyle(
+                fontSize: 15,
+                height: 1.5,
+                color: Redesign.muted,
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Ask them to read the code on their screen aloud. Only '
-              'continue if it matches exactly — this proves you are '
-              'connected to each other, not someone else on the network.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: SakhiColors.muted,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
             Container(
-              decoration: sakhiCardDecoration(),
-              padding: const EdgeInsets.symmetric(vertical: 28),
+              padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 20),
+              decoration: BoxDecoration(
+                color: _roseTint,
+                borderRadius: BorderRadius.circular(Redesign.radius),
+              ),
               child: Text(
                 _confirmationCode ?? '…',
-                style: theme.textTheme.headlineLarge?.copyWith(
+                style: const TextStyle(
+                  fontFamily: 'Georgia',
+                  fontFamilyFallback: ['serif'],
+                  fontSize: 46,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 4,
+                  letterSpacing: 6,
+                  color: Redesign.ink,
                 ),
                 textAlign: TextAlign.center,
               ),
             ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _codesMatch,
-              child: const Text('The codes match — continue'),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () => context.pop(),
-              child: const Text("They don't match — stop"),
+            const SizedBox(height: 26),
+            _pillButton('The codes match — continue', _codesMatch),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 52,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFFBE7EA),
+                  foregroundColor: Redesign.roseDark,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  elevation: 0,
+                ),
+                onPressed: () => context.pop(),
+                child: const Text("They don't match — stop"),
+              ),
             ),
           ],
         );
       case _JoinPhase.error:
         return _center(
-          theme,
-          Icon(Icons.error_outline, size: 64, color: theme.colorScheme.error),
-          _error ?? 'Something went wrong.',
-          action: FilledButton(
-            onPressed: () => context.pop(),
-            child: const Text('Go back'),
+          Container(
+            width: 72,
+            height: 72,
+            decoration: const BoxDecoration(
+              color: Color(0xFFFBE7EA),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.close_rounded,
+              size: 34,
+              color: Redesign.rose,
+            ),
           ),
+          _error ?? 'Something went wrong.',
+          action: _pillButton('Go back', () => context.pop()),
         );
     }
   }
 
-  Widget _center(ThemeData theme, Widget top, String text, {Widget? action}) {
+  Widget _center(Widget top, String text, {Widget? action}) {
     return Column(
       children: [
-        const SizedBox(height: 64),
+        const SizedBox(height: 72),
         top,
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         Text(
           text,
-          style: theme.textTheme.bodyLarge,
+          style: const TextStyle(
+            fontSize: 16,
+            height: 1.5,
+            color: Redesign.ink,
+          ),
           textAlign: TextAlign.center,
         ),
-        if (action != null) ...[const SizedBox(height: 24), action],
+        if (action != null) ...[const SizedBox(height: 28), action],
       ],
     );
   }
