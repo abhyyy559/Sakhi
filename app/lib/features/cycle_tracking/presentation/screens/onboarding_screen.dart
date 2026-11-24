@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import 'package:sakhi/core/branding/welcome_film.dart';
 import 'package:sakhi/core/notifications/reminder_providers.dart';
 import 'package:sakhi/core/routing/app_router.dart';
 import 'package:sakhi/core/theme/app_theme.dart';
@@ -457,7 +458,7 @@ class _WelcomePage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Spacer(flex: 3),
-          const Center(child: _WelcomeOrb()),
+          const Center(child: WelcomeFilm(fallback: _WelcomeOrb())),
           const Spacer(flex: 2),
           SakhiDisplay(
             'Your cycle,\nunderstood.',
