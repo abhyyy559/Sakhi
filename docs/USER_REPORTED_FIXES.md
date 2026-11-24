@@ -10,7 +10,7 @@
 
 ## Verification
 
-- `flutter test --no-pub` → **241 passed / 4 skipped / 0 failed**
+- `flutter test --no-pub` → **246 passed / 4 skipped / 0 failed**
 - `flutter analyze --no-pub` → No issues found
 - All 16 goldens regenerated after the dark-mode change.
 
@@ -24,8 +24,20 @@ The plugin's Android 14+ requirements were missing. Fixed:
   `ViewPermissionUsageActivity` alias required by Health Connect.
 - All four read permissions are requested in one OS call.
 
+## Onboarding status bar (emulator pass)
+
+Walking the real emulator found one visible defect: step 1 is a black
+cinematic cover, but steps 2–5 are cream. The transparent `AppBar` made
+Flutter infer a dark surface, so the clock and battery stayed white and
+disappeared on the cream steps. The onboarding scaffold now sets the
+status/navigation bar style from the current page, not the app theme.
+
 ## Honest limits on these fixes
 
-- **I cannot verify biometrics or Health Connect on a real phone from this machine** — there is no Android SDK, emulator or `adb` installed here. These fixes address the code paths that caused the symptoms, but they need your device to confirm.
+- **Emulator-verified, not phone-verified.** Biometrics, Health Connect and
+  the two-phone partner handshake still need real hardware; the emulator AVD
+  has no Health Connect provider and no enrolled biometrics.
 - PIN length is still 4 digits (changing to 6 needs a storage migration and is not part of this fix).
 - Health Connect still requires a device with the Health Connect provider and granted permissions; the app shows an explicit "not available on this device" state when it is absent.
+- Onboarding is intentionally a light "paper" flow after the dark cover; it
+  does not switch to the black dark theme. The rest of the app does.

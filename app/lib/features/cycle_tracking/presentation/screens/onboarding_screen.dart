@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -219,140 +220,164 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final dark = _page == 0;
-    return Scaffold(
-      backgroundColor: dark ? Redesign.night : Redesign.paper,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        foregroundColor: dark ? Redesign.paper : Redesign.ink,
-        actions: [
-          TextButton(
-            onPressed: () => _finish(saveCycle: false),
-            child: Text(
-              'Skip',
-              style: TextStyle(
-                color: dark ? Redesign.paper : Redesign.rose,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Always occupy the same space: inserting/removing a row above a
-            // PageView mid-gesture changes its height and eats a drag.
-            Visibility(
-              visible: _page > 0,
-              maintainSize: true,
-              maintainAnimation: true,
-              maintainState: true,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 24, 0),
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      tooltip: 'Previous step',
-                      color: Redesign.ink,
-                      onPressed: () => _pageController.previousPage(
-                        duration: SakhiMotion.page,
-                        curve: SakhiMotion.signature,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: LinearProgressIndicator(
-                        value: (_page / 5).clamp(0.0, 1.0),
-                        minHeight: 5,
-                        backgroundColor: Redesign.hairline,
-                        color: Redesign.rose,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      'Step $_page of 5',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Redesign.muted,
-                      ),
-                    ),
-                  ],
+    // Page 0 is a cinematic black cover even in light mode, so the status bar
+    // must follow the *page*, not the app theme. A transparent AppBar would
+    // otherwise infer a dark surface and leave white icons on the cream steps.
+    final overlay = dark
+        ? const SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.light,
+            statusBarBrightness: Brightness.dark,
+            systemNavigationBarColor: Redesign.night,
+            systemNavigationBarIconBrightness: Brightness.light,
+          )
+        : const SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.dark,
+            statusBarBrightness: Brightness.light,
+            systemNavigationBarColor: Redesign.paper,
+            systemNavigationBarIconBrightness: Brightness.dark,
+          );
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlay,
+      child: Scaffold(
+        backgroundColor: dark ? Redesign.night : Redesign.paper,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          systemOverlayStyle: overlay,
+          foregroundColor: dark ? Redesign.paper : Redesign.ink,
+          actions: [
+            TextButton(
+              onPressed: () => _finish(saveCycle: false),
+              child: Text(
+                'Skip',
+                style: TextStyle(
+                  color: dark ? Redesign.paper : Redesign.rose,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
-            Expanded(
-              child: PageView(
-                controller: _pageController,
-                onPageChanged: (i) => setState(() => _page = i),
-                children: [
-                  _WelcomePage(onNext: _nextPage),
-                  _RolePage(
-                    selected: _role,
-                    onChanged: (r) => setState(() => _role = r),
-                    onNext: _nextPage,
+          ],
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              // Always occupy the same space: inserting/removing a row above a
+              // PageView mid-gesture changes its height and eats a drag.
+              Visibility(
+                visible: _page > 0,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 24, 0),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.arrow_back_rounded),
+                        tooltip: 'Previous step',
+                        color: Redesign.ink,
+                        onPressed: () => _pageController.previousPage(
+                          duration: SakhiMotion.page,
+                          curve: SakhiMotion.signature,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: LinearProgressIndicator(
+                          value: (_page / 5).clamp(0.0, 1.0),
+                          minHeight: 5,
+                          backgroundColor: Redesign.hairline,
+                          color: Redesign.rose,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        'Step $_page of 5',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Redesign.muted,
+                        ),
+                      ),
+                    ],
                   ),
-                  _IdentityPage(
-                    selected: _identity,
-                    onChanged: (v) => setState(() => _identity = v),
-                    onNext: _nextPage,
-                  ),
-                  _PrivacyPage(onNext: _nextPage),
-                  _PermissionsPage(onNext: _nextPage),
-                  // Supporters never see cycle creation: their last page
-                  // is a welcome screen, not the date picker.
-                  if (_role == UserRole.supporter)
-                    _SupporterDonePage(
-                      saving: _saving,
-                      onStart: () => _finish(saveCycle: false),
-                    )
-                  else
-                    _DatePage(
-                      selected: _lastPeriodStart,
-                      saving: _saving,
-                      ageRange: _ageRange,
-                      onAgeRangeChanged: (v) => setState(() => _ageRange = v),
-                      onPickDate: () async {
-                        final picked = await showDatePicker(
-                          context: context,
-                          initialDate: _lastPeriodStart,
-                          firstDate: today().subtract(const Duration(days: 90)),
-                          lastDate: today(),
-                          builder: (context, child) {
-                            return Theme(
-                              data: Theme.of(context).copyWith(
-                                colorScheme: const ColorScheme.light(
-                                  primary: sakhiBlushRose,
-                                  onPrimary: Colors.white,
-                                  onSurface: SakhiColors.text,
-                                ),
-                                dialogTheme: const DialogThemeData(
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.all(
-                                      Radius.circular(28),
+                ),
+              ),
+              Expanded(
+                child: PageView(
+                  controller: _pageController,
+                  onPageChanged: (i) => setState(() => _page = i),
+                  children: [
+                    _WelcomePage(onNext: _nextPage),
+                    _RolePage(
+                      selected: _role,
+                      onChanged: (r) => setState(() => _role = r),
+                      onNext: _nextPage,
+                    ),
+                    _IdentityPage(
+                      selected: _identity,
+                      onChanged: (v) => setState(() => _identity = v),
+                      onNext: _nextPage,
+                    ),
+                    _PrivacyPage(onNext: _nextPage),
+                    _PermissionsPage(onNext: _nextPage),
+                    // Supporters never see cycle creation: their last page
+                    // is a welcome screen, not the date picker.
+                    if (_role == UserRole.supporter)
+                      _SupporterDonePage(
+                        saving: _saving,
+                        onStart: () => _finish(saveCycle: false),
+                      )
+                    else
+                      _DatePage(
+                        selected: _lastPeriodStart,
+                        saving: _saving,
+                        ageRange: _ageRange,
+                        onAgeRangeChanged: (v) => setState(() => _ageRange = v),
+                        onPickDate: () async {
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: _lastPeriodStart,
+                            firstDate: today().subtract(
+                              const Duration(days: 90),
+                            ),
+                            lastDate: today(),
+                            builder: (context, child) {
+                              return Theme(
+                                data: Theme.of(context).copyWith(
+                                  colorScheme: const ColorScheme.light(
+                                    primary: sakhiBlushRose,
+                                    onPrimary: Colors.white,
+                                    onSurface: SakhiColors.text,
+                                  ),
+                                  dialogTheme: const DialogThemeData(
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.all(
+                                        Radius.circular(28),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              child: child!,
-                            );
-                          },
-                        );
-                        if (picked != null) {
-                          setState(() => _lastPeriodStart = dateOnly(picked));
-                        }
-                      },
-                      onStart: () => _finish(saveCycle: true),
-                    ),
-                ],
+                                child: child!,
+                              );
+                            },
+                          );
+                          if (picked != null) {
+                            setState(() => _lastPeriodStart = dateOnly(picked));
+                          }
+                        },
+                        onStart: () => _finish(saveCycle: true),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            if (!dark) ...[
-              _ProgressBars(count: 6, active: _page),
-              const SizedBox(height: 20),
+              if (!dark) ...[
+                _ProgressBars(count: 6, active: _page),
+                const SizedBox(height: 20),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
