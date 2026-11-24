@@ -1,11 +1,13 @@
 package com.sakhi.app.sakhi
 
 import android.view.WindowManager
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+// Health Connect on Android 14+ uses registerForActivityResult, which needs
+// a ComponentActivity. FlutterActivity is not one; FlutterFragmentActivity is.
+class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val SECURE_WINDOW_CHANNEL = "sakhi.app/secure_window"
     }

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:health/health.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 /// The four Health Connect data types Sakhi reads. Locked scope: nothing
 /// else is ever requested, and the reads are strictly one-way — manual
@@ -165,6 +166,12 @@ class HealthPluginGateway implements HealthConnectGateway {
   Future<bool> requestPermission(HealthConnectDataType type) async {
     try {
       if (!await isAvailable()) return false;
+      // Android requires Activity Recognition for fitness data (steps);
+      // without it Health Connect silently denies the steps type.
+      if (type == HealthConnectDataType.steps) {
+        final state = await Permission.activityRecognition.request();
+        if (!state.isGranted) return false;
+      }
       // Health Connect's OS sheet must be granted for all four types in one
       // request. Asking one at a time is a common cause of "nothing happens"
       // or a sheet that reappears without granting anything.

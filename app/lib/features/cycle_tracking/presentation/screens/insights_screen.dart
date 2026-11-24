@@ -186,7 +186,7 @@ class _StatsGrid extends StatelessWidget {
         crossAxisCount: 2,
         mainAxisSpacing: 16,
         crossAxisSpacing: 12,
-        childAspectRatio: 2.2,
+        childAspectRatio: 1.9,
         children: [
           _StatCard(
             icon: Icons.refresh_rounded,
@@ -242,11 +242,11 @@ class _StatCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: Redesign.rose),
-          const SizedBox(height: 8),
+          Icon(icon, size: 16, color: Redesign.rose),
+          const SizedBox(height: 6),
           Text(
             value,
-            style: serifDisplay(20, color: _ink(context)),
+            style: serifDisplay(18, color: _ink(context)),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),

@@ -14,6 +14,16 @@
 - `flutter analyze --no-pub` → No issues found
 - All 16 goldens regenerated after the dark-mode change.
 
+## Health Connect (second pass)
+
+The plugin's Android 14+ requirements were missing. Fixed:
+- `MainActivity` now extends `FlutterFragmentActivity` (needed for
+  `registerForActivityResult` permission requests).
+- Declared `ACTIVITY_RECOGNITION` and requested it at runtime before steps.
+- Added the `ACTION_SHOW_PERMISSIONS_RATIONALE` intent-filter and the
+  `ViewPermissionUsageActivity` alias required by Health Connect.
+- All four read permissions are requested in one OS call.
+
 ## Honest limits on these fixes
 
 - **I cannot verify biometrics or Health Connect on a real phone from this machine** — there is no Android SDK, emulator or `adb` installed here. These fixes address the code paths that caused the symptoms, but they need your device to confirm.

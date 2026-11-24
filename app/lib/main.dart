@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakhi/core/branding/loading_logo.dart';
 import 'package:sakhi/core/branding/splash_video.dart';
 import 'package:sakhi/core/database/database_provider.dart';
+import 'package:sakhi/core/dev/dev_seed.dart';
 import 'package:sakhi/core/database/encrypted_database.dart';
 import 'package:sakhi/core/lock/widgets/app_lock_gate.dart';
 import 'package:sakhi/core/notifications/reminder_providers.dart';
@@ -35,6 +36,14 @@ final appBootstrapProvider = FutureProvider<bool>((ref) async {
   return true;
 });
 
+/// Dev-only: seeds four cycles of data once in flagged QA builds. A no-op in
+/// every shipped build (the constant is false unless --dart-define is used).
+final devSeedGateProvider = FutureProvider<bool>((ref) async {
+  if (!devSeedEnabled) return true;
+  await seedRandomData(ref);
+  return true;
+});
+
 void main() {
   runApp(const ProviderScope(child: SakhiApp()));
 }
@@ -52,6 +61,16 @@ class _SakhiAppState extends ConsumerState<SakhiApp> {
   @override
   Widget build(BuildContext context) {
     final ref = this.ref;
+    final seeded = ref.watch(devSeedGateProvider);
+    if (seeded.isLoading) {
+      return MaterialApp(
+        theme: buildAppTheme(),
+        darkTheme: buildDarkAppTheme(),
+        themeMode: ThemeMode.system,
+        debugShowCheckedModeBanner: false,
+        home: const BootstrapSplash(),
+      );
+    }
     // The brand film runs once, only in release builds. Debug/profile and
     // widget tests go straight to the app so automation stays deterministic.
     if (splashEnabled && !_splashDone) {

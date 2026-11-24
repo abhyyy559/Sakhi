@@ -40,6 +40,24 @@
   "System UI isn't responding" dialog; dismissing with "Wait" restored the
   session. That is an emulator/SystemUI issue, not app code.
 
+## Health Connect on the emulator
+
+`pm list packages` shows **no** `com.google.android.apps.healthdata` on this
+AVD, so the app correctly reports Health Connect as unavailable. This is an
+emulator limitation. The Android-side setup bugs found in code review
+(`FlutterActivity` instead of `FlutterFragmentActivity`, missing
+`ACTIVITY_RECOGNITION`, missing rationale intent/alias) were fixed; real
+validation still needs a phone with Health Connect installed.
+
+## Seeded-data Insights test
+
+The emulator connection was too unstable for a long tap-driven seeded run, so
+seeded Insights is verified deterministically with `test/insights_seeded_test.dart`:
+a real in-memory Drift DB gets four cycles plus ~90 daily logs and symptoms,
+the real `InsightsScreen` renders, and a golden is written to
+`app/test/screenshots/insights_seeded.png`. It caught and fixed a 2.9 px
+overflow in the stat cards (the stat grid now uses a 1.9 aspect ratio).
+
 ## Still to confirm on device
 
 - Biometric unlock and Health Connect need a phone with real hardware/provider;

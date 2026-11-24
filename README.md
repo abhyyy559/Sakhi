@@ -143,12 +143,12 @@ Standing contribution rules:
 
 Run from `app/` with `C:/src/flutter/bin/flutter` (Flutter 3.47.6 stable, revision `5fc3468`):
 
-- `flutter test --no-pub` → **245 passed, 4 skipped, 0 failed, exit 0** (re-verified 2026-11-21 after the bug-fix pass). The four skips are `doctor_report_test.dart` PDF-text assertions that require `pdftotext` on PATH. Six of seven earlier full runs were clean.
+- `flutter test --no-pub` → **246 passed, 4 skipped, 0 failed, exit 0** (re-verified 2026-11-21 after the bug-fix pass). The four skips are `doctor_report_test.dart` PDF-text assertions that require `pdftotext` on PATH. Six of seven earlier full runs were clean.
 - `flutter analyze --no-pub` → **No issues found!, exit 0**.
 - The former residual flake in `app/test/lockout_persistence_test.dart` is fixed: the lock screen now reads time from an injectable `lockClockProvider`, so the test advances a fake clock instead of racing a 1.5 s wall-clock deadline during cold start.
 - The 16 screenshot goldens under `app/test/screenshots/` were regenerated on this machine with Flutter 3.47.6 (again after corrected privacy copy). Both CI workflows now pin the same 3.47.6, so CI runs against the version that baked them. They are still rasterisation-specific: a teammate on a different font/colour stack may see pixel diffs, so pin your toolchain before treating them as portable evidence.
 
-Source: `docs/TEST_PLAN.md` (FINAL VERIFICATION block) and `docs/CODE_REVIEW.md`. Earlier 206/21 and 217/16 test counts in those docs are intermediate, dated stages superseded by the current run above (245 passed / 4 skipped / 0 failed). The 4 skips are environmental (`pdftotext`), not failures.
+Source: `docs/TEST_PLAN.md` (FINAL VERIFICATION block) and `docs/CODE_REVIEW.md`. Earlier 206/21 and 217/16 test counts in those docs are intermediate, dated stages superseded by the current run above (246 passed / 4 skipped / 0 failed). The 4 skips are environmental (`pdftotext`), not failures.
 
 ## Current status and honest limits
 
