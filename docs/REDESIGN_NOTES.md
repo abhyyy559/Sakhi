@@ -53,7 +53,9 @@ No remote fonts, no network calls, no analytics were added.
   muted, and bypassed under reduced motion. Debug/test builds skip the film so
   automation stays deterministic.
 - Onboarding now has a visible step progress bar and a Back control on every
-  step after Welcome.
+  step after Welcome. The supplied seasons film plays muted and skippable on
+  the Welcome page in release builds; debug/tests keep the static orb so
+  automation stays deterministic.
 
 ## Honesty notes
 

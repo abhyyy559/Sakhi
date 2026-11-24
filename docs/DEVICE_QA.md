@@ -30,6 +30,16 @@
 - `adb shell screencap -p /sdcard/x.png` then `adb pull /sdcard/x.png`
 - `adb logcat -d -t 500` checked for `FATAL EXCEPTION` / `AndroidRuntime`
 
+## Confirmed after the fixes
+
+- Insights hero now reads "Log 2+ periods" instead of a giant dash.
+- Stat cards use a 2-column grid; no truncated "Not en..." labels.
+- Status-bar icons are dark on cream and visible.
+- No `FATAL EXCEPTION` in logcat during the navigation pass.
+- Caveat: Android SystemUI on the emulator hung once with its own
+  "System UI isn't responding" dialog; dismissing with "Wait" restored the
+  session. That is an emulator/SystemUI issue, not app code.
+
 ## Still to confirm on device
 
 - Biometric unlock and Health Connect need a phone with real hardware/provider;
