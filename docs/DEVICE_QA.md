@@ -40,6 +40,20 @@
   "System UI isn't responding" dialog; dismissing with "Wait" restored the
   session. That is an emulator/SystemUI issue, not app code.
 
+## Duplicate period starts (calendar smear)
+
+The second seeded run logged Oct 31 during onboarding while the QA seed had a
+start on Nov 6. Six days apart, both rendered as day 1, so Nov 1–10 appeared
+menstrual with a one-day follicular gap. Fixed by collapsing starts less than
+ten days apart for display and rejecting such writes. Verified by installing
+the clean x64 build over the same database:
+
+- November: Nov 1–4 menstrual, Nov 5–12 follicular, Nov 13–15 ovulatory.
+- Home, Calendar and Log all report cycle day 30; Calendar reads "1 day late"
+  instead of "Day 30 of 29".
+- The Log screen shows **Delete this period log**; the confirmation dialog
+  names the Nov 6 row and states that daily check-ins stay.
+
 ## Health Connect on the emulator
 
 `pm list packages` shows **no** `com.google.android.apps.healthdata` on this

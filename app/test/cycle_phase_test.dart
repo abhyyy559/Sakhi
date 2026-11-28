@@ -112,11 +112,59 @@ void main() {
       );
     });
 
+    test('a duplicate start six days later does not shift the prediction', () {
+      // Aug 31 is the real start; Sep 6 was entered twice. Predicting from
+      // the duplicate would push the next period six days too late.
+      final cycles = [
+        _c(2026, 7, 6),
+        _c(2026, 8, 3),
+        _c(2026, 8, 31),
+        _c(2026, 9, 6),
+      ];
+      expect(
+        predictedNextPeriod(cycles, from: DateTime(2026, 9, 20)),
+        DateTime(2026, 9, 28),
+      );
+    });
+
     test('result is date-normalized even with timed inputs', () {
       final predicted = predictedNextPeriod([
         PeriodCycle(startDate: DateTime(2026, 9, 10, 15, 30)),
       ], from: DateTime(2026, 9, 27, 8, 45));
       expect(predicted, DateTime(2026, 10, 8));
+    });
+  });
+
+  group('collapsePeriodStarts', () {
+    test('keeps the earliest start of a close cluster', () {
+      // The real bug: onboarding (Oct 31) plus a seeded/late log (Nov 6)
+      // painted Nov 1–10 as one long period. They are one episode.
+      expect(
+        collapsePeriodStarts([DateTime(2026, 11, 6), DateTime(2026, 10, 31)]),
+        [DateTime(2026, 10, 31)],
+      );
+    });
+
+    test('keeps starts ten or more days apart', () {
+      expect(
+        collapsePeriodStarts([
+          DateTime(2026, 9, 1),
+          DateTime(2026, 9, 11),
+          DateTime(2026, 10, 9),
+        ]),
+        [DateTime(2026, 9, 1), DateTime(2026, 9, 11), DateTime(2026, 10, 9)],
+      );
+    });
+
+    test('sorts, normalizes and drops duplicates', () {
+      expect(
+        collapsePeriodStarts([
+          DateTime(2026, 10, 9, 20, 30),
+          DateTime(2026, 9, 1),
+          DateTime(2026, 9, 1),
+        ]),
+        [DateTime(2026, 9, 1), DateTime(2026, 10, 9)],
+      );
     });
   });
 

@@ -10,7 +10,7 @@
 
 ## Verification
 
-- `flutter test --no-pub` → **246 passed / 4 skipped / 0 failed**
+- `flutter test --no-pub` → **255 passed / 4 skipped / 0 failed**
 - `flutter analyze --no-pub` → No issues found
 - All 16 goldens regenerated after the dark-mode change.
 
@@ -31,6 +31,28 @@ cinematic cover, but steps 2–5 are cream. The transparent `AppBar` made
 Flutter infer a dark surface, so the clock and battery stayed white and
 disappeared on the cream steps. The onboarding scaffold now sets the
 status/navigation bar style from the current page, not the app theme.
+
+## Calendar smear (emulator pass)
+
+A device screenshot showed Nov 1–10 painted as menstrual, with only Nov 5
+follicular. Cause: the QA seed had a start on Nov 6 while onboarding logged
+Oct 31. Six days apart, both rows rendered as "day 1", so the calendar
+restarted the five-day menstrual phase mid-period. Fixed in three places:
+
+- **Display:** starts less than ten days apart collapse to the earliest one
+  (`collapsePeriodStarts`). Calendar, Home, the Log header, Insights and the
+  partner summary all use the collapsed start, so they agree on the cycle day.
+- **Write:** `CycleRepository.addCycle` rejects a start within ten days of an
+  existing one with a typed, user-safe `CycleLogException`; same-day
+  duplicates and future dates use the same path.
+- **Repair:** the Log screen now offers **Delete this period log**, with a
+  confirmation dialog, so a mistyped or duplicate start can be removed without
+  wiping daily check-ins.
+
+Verified on the emulator against the exact dataset that produced the
+screenshot: November renders Nov 1–4 menstrual, Nov 5–12 follicular,
+Nov 13–15 ovulatory; day 30 reads "1 day late" instead of "Day 30 of 29", and
+Home/Calendar/Log all report day 30.
 
 ## Honest limits on these fixes
 

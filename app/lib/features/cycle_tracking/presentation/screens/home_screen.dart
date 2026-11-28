@@ -42,7 +42,7 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final latestAsync = ref.watch(latestCycleStreamProvider);
+    final latestAsync = ref.watch(latestDisplayCycleProvider);
 
     return Scaffold(
       backgroundColor: _paper(context),
@@ -185,9 +185,10 @@ class _CycleHome extends ConsumerWidget {
               Text(
                 fertileOpen ? 'Fertile window is open' : _phaseInsight(phase),
                 textAlign: TextAlign.center,
-                style: serifDisplay(26, color: _ink(context)).copyWith(
-                  height: 1.18,
-                ),
+                style: serifDisplay(
+                  26,
+                  color: _ink(context),
+                ).copyWith(height: 1.18),
               ),
             ],
           ),
@@ -285,9 +286,7 @@ class _GreetingHeader extends ConsumerWidget {
                 color: _isDark(context)
                     ? Colors.white.withValues(alpha: 0.06)
                     : Colors.white.withValues(alpha: 0.72),
-                border: Border.all(
-                  color: phase.color.withValues(alpha: 0.45),
-                ),
+                border: Border.all(color: phase.color.withValues(alpha: 0.45)),
               ),
               child: Icon(
                 Icons.person_outline_rounded,

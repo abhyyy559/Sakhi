@@ -11,7 +11,7 @@ part 'home_providers.g.dart';
 /// is logged yet or the stream is still loading.
 @riverpod
 int? currentCycleDay(Ref ref) {
-  final latest = ref.watch(latestCycleStreamProvider).value;
+  final latest = ref.watch(latestDisplayCycleProvider).value;
   if (latest == null) return null;
   return daysBetween(latest.startDate, ref.watch(nowProvider)) + 1;
 }
@@ -20,9 +20,12 @@ int? currentCycleDay(Ref ref) {
 /// Null when no cycle is logged yet.
 @riverpod
 CyclePhase? currentPhase(Ref ref) {
-  final latest = ref.watch(latestCycleStreamProvider).value;
+  final latest = ref.watch(latestDisplayCycleProvider).value;
   if (latest == null) return null;
-  return phaseForDay(cycleStart: latest.startDate, date: ref.watch(nowProvider));
+  return phaseForDay(
+    cycleStart: latest.startDate,
+    date: ref.watch(nowProvider),
+  );
 }
 
 /// Predicted next period start (date-only), or null when no cycle logged.

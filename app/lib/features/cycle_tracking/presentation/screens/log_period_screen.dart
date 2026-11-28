@@ -176,21 +176,9 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
       // a period can never start in the future — clamp to today.
       final now = dateOnly(ref.read(nowProvider));
       final date = widget.date.isAfter(now) ? now : widget.date;
-      final normalized = dateOnly(date);
 
-      // Guard against duplicate rows for the same start date.
-      final existing = await ref.read(cycleRepositoryProvider).getCycles();
-      if (existing.any((c) => dateOnly(c.startDate) == normalized)) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('This period is already logged.'),
-            duration: Duration(seconds: 2),
-          ),
-        );
-        return;
-      }
-
+      // The repository rejects duplicates, future dates and starts within
+      // ten days of an existing log with a user-safe message.
       await ref
           .read(cycleRepositoryProvider)
           .addCycle(startDate: date, flowIntensity: _flowIntensity);
@@ -212,10 +200,76 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
           duration: const Duration(seconds: 2),
         ),
       );
+    } on CycleLogException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 5),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Could not log period: $e')));
+    }
+  }
+
+  /// Removes the latest period log after an explicit confirmation, so a
+  /// mistyped or duplicate start can be corrected without wiping the app.
+  Future<void> _deletePeriod(Cycle cycle) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _paper(dialogContext),
+        title: const Text('Delete this period log?'),
+        content: Text(
+          'Removes the period start on '
+          '${DateFormat('MMM d, y').format(cycle.startDate)}. '
+          'Your daily check-ins stay.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Keep it'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(
+              'Delete',
+              style: TextStyle(color: CyclePhase.menstrual.color),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await ref.read(cycleRepositoryProvider).deleteCycle(cycle.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Row(
+            children: [
+              Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+              SizedBox(width: 10),
+              Text('Period log deleted.'),
+            ],
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: SakhiColors.primary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not delete period log: $e')),
+      );
     }
   }
 
@@ -277,6 +331,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
               onFlowSelected: (v) => setState(() => _flowIntensity = v),
               onLogStart: _logPeriodStart,
               onEnd: _endPeriod,
+              onDelete: _deletePeriod,
             ),
             const SizedBox(height: 8),
             _SoftCard(
@@ -398,7 +453,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
                 builder: (context, ref, _) {
                   // Phase tint for the chips, derived from the day's phase when
                   // a cycle is known; falls back to blush rose.
-                  final cycle = ref.watch(latestCycleStreamProvider).value;
+                  final cycle = ref.watch(latestDisplayCycleProvider).value;
                   final accent = _phaseAccentFor(cycle, widget.date);
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -474,7 +529,7 @@ class _DateHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cycle = ref.watch(latestCycleStreamProvider).value;
+    final cycle = ref.watch(latestDisplayCycleProvider).value;
     final today = dateOnly(ref.watch(nowProvider));
     CyclePhase? phase;
     int? dayNum;
@@ -493,9 +548,7 @@ class _DateHeader extends ConsumerWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: SakhiDisplay('Log', size: 44, color: _ink(context)),
-        ),
+        Expanded(child: SakhiDisplay('Log', size: 44, color: _ink(context))),
         Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -591,6 +644,7 @@ class _PeriodSection extends ConsumerWidget {
     required this.onFlowSelected,
     required this.onLogStart,
     required this.onEnd,
+    required this.onDelete,
   });
 
   final DateTime date;
@@ -598,6 +652,7 @@ class _PeriodSection extends ConsumerWidget {
   final ValueChanged<int?> onFlowSelected;
   final VoidCallback onLogStart;
   final Future<void> Function(Cycle cycle) onEnd;
+  final Future<void> Function(Cycle cycle) onDelete;
 
   static const _flows = [
     ('Spotting', 0.25),
@@ -650,9 +705,14 @@ class _PeriodSection extends ConsumerWidget {
                   child: const Text('End period'),
                 ),
               ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: _DeletePeriodButton(onPressed: () => onDelete(cycle)),
+              ),
             ],
           );
         }
+        final endedCycle = cycle;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -685,6 +745,13 @@ class _PeriodSection extends ConsumerWidget {
               color: CyclePhase.menstrual.color,
               onPressed: onLogStart,
             ),
+            if (endedCycle != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: _DeletePeriodButton(
+                  onPressed: () => onDelete(endedCycle),
+                ),
+              ),
           ],
         );
       },
@@ -695,6 +762,27 @@ class _PeriodSection extends ConsumerWidget {
         ),
       ),
       error: (e, _) => Text('Could not load cycles: $e'),
+    );
+  }
+}
+
+/// Quiet destructive action: removes the latest period log, not the day's
+/// check-in. Styled as a link so it never competes with "Log period start".
+class _DeletePeriodButton extends StatelessWidget {
+  const _DeletePeriodButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      onPressed: onPressed,
+      icon: const Icon(Icons.delete_outline_rounded, size: 18),
+      label: const Text('Delete this period log'),
+      style: TextButton.styleFrom(
+        foregroundColor: _muted(context),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      ),
     );
   }
 }
@@ -932,8 +1020,8 @@ class _EnergyBar extends StatelessWidget {
                     color: (value ?? 0) >= v
                         ? Redesign.coral
                         : (value == v
-                            ? Redesign.coral.withValues(alpha: 0.18)
-                            : Redesign.hairline.withValues(alpha: 0.55)),
+                              ? Redesign.coral.withValues(alpha: 0.18)
+                              : Redesign.hairline.withValues(alpha: 0.55)),
                     borderRadius: BorderRadius.circular(13),
                     border: value == v
                         ? Border.all(color: _ink(context), width: 1.8)

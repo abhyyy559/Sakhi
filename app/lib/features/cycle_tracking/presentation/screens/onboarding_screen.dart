@@ -178,9 +178,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       // Supporters never create cycles: they have no date page.
       final role = _role ?? UserRole.tracker;
       if (saveCycle && role != UserRole.supporter) {
-        await ref
-            .read(cycleRepositoryProvider)
-            .addCycle(startDate: _lastPeriodStart);
+        try {
+          await ref
+              .read(cycleRepositoryProvider)
+              .addCycle(startDate: _lastPeriodStart);
+        } on CycleLogException {
+          // The chosen date falls within one period of an existing log (only
+          // possible when onboarding runs over existing data). Keep the
+          // existing record rather than blocking setup.
+        }
       }
       await saveAgeRange(_ageRange);
       final roleState = ref.read(userRoleStateProvider.notifier);

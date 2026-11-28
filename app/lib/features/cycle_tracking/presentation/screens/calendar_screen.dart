@@ -82,7 +82,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           data: (cycles) {
             final sorted = List<Cycle>.from(cycles)
               ..sort((a, b) => a.startDate.compareTo(b.startDate));
-            final periodCycles = sorted
+            // Starts logged less than ten days apart are one bleeding episode.
+            // Using every raw start reset the phase to "day 1" mid-period and
+            // painted a ten-day menstrual smear (seen with a 6-day gap).
+            final displayCycles = _displayCycles(sorted);
+            final periodCycles = displayCycles
                 .map(
                   (c) => PeriodCycle(
                     startDate: dateOnly(c.startDate),
@@ -96,7 +100,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             );
 
             final selectedDay = _selectedDate;
-            final covering = _cycleForDay(sorted, selectedDay);
+            final covering = _cycleForDay(displayCycles, selectedDay);
             CyclePhase? phase;
             int? dayNum;
             if (covering != null) {
@@ -107,10 +111,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               dayNum = daysBetween(covering.startDate, selectedDay) + 1;
             }
             final avgLength = ref.watch(averageCycleLengthValueProvider);
-            final fertile = sorted.isEmpty
+            final fertile = displayCycles.isEmpty
                 ? null
                 : predictedFertileWindow(
-                    periodStart: sorted.last.startDate,
+                    periodStart: displayCycles.last.startDate,
                     cycleLength: avgLength,
                   );
 
@@ -127,7 +131,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 ),
                 const SizedBox(height: 22),
                 Container(
-                  decoration: _isDark(context) ? Redesign.darkCard : Redesign.card,
+                  decoration: _isDark(context)
+                      ? Redesign.darkCard
+                      : Redesign.card,
                   padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
                   child: Column(
                     children: [
@@ -156,7 +162,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       const SizedBox(height: 4),
                       _MonthGrid(
                         focusedMonth: _focusedMonth,
-                        sortedCycles: sorted,
+                        sortedCycles: displayCycles,
                         predictedStart: predicted,
                         selectedDate: _selectedDate,
                         today: today,
@@ -170,7 +176,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 const SizedBox(height: 18),
                 _DaySummary(
                   date: _selectedDate,
-                  sortedCycles: sorted,
+                  sortedCycles: displayCycles,
                   onLogTap: () =>
                       context.push('/log?date=${_queryDate(_selectedDate)}'),
                   isToday: isSameDay(_selectedDate, today),
@@ -185,6 +191,21 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       bottomNavigationBar: const SakhiNavBar(currentIndex: 1),
     );
   }
+}
+
+/// One row per bleeding episode: a start less than [minPeriodStartGapDays]
+/// after the previous kept start is the same period (or a mistyped date), so
+/// it must not reset the phase to day 1 mid-period.
+List<Cycle> _displayCycles(List<Cycle> sortedAsc) {
+  final result = <Cycle>[];
+  for (final cycle in sortedAsc) {
+    if (result.isEmpty ||
+        daysBetween(result.last.startDate, cycle.startDate) >=
+            minPeriodStartGapDays) {
+      result.add(cycle);
+    }
+  }
+  return result;
 }
 
 /// Latest cycle (by start) whose start is on or before [day], or null.
@@ -223,7 +244,8 @@ class _CalendarHero extends StatelessWidget {
   Widget build(BuildContext context) {
     if (phase == null) return const SizedBox.shrink();
     final accent = phase!.color;
-    final fertileOpen = fertileStart != null &&
+    final fertileOpen =
+        fertileStart != null &&
         fertileEnd != null &&
         !dateOnly(date).isBefore(dateOnly(fertileStart!)) &&
         !dateOnly(date).isAfter(dateOnly(fertileEnd!));
@@ -232,89 +254,81 @@ class _CalendarHero extends StatelessWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         color: _isDark(context) ? Redesign.nightCard : Redesign.mintSurface,
-        borderRadius: const BorderRadius.vertical(
-          bottom: Radius.circular(48),
-        ),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(48)),
       ),
       padding: const EdgeInsets.fromLTRB(0, 12, 0, 26),
       child: Container(
-              decoration: Redesign.phaseSurface(accent),
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 26),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: SakhiDisplay(
-                          '${date.day}',
-                          size: 112,
-                          color: _ink(context),
-                        ),
+        decoration: Redesign.phaseSurface(accent),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 26),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: SakhiDisplay(
+                    '${date.day}',
+                    size: 112,
+                    color: _ink(context),
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    _PhaseFlower(color: accent),
+                    const SizedBox(height: 10),
+                    Text(
+                      DateFormat('EEEE').format(date),
+                      style: serifDisplay(24, color: _ink(context)),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      phase!.displayName,
+                      style: TextStyle(fontSize: 15, color: _muted(context)),
+                    ),
+                    if (dayNum case final day?)
+                      Text(
+                        day > cycleLength
+                            ? 'Day $day · ${day - cycleLength} '
+                                  'day${day - cycleLength == 1 ? '' : 's'} late'
+                            : 'Day $day of $cycleLength',
+                        style: TextStyle(fontSize: 14, color: _muted(context)),
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          _PhaseFlower(color: accent),
-                          const SizedBox(height: 10),
-                          Text(
-                            DateFormat('EEEE').format(date),
-                            style: serifDisplay(24, color: _ink(context)),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            phase!.displayName,
-                            style: TextStyle(
-                              fontSize: 15,
-                              color: _muted(context),
-                            ),
-                          ),
-                          if (dayNum != null)
-                            Text(
-                              'Day $dayNum of $cycleLength',
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: _muted(context),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    fertileOpen
-                        ? 'Your fertile window is open.'
-                        : _phaseHeading(phase!),
-                    style: serifDisplay(26, color: _ink(context)).copyWith(
-                      height: 1.18,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  SakhiUpcomingRow(
-                    label: 'Fertile window',
-                    when: _relative(
-                      date,
-                      fertileStart,
-                      fertileEnd,
-                    ),
-                    color: CyclePhase.ovulatory.color,
-                  ),
-                  SakhiUpcomingRow(
-                    label: 'Next period',
-                    when: _relative(
-                      date,
-                      null,
-                      null,
-                      fallback: _nextPeriodWhen(date, cycleLength, dayNum),
-                    ),
-                    color: CyclePhase.menstrual.color,
-                    border: false,
-                  ),
-                ],
-              ),
+                  ],
+                ),
+              ],
             ),
+            const SizedBox(height: 18),
+            Text(
+              fertileOpen
+                  ? 'Your fertile window is open.'
+                  : _phaseHeading(phase!),
+              style: serifDisplay(
+                26,
+                color: _ink(context),
+              ).copyWith(height: 1.18),
+            ),
+            const SizedBox(height: 10),
+            SakhiUpcomingRow(
+              label: 'Fertile window',
+              when: _relative(date, fertileStart, fertileEnd),
+              color: CyclePhase.ovulatory.color,
+            ),
+            SakhiUpcomingRow(
+              label: 'Next period',
+              when: _relative(
+                date,
+                null,
+                null,
+                fallback: _nextPeriodWhen(date, cycleLength, dayNum),
+              ),
+              color: CyclePhase.menstrual.color,
+              border: false,
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -386,11 +400,7 @@ class _FlowerPainter extends CustomPainter {
     final petal = Paint()..color = color.withValues(alpha: 0.85);
     for (var i = 0; i < 6; i++) {
       final a = -math.pi / 2 + i * math.pi / 3;
-      canvas.drawCircle(
-        c + Offset(math.cos(a), math.sin(a)) * orbit,
-        r,
-        petal,
-      );
+      canvas.drawCircle(c + Offset(math.cos(a), math.sin(a)) * orbit, r, petal);
     }
     canvas.drawCircle(c, r * 0.82, Paint()..color = Redesign.coral);
   }
@@ -751,10 +761,7 @@ class _LegendItem extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(fontSize: 13, color: _muted(context)),
-            ),
+            Text(label, style: TextStyle(fontSize: 13, color: _muted(context))),
           ],
         ),
       ),

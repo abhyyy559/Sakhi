@@ -16,7 +16,7 @@ part 'partner_providers.g.dart';
 /// dates (current cycle only, capped at 10 days).
 @riverpod
 PartnerSummaryInput partnerSummaryInput(Ref ref) {
-  final latest = ref.watch(latestCycleStreamProvider).value;
+  final latest = ref.watch(latestDisplayCycleProvider).value;
   final avgLength = ref.watch(averageCycleLengthValueProvider);
   // The owner's own prediction — the partner summary must never contradict
   // what the owner sees on Home.

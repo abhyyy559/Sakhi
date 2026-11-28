@@ -191,7 +191,9 @@ class _StatsGrid extends StatelessWidget {
           _StatCard(
             icon: Icons.refresh_rounded,
             label: 'Avg cycle',
-            value: stats.avgCycle == null ? 'not enough data' : '${stats.avgCycle} days',
+            value: stats.avgCycle == null
+                ? 'not enough data'
+                : '${stats.avgCycle} days',
             detail: stats.cycleCount > 1 ? 'last 3 cycles' : 'log more periods',
           ),
           _StatCard(
@@ -284,7 +286,11 @@ class _HormoneStrip extends StatelessWidget {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final phase = phaseForDay(
-      cycleStart: dateOnly(cycles.last.startDate),
+      // Collapse duplicate starts so this card cannot name a phase that
+      // contradicts Home and Calendar.
+      cycleStart: dateOnly(
+        collapsePeriodStarts(cycles.map((c) => c.startDate)).last,
+      ),
       date: today,
     );
 
@@ -476,10 +482,7 @@ class _CycleRow extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            detail,
-            style: TextStyle(fontSize: 11, color: _muted(context)),
-          ),
+          Text(detail, style: TextStyle(fontSize: 11, color: _muted(context))),
         ],
       ),
     );
@@ -793,11 +796,7 @@ class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
           Text(
             'Free forever. The PDF is made on your phone; once you share '
             'it, you control where it goes.',
-            style: TextStyle(
-              fontSize: 11,
-              height: 1.4,
-              color: _muted(context),
-            ),
+            style: TextStyle(fontSize: 11, height: 1.4, color: _muted(context)),
             textAlign: TextAlign.center,
           ),
         ],

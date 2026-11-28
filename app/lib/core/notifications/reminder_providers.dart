@@ -23,7 +23,7 @@ List<ScheduledReminder> cycleReminders(Ref ref) {
   final now = DateTime.now();
   final nextPeriod = ref.watch(nextPeriodEtaProvider);
   final cycleLength = ref.watch(averageCycleLengthValueProvider);
-  final latest = ref.watch(latestCycleStreamProvider).value;
+  final latest = ref.watch(latestDisplayCycleProvider).value;
 
   DateTime? fertileStart;
   if (latest != null) {

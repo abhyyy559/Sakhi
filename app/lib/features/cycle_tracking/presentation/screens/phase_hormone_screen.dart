@@ -63,7 +63,8 @@ class _PhaseHormoneScreenState extends ConsumerState<PhaseHormoneScreen> {
           if (cycles.isEmpty) return;
           final sorted = List.of(cycles)
             ..sort((a, b) => a.startDate.compareTo(b.startDate));
-          final start = sorted.last.startDate;
+          final start = collapsePeriodStarts(sorted.map((c) => c.startDate))
+              .last;
           final now = DateTime.now();
           final today = DateTime(now.year, now.month, now.day);
           setState(() {

@@ -76,6 +76,32 @@ class PeriodCycle {
   final DateTime? endDate;
 }
 
+/// Two period starts closer than this are treated as one bleeding episode.
+///
+/// Typical bleeding lasts 3–7 days; a "new" start inside ten days is either
+/// the same period logged twice or a mistyped date. Rendering both as day 1
+/// painted a ten-day menstrual smear on the calendar.
+const int minPeriodStartGapDays = 10;
+
+/// Collapses implausibly close period starts into single episodes.
+///
+/// Returns ascending, date-normalized starts. For each cluster the *earliest*
+/// start is kept — it is the one that best explains bleeding already shown.
+/// The list may be unsorted and may contain duplicates.
+List<DateTime> collapsePeriodStarts(
+  Iterable<DateTime> starts, {
+  int minGapDays = minPeriodStartGapDays,
+}) {
+  final sorted = starts.map(_dateOnly).toList()..sort();
+  final kept = <DateTime>[];
+  for (final start in sorted) {
+    if (kept.isEmpty || _daysBetween(kept.last, start) >= minGapDays) {
+      kept.add(start);
+    }
+  }
+  return kept;
+}
+
 /// Average cycle length in days from consecutive period starts.
 ///
 /// Uses at most the last 3 observed intervals; falls back to [fallback]
@@ -88,10 +114,12 @@ class PeriodCycle {
 /// [predictedNextPeriod] into an infinite loop; a huge one would push
 /// predictions years out).
 int averageCycleLength(List<PeriodCycle> cycles, {int fallback = 28}) {
+  // Starts less than [minPeriodStartGapDays] apart are one bleeding episode;
+  // collapsing first stops a repeated "day 1" from reading as a 6-day cycle.
   // Shared interval math (sorted ascending, non-positive gaps dropped)
   // keeps Home's average/prediction in step with CycleStats and the flags.
   final intervals = cycleIntervals(
-    cycles.map((c) => c.startDate),
+    collapsePeriodStarts(cycles.map((c) => c.startDate)),
     dropNonPositive: true,
   );
   // Only plausible cycle lengths inform a prediction. FIGO calls >38 days
@@ -121,21 +149,18 @@ DateTime predictedNextPeriod(
   int fallback = 28,
 }) {
   final today = _dateOnly(from ?? DateTime.now());
-  if (cycles.isEmpty) {
+  // A duplicate start close to the real one must not shift the prediction:
+  // it is the same period, so the earliest start of the cluster wins.
+  final starts = collapsePeriodStarts(cycles.map((c) => c.startDate));
+  if (starts.isEmpty) {
     return today.add(Duration(days: fallback));
   }
-  final sorted = List<PeriodCycle>.from(cycles)
-    ..sort((a, b) => a.startDate.compareTo(b.startDate));
-  var avg = averageCycleLength(sorted, fallback: fallback);
+  var avg = averageCycleLength(cycles, fallback: fallback);
   if (avg <= 0) avg = fallback;
   // Calendar-day arithmetic in UTC: adding Duration(days:) to a local
   // DateTime crosses a DST boundary as 23/25 hours and can land on the
   // previous/next calendar date. UTC keeps the day count exact.
-  final start = sorted.last.startDate;
-  final utc = DateTime.utc(
-    start.year,
-    start.month,
-    start.day + avg,
-  );
+  final start = starts.last;
+  final utc = DateTime.utc(start.year, start.month, start.day + avg);
   return DateTime(utc.year, utc.month, utc.day);
 }
