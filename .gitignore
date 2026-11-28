@@ -32,3 +32,9 @@ Sakhi-all-screens.png
 
 # Generated golden-diff failure images from flutter test — never commit
 app/test/failures/
+
+# Remotion scratch (junction) + render output
+video/node_modules/
+video/out/
+video/assets/
+

@@ -22,7 +22,7 @@ node "$PSScriptRoot\node_modules\@remotion\cli\remotion-cli.js" `
   render src\index.ts SakhiLaunch out\Sakhi-launch-film.mp4 `
   --browser-executable "$bs" --concurrency 4 --log=warn
 
-# 2. synthesize soundtrack + app SFX on scene boundaries, mux
+# 2. synthesize professional SFX + ambient bed, align to scene cuts, mux
 node "$PSScriptRoot\audio.mjs" out\Sakhi-launch-film.mp4 out\Sakhi-launch-film-audio.mp4
 
 # 3. final deliverable: yuv420p, faststart, re-encoded
