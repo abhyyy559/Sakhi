@@ -1,6 +1,7 @@
 import 'package:sakhi/core/database/app_database.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
+import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 
 /// Cycle statistics computed from consecutive period starts.
 ///
@@ -32,12 +33,11 @@ class CycleStats {
   static CycleStats from(List<Cycle> sortedAsc) {
     // All derived arithmetic lives in cycle_math so this surface cannot
     // drift from the flag engine, the doctor PDF or the Home stats strip.
-    // Duplicate/out-of-order starts are corrupt input, not a 0-day cycle:
-    // keep the flag engine and this stats surface on the same cleaned gaps.
-    final intervals = cycleIntervals(
-      sortedAsc.map((c) => c.startDate),
-      dropNonPositive: true,
-    );
+    // Duplicate starts and starts inside one bleeding episode (e.g. Oct 31 +
+    // Nov 6) are corrupt input, not a 6-day cycle: keep the flag engine and
+    // this stats surface on the same cleaned gaps.
+    final starts = collapsePeriodStarts(sortedAsc.map((c) => c.startDate));
+    final intervals = cycleIntervals(starts, dropNonPositive: true);
     final periodLengths = sanePeriodLengths(
       sortedAsc.map((c) => PeriodSpan(start: c.startDate, end: c.endDate)),
     );
@@ -70,7 +70,7 @@ class CycleStats {
       longest: longest,
       regularityLabel: regularityLabel,
       regularityDetail: regularityDetail,
-      cycleCount: sortedAsc.length,
+      cycleCount: starts.length,
       variation: variation,
     );
   }
@@ -97,7 +97,14 @@ List<CycleHistoryRow> cycleHistoryRows(
   List<Cycle> sortedAsc, {
   int limit = 12,
 }) {
-  final recent = sortedAsc.reversed.take(limit).toList();
+  // Hide starts that belong to an existing bleeding episode (duplicate or
+  // mistyped), otherwise the table shows a six-day "cycle" row.
+  final keptStarts = collapsePeriodStarts(sortedAsc.map((c) => c.startDate))
+      .toSet();
+  final cycles = sortedAsc
+      .where((c) => keptStarts.contains(dateOnly(c.startDate)))
+      .toList();
+  final recent = cycles.reversed.take(limit).toList();
   return [
     for (var i = 0; i < recent.length; i++)
       CycleHistoryRow(

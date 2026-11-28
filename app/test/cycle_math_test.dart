@@ -50,11 +50,7 @@ void main() {
       final starts = startsFrom([28, 28, 28, 28, 28], anchor);
       final cycles = <Cycle>[
         for (var i = 0; i < starts.length; i++)
-          _cycle(
-            i + 1,
-            starts[i],
-            bleedDays: i == starts.length - 1 ? 200 : 5,
-          ),
+          _cycle(i + 1, starts[i], bleedDays: i == starts.length - 1 ? 200 : 5),
         _cycle(99, starts.first), // duplicate start -> 0-day gap
       ]..sort((a, b) => a.startDate.compareTo(b.startDate));
 
@@ -69,12 +65,33 @@ void main() {
       expect(history.first.periodDays, isNull); // corrupt 200-day bleed
     });
 
+    test('CycleStats ignores a start inside the same bleeding episode', () {
+      final starts = startsFrom([28, 28, 28], DateTime(2026, 9, 29));
+      final cycles = <Cycle>[
+        for (var i = 0; i < starts.length; i++) _cycle(i + 1, starts[i]),
+        // Six days after Sep 1: one episode, not a six-day cycle. Without
+        // collapsing, the range becomes 22 days and the label "Irregular".
+        _cycle(99, DateTime(2026, 9, 7)),
+      ]..sort((a, b) => a.startDate.compareTo(b.startDate));
+
+      final stats = CycleStats.from(cycles);
+      expect(stats.cycleCount, 4);
+      expect(stats.avgCycle, 28);
+      expect(stats.shortest, 28);
+      expect(stats.longest, 28);
+      expect(stats.regularityLabel, 'Very regular');
+
+      final history = cycleHistoryRows(cycles);
+      expect(history.first.startDate, DateTime(2026, 9, 29));
+      expect(
+        history.map((r) => r.startDate),
+        isNot(contains(DateTime(2026, 9, 7))),
+      );
+    });
+
     test('sanePeriodLengths keeps only 1..14 day bleeds', () {
       final spans = [
-        PeriodSpan(
-          start: DateTime(2026, 9, 1),
-          end: DateTime(2026, 9, 5),
-        ), // 5
+        PeriodSpan(start: DateTime(2026, 9, 1), end: DateTime(2026, 9, 5)), // 5
         PeriodSpan(
           start: DateTime(2026, 8, 1),
           end: DateTime(2026, 8, 20),
@@ -136,12 +153,11 @@ void main() {
       expect(isHighVariation(stats.variation), isTrue);
 
       // Home's average/prediction helper uses the same interval math.
-      final periods = [
-        for (final s in starts) PeriodCycle(startDate: s),
-      ];
-      final plausible = cycleIntervals(starts, dropNonPositive: true)
-          .where((d) => d >= 20 && d <= 45)
-          .toList();
+      final periods = [for (final s in starts) PeriodCycle(startDate: s)];
+      final plausible = cycleIntervals(
+        starts,
+        dropNonPositive: true,
+      ).where((d) => d >= 20 && d <= 45).toList();
       expect(
         averageCycleLength(periods),
         recentMedian(plausible, averageCycleWindow),

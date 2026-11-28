@@ -419,7 +419,7 @@ class _CycleStats {
     // Same cleaned gaps as Insights, flags and the doctor PDF: a duplicate
     // start must not inflate this surface's regularity label.
     final intervals = cycleIntervals(
-      cycles.map((c) => c.startDate),
+      collapsePeriodStarts(cycles.map((c) => c.startDate)),
       dropNonPositive: true,
     );
     String? regularity;

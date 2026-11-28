@@ -1,5 +1,6 @@
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
+import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 
 /// Transparent, rule-based irregular-cycle flags (FIGO-aligned).
 ///
@@ -132,8 +133,10 @@ IrregularityEvaluation evaluateIrregularity({
   AgeRange? ageRange,
   DateTime? now,
 }) {
-  final starts = periodStartsAsc.map(dateOnly).toList()
-    ..sort((a, b) => a.compareTo(b));
+  // Collapse starts inside one bleeding episode (e.g. onboarding Oct 31 +
+  // a later Nov 6 entry) before thresholds; otherwise a 6-day "cycle"
+  // falsely satisfies the frequent-cycle rule and inflates the range.
+  final starts = collapsePeriodStarts(periodStartsAsc);
   // Interval math is shared with CycleStats / the doctor PDF so the FIGO
   // thresholds and the day count cannot drift between surfaces.
   // Reject duplicate/out-of-order starts before thresholds: a 0-day gap

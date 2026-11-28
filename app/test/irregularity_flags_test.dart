@@ -48,6 +48,23 @@ void main() {
       expect(eval.flags, isEmpty);
     });
 
+    test('a start inside the same bleeding episode is not a short cycle', () {
+      final base = startsFromIntervals([28, 28, 28, 28, 28, 28]);
+      // E.g. onboarding logged Oct 31 and a later entry landed on Nov 6.
+      final withCloseStart = <DateTime>[
+        ...base,
+        base.last.add(const Duration(days: 6)),
+      ]..sort();
+
+      final eval = evaluateIrregularity(
+        periodStartsAsc: withCloseStart,
+        ageRange: AgeRange.adult,
+      );
+      expect(eval.hasEnoughData, isTrue);
+      expect(eval.completeCycles, 6);
+      expect(eval.flags, isEmpty);
+    });
+
     test('data gate: exactly 6 cycles -> evaluation runs', () {
       final eval = evaluateIrregularity(
         periodStartsAsc: startsFromIntervals([28, 28, 28, 28, 28, 28]),

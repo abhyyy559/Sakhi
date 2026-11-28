@@ -10,7 +10,7 @@
 
 ## Verification
 
-- `flutter test --no-pub` → **255 passed / 4 skipped / 0 failed**
+- `flutter test --no-pub` → **257 passed / 4 skipped / 0 failed**
 - `flutter analyze --no-pub` → No issues found
 - All 16 goldens regenerated after the dark-mode change.
 
