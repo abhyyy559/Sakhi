@@ -40,8 +40,8 @@ class EchoScreen extends ConsumerWidget {
           const SizedBox(height: 12),
           Text(
             'Echo explains what is actually in your log. It does not '
-            'diagnose, predict or test hormones — and nothing leaves your '
-            'phone.',
+            'diagnose, predict or test hormones — and Cycle Echo runs '
+            'entirely on your phone.',
             style: TextStyle(fontSize: 15, color: muted, height: 1.5),
           ),
           const SizedBox(height: 24),

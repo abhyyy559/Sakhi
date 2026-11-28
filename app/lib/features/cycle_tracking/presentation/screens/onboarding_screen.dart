@@ -498,7 +498,8 @@ class _WelcomePage extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Text(
-            'No account, no cloud. Everything stays on this phone.',
+            'No account, no cloud sync, no analytics. '
+            'Your data stays on this phone.',
             style: _bodyText(Theme.of(context))
                 .copyWith(color: const Color(0xFFB9B1AB), fontSize: 17),
           ),

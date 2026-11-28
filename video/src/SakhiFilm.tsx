@@ -477,7 +477,7 @@ const InsightsScene: React.FC = () => {
         <div style={{width: '100%', maxWidth: 1400}}>
           <RevealLine delay={4} style={{marginBottom: 16}}><Eyebrow color={C.sage}>Insights</Eyebrow></RevealLine>
           <h2 style={{fontFamily: SERIF, fontSize: 84, fontWeight: 400, color: C.ink, margin: 0, lineHeight: 1.03}}><Kinetic text="Your numbers, made readable." delay={8} stagger={3} accent={['readable.']} accentColor={C.sage} /></h2>
-          <p style={{fontFamily: SANS, fontSize: 26, color: C.muted, marginTop: 16, opacity: interpolate(titleP, [0, 1], [0, 1], clamp)}}>Computed on your device. Nothing leaves it.</p>
+          <p style={{fontFamily: SANS, fontSize: 26, color: C.muted, marginTop: 16, opacity: interpolate(titleP, [0, 1], [0, 1], clamp)}}>Computed on your device.</p>
           <div style={{display: 'flex', gap: 24, marginTop: 40}}>
             <StatCard label="Average cycle" num={28} numSuffix=" days" value="" color={C.ink} delay={26} />
             <StatCard label="Average period" num={4} numSuffix=" days" value="" color={C.rose} delay={34} />
@@ -544,7 +544,7 @@ const PrivacyScene: React.FC = () => {
             <path d="M32 56 L46 70 L70 42" fill="none" stroke={C.rose} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={120} strokeDashoffset={120 * (1 - interpolate(frame, [40, 60], [0, 1], clamp))} opacity={interpolate(lockP, [0, 1], [0, 1], clamp)} />
           </svg>
           <h2 style={{fontFamily: SERIF, fontSize: 104, fontWeight: 400, color: C.ink, margin: 0, lineHeight: 1.02, opacity: interpolate(titleP, [0, 1], [0, 1], clamp), transform: `translateY(${interpolate(titleP, [0, 1], [40, 0], clamp)}px)`}}>On your <span style={{color: C.sage}}>device.</span></h2>
-          <p style={{fontFamily: SANS, fontSize: 30, color: C.muted, marginTop: 18, maxWidth: 820}}>Sakhi has no server. There is nothing to send.</p>
+          <p style={{fontFamily: SANS, fontSize: 30, color: C.muted, marginTop: 18, maxWidth: 820}}>No account. No cloud sync. No analytics. No ads. Sakhi has no server.</p>
           <div style={{display: 'flex', flexWrap: 'wrap', gap: 16, justifyContent: 'center', marginTop: 34}}>
             {PRIV.map((t, i) => { const p = sp(frame, fps, 34 + i * 7, 18, 110); return <div key={t} style={{fontFamily: SANS, fontSize: 23, color: C.ink, background: C.card, border: `1px solid ${C.line}`, borderRadius: 999, padding: '12px 22px', opacity: interpolate(p, [0, 1], [0, 1], clamp), transform: `translateY(${interpolate(p, [0, 1], [22, 0], clamp)}px)`}}>{t}</div>; })}
           </div>
@@ -569,7 +569,7 @@ const PartnerScene: React.FC = () => {
           <svg width={200} height={40} style={{overflow: 'visible'}}><line x1={0} y1={20} x2={200} y2={20} stroke={C.line} strokeWidth={2} /><line x1={0} y1={20} x2={200 * link} y2={20} stroke={C.rose} strokeWidth={3} strokeLinecap="round" /><circle cx={200 * link} cy={20} r={5} fill={C.rose} opacity={link > 0.02 ? 1 : 0} /></svg>
           <div style={{opacity: interpolate(b, [0, 1], [0, 1], clamp)}}><Phone3D src="partner_mirror.png" width={250} yaw={-12} pitch={4} bob={false} ripple={false} /></div>
         </div>
-        <p style={{fontFamily: SANS, fontSize: 25, color: C.muted, textAlign: 'center', maxWidth: 880, marginTop: 6, opacity: interpolate(titleP, [0, 1], [0, 1], clamp)}}>Pair with a one-time code. Share a derived summary only. Revoke any time. <span style={{color: C.ink}}>No health detail is ever sent.</span></p>
+        <p style={{fontFamily: SANS, fontSize: 25, color: C.muted, textAlign: 'center', maxWidth: 880, marginTop: 6, opacity: interpolate(titleP, [0, 1], [0, 1], clamp)}}>Pair with a one-time code. <span style={{color: C.ink}}>Only a derived summary, over your local network — no raw logs are ever sent.</span> Revoke any time.</p>
       </AbsoluteFill>
     </BG>
   );

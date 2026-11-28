@@ -215,7 +215,7 @@ class _SettingsBody extends ConsumerWidget {
                       Text('Sakhi', style: _serif(26)),
                       const SizedBox(height: 2),
                       const Text(
-                        'Everything stays on this phone',
+                        'Your logs stay on this phone',
                         style: TextStyle(fontSize: 14, color: Redesign.muted),
                       ),
                     ],
