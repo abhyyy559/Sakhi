@@ -38,3 +38,7 @@ video/node_modules/
 video/out/
 video/assets/
 
+
+Sakhi-assets by claude/
+node_modules/
+*.bak
