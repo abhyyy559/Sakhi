@@ -6,6 +6,10 @@ and the partner-sharing protocol are product features, not implementation detail
 change that quietly adds a network call, a permission, or a diagnosis claim is a
 regression even if the tests pass.
 
+**Platforms: Android + iOS only.** The `app/windows`, `app/linux`, and `app/macos`
+Flutter scaffolding exists but is not a shipped or tested target; don't spend effort
+there. (Removing it is a separate confirmed change.)
+
 Read these first:
 
 - [`README.md`](../README.md) — what the app is, and what it is not.

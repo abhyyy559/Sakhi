@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sakhi · Research</title>
+<meta name="description" content="Sakhi research: period length, menstrual health sources, competitor reverse-engineering, problem statement. Not medical; research informs honesty, not efficacy." />
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;450&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="site.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="index.html">Home</a></li><li><a href="apk.html">Get the beta</a></li><li><a href="docs.html">Docs</a></li><li><a href="changelog.html">Changelog</a></li>
+</ul></nav></header>
+<main id="main" class="wrap">
+<section class="section" aria-labelledby="r-title">
+<p class="kicker">Research</p><h1 id="r-title">Why we don’t let research go to waste.</h1>
+<p>We researched honestly and then built honestly. This work is kept in the repo and mirrored here. Sources are cited. <b>Not medical; no diagnosis; research informs what we show, not a claim that Sakhi treats, cures, screens, or guarantees.</b></p>
+
+<div class="grid">
+<article class="card"><h3>Period length</h3><ul class="list">
+<li><a href="research/period-length/period-length.md">Period-length paper</a></li>
+<li>Typical bleeding ~2–7 days, ~4–5; the app’s phase now respects your logged length; fallback 5 only when no end date.</li>
+<li>Source-anchored; no forcing “1–2 days.”</li></ul></article>
+
+<article class="card"><h3>Mental &amp; menstrual health</h3><ul class="list">
+<li><a href="docs/research-pcos-flags.md">PCOS-aligned (FIGO) flags research</a></li>
+<li><a href="docs/research-hormone-phases.md">Hormone phases research</a></li>
+<li><a href="docs/research-partner-mode.md">Partner-mode research</a></li>
+<li><a href="docs/research-commerce-pairing.md">Commerce pairing research</a></li>
+<li>Cycle-condition + symptom context; never a diagnosis.</li></ul></article>
+
+<article class="card"><h3>Competitors (real artifacts, read-only)</h3><ul class="list">
+<li><a href="research/competitors/00-overview.md">Competitor overview + top-10 table stakes</a></li>
+<li><a href="docs/REA_CLUE_FINDINGS.md">Reverse-engineering: real Clue.apk</a></li>
+<li><a href="docs/REA_FLO_FINDINGS.md">Reverse-engineering: real Flo.apk</a></li>
+<li><a href="docs/COMPETITIVE_RESEARCH.md">Competitive research</a></li>
+<li>Real APKs only; no fabrication; both are not “no data.”</li></ul></article>
+
+<article class="card"><h3>Problem statement</h3><ul class="list">
+<li><a href="research/README.md">Research README</a></li>
+<li><a href="research/problem-statement/onboarding.png">Onboarding (problem evidence)</a></li>
+<li><a href="research/problem-statement/home_empty.png">Home empty</a></li>
+<li><a href="research/problem-statement/insights_seeded.png">Insights</a></li>
+<li><a href="research/problem-statement/calendar.png">Calendar</a></li></ul></article>
+
+<article class="card"><h3>Honesty &amp; claims</h3><ul class="list">
+<li><a href="docs/CLAIM_AUDIT.md">Claims audit</a></li>
+<li><a href="docs/INSIGHTS_AND_ALGORITHM.md">Honest on-device algorithm</a></li>
+<li><a href="docs/PRIVACY_ARCHITECTURE.md">Privacy architecture</a></li>
+<li>No “zero data retention,” no “never leaves your phone” absolute once cloud is discussed, no medical guarantee.</li></ul></article>
+</div>
+</section>
+
+<section class="section" aria-labelledby="src"><p class="kicker">Sources</p><h2 id="src">Sourced, not invented.</h2>
+<p>Period-length and health content is sourced; competitor claims are only as strong as captured files; REA used real artifacts read-only; no secret was used. Browse the raw files in <code>research/</code> and <code>docs/</code> in the repo.</p>
+<a class="btn btn-ghost" href="https://github.com/abhyyy559/Sakhi/tree/main/research" target="_blank" rel="noopener">research/ on GitHub</a></section>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="index.html">Home</a> · <a href="docs.html">Docs</a> · <a href="apk.html">APK</a></span></footer>
+</body></html>

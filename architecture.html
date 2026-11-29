@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sakhi · Architecture</title>
+<meta name="description" content="Sakhi technical architecture: Flutter, Android + iOS, Drift + SQLCipher, pure-Dart domain, local-first, partner mode, honest cloud boundary." />
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;450&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="site.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="index.html">Home</a></li><li><a href="apk.html">Get the beta</a></li><li><a href="docs.html">Docs</a></li><li><a href="research.html">Research</a></li>
+</ul></nav></header>
+<main id="main" class="wrap">
+<section class="section" aria-labelledby="a-title">
+<p class="kicker">Technical</p><h1 id="a-title">Architecture.</h1>
+<p>Open source MIT. Android + iOS. Local-first. Not medical. Full detail: <a href="docs/ARCHITECTURE.md">docs/ARCHITECTURE.md</a>.</p>
+
+<div class="grid">
+<article class="card"><h3>Stack</h3><ul class="list"><li>Flutter (Dart) · Riverpod · go_router</li><li><b>Android + iOS only</b></li><li>Drift ORM + <b>SQLCipher-v4-compatible</b> (SQLite3MultipleCiphers)</li><li>Key in OS Keystore / Keychain</li><li>No server · no account · no analytics · no ads</li></ul></article>
+<article class="card"><h3>Layers</h3><ul class="list"><li><b>presentation</b> (screens/widgets/providers)</li><li><b>domain</b> (pure Dart, no Flutter/Drift/network; tested)</li><li><b>data</b> (repositories + Drift DAOs)</li><li>core (database, notifications, lock, routing, theme)</li></ul></article>
+<article class="card"><h3>Domain</h3><ul class="list"><li><code>cycle_math</code>, <code>cycle_stats</code>, <code>cycle_phase</code></li><li><code>cycle_echo</code>, <code>irregularity_flags</code> (FIGO, gated)</li><li><code>hormone_curves</code> (typical, not measured)</li><li><code>insight_engine</code> (transparent scoring, no medical claims)</li><li><code>reminder_schedule</code>; <code>movement_catalog</code>; <code>widget_snapshot</code></li></ul></article>
+<article class="card"><h3>Data flow</h3><ul class="list"><li>On-device encrypted DB → pure-Dart compute → UI</li><li>Nothing leaves the phone by default; no outbound except optional partner</li><li>Partner: local Wi-Fi only, X25519 + AES-256-GCM, revocable — <b>not internet</b></li></ul></article>
+<article class="card"><h3>Honest cloud boundary</h3><ul class="list"><li>Local is default + only shipped mode</li><li>Optional E2EE cloud sync (ciphertext only) + optional community (readable, moderated, not E2EE, not medical) — <b>planned, not built</b></li><li>E2EE + readable community + server AI + “no data stored” can’t all be true</li><li><a href="docs/CLOUD_SETUP.md">CLOUD_SETUP.md</a> · <a href="docs/PRIVACY_ARCHITECTURE.md">PRIVACY_ARCHITECTURE.md</a></li></ul></article>
+<article class="card"><h3>Scalability &amp; contribution</h3><ul class="list"><li>Pure-Dart domain = testable, no Flutter in tests</li><li>288 tests + goldens; analyzer clean; feature flags not medical</li><li>Feature-based folders; add a route/screen in <a href="docs/CONTRIBUTING.md">CONTRIBUTING</a></li><li>Widgets: see <a href="docs/WIDGETS.md">WIDGETS.md</a></li></ul></article>
+</div>
+</section>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="index.html">Home</a> · <a href="docs.html">Docs</a> · <a href="research.html">Research</a></span></footer>
+</body></html>
