@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Research brief: Phase-wise hormone stats for Sakhi · Sakhi docs</title>
+<meta name="description" content="Date: 2026 09 26 Feature: In each cycle phase view, show how key hormones typically change across the cycle AND what those changes reflect energy, mood, skin," />
+<link rel="canonical" href="https://your-domain/docs-html/docs/research-hormone-phases.html" />
+<meta property="og:title" content="Research brief: Phase-wise hormone stats for Sakhi · Sakhi docs" /><meta property="og:description" content="Date: 2026 09 26 Feature: In each cycle phase view, show how key hormones typically change across the cycle AND what those changes reflect energy, mood, skin," /><meta property="og:type" content="article" /><meta property="og:url" content="https://your-domain/docs-html/docs/research-hormone-phases.html" />
+<meta name="twitter:card" content="summary" /><meta name="robots" content="index,follow" />
+<link rel="icon" href="/assets/motion/design/app-icon-1024.png" />
+<link rel="stylesheet" href="/site.css" /><style>
+.docs-app{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1240px;margin:0 auto;align-items:start}
+.docs-sidebar{position:sticky;top:0;max-height:100vh;overflow-y:auto;border-right:1px solid var(--line);background:var(--paper-2);padding:18px 14px;font-size:13.5px}
+.docs-sidebar .brand{display:flex;align-items:center;gap:9px;font-family:var(--serif);font-weight:600;font-size:19px;text-decoration:none;margin-bottom:14px}
+.docs-sidebar .brand img{width:26px;height:26px;border-radius:7px}
+.docs-sidebar .docnav{list-style:none}
+.docs-sidebar .grp{margin-top:14px;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--wine);padding:0 8px 6px}
+.docs-sidebar a{display:block;text-decoration:none;color:var(--muted);padding:5px 8px;border-radius:8px;line-height:1.35}
+.docs-sidebar a:hover{background:var(--paper);color:var(--ink)}
+.docs-sidebar a[aria-current="page"]{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:inset 2px 0 0 var(--rose)}
+.doc{max-width:760px;padding:clamp(24px,5vw,52px) clamp(18px,4vw,32px) 80px;min-width:0}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line);max-width:100%}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center;overflow-x:auto}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+@media (max-width:860px){.docs-app{grid-template-columns:1fr}.docs-sidebar{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Research brief: Phase-wise hormone stats for Sakhi","description":"Date: 2026 09 26 Feature: In each cycle phase view, show how key hormones typically change across the cycle AND what those changes reflect energy, mood, skin,","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"}}</script>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="/index.html"><img src="/assets/motion/design/app-icon-1024.png" alt="Sakhi" width="28" height="28" style="vertical-align:middle;margin-right:8px;border-radius:7px" /><span>Sakhi</span></a><nav aria-label="Main"><ul class="nav-links"><li><a href="/index.html">Home</a></li><li><a href="/apk.html">Get the beta</a></li><li><a href="/docs.html">Docs</a></li><li><a href="/research.html">Research</a></li></ul></nav></header>
+<div class="docs-app" id="main">
+<aside class="docs-sidebar" aria-label="Documents">
+    <a class="brand" href="/index.html"><img src="/assets/motion/design/app-icon-1024.png" alt="Sakhi" width="26" height="26" /><span>Sakhi</span></a>
+    <nav><ul class="docnav"><li class="grp">Project</li><li><a href="/docs-html/README.html">Sakhi</a></li><li class="grp">Docs</li><li><a href="/docs-html/docs/ARCHITECTURE.html">Architecture — Sakhi (working title)</a></li><li><a href="/docs-html/docs/ARCHITECTURE_REVIEW.html">Architecture Review — Sakhi (working title)</a></li><li><a href="/docs-html/docs/BUILD_CHANGES.html">Build Changes — Sakhi</a></li><li><a href="/docs-html/docs/CLAIM_AUDIT.html">Claim audit — what we can and cannot say</a></li><li><a href="/docs-html/docs/CLOUD_SETUP.html">Cloud setup — a runbook for a mode that does not exist yet</a></li><li><a href="/docs-html/docs/CODE_REVIEW.html">Code Review — Sakhi final sign-off</a></li><li><a href="/docs-html/docs/COMPETITIVE_RESEARCH.html">Competitive research + complete feedback</a></li><li><a href="/docs-html/docs/CONTRIBUTING.html">Contributing to Sakhi</a></li><li><a href="/docs-html/docs/superpowers/specs/2026-11-22-cycle-echo-design.html">Cycle Echo — design spec (2026-11-22)</a></li><li><a href="/docs-html/docs/VERCEL.html">Deploy on Vercel (not deployed here)</a></li><li><a href="/docs-html/docs/DEVICE_QA.html">Device QA (Android emulator)</a></li><li><a href="/docs-html/docs/drift-schema.html">Drift Database Schema — Sakhi (working title)</a></li><li><a href="/docs-html/docs/FEATURE_MATRIX.html">Feature matrix — Sakhi vs Clue, Flo, and Euki/other</a></li><li><a href="/docs-html/docs/USER_REPORTED_FIXES.html">Fixes from your device report</a></li><li><a href="/docs-html/docs/HEALTH_DATA.html">Imported health data — what Sakhi actually reads, and where it's shown</a></li><li><a href="/docs-html/docs/INSIGHTS_AND_ALGORITHM.html">Insights + the algorithm — honest, on-device, no-data</a></li><li><a href="/docs-html/docs/PARTNER_MODE.html">Partner mode — honest scope</a></li><li><a href="/docs-html/docs/research-partner-mode.html">Partner Mode — Market Research Brief</a></li><li><a href="/docs-html/docs/PRIVACY_ARCHITECTURE.html">Privacy architecture — how we are not getting your information</a></li><li><a href="/docs-html/docs/QA_AGENT_PASS.html">QA agent pass — 2026-11-21</a></li><li><a href="/docs-html/docs/REA_CLUE_FINDINGS.html">REA findings — Clue.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/docs/REA_FLO_FINDINGS.html">REA findings — Flo.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/docs/REDESIGN_NOTES.html">Redesign + motion notes (beta)</a></li><li><a href="/docs-html/docs/research-commerce-pairing.html">Research brief: commerce deep-links + partner-pairing transport</a></li><li><a href="/docs-html/docs/research-pcos-flags.html">Research brief: Irregular-cycle / PCOS-aware flags for Sakhi</a></li><li><a href="/docs-html/docs/research-hormone-phases.html" aria-current="page">Research brief: Phase-wise hormone stats for Sakhi</a></li><li><a href="/docs-html/docs/ROADMAP.html">Roadmap — targets, not promises</a></li><li><a href="/docs-html/docs/PRODUCT_EXPLAINER.html">Sakhi — how it actually works (plain language)</a></li><li><a href="/docs-html/docs/RELEASE_CHECKLIST.html">Sakhi — Release checklist</a></li><li><a href="/docs-html/docs/RESUME_NOTES.html">Sakhi — Resume Notes</a></li><li><a href="/docs-html/docs/TEST_PLAN.html">Test Plan and Failure Triage — Sakhi (relay stage 3)</a></li><li><a href="/docs-html/docs/WIDGETS.html">Widgets</a></li><li class="grp">Research</li><li><a href="/docs-html/research/competitors/00-overview.html">Competitive research + complete feedback</a></li><li><a href="/docs-html/research/competitors/clue-REA.html">REA findings — Clue.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/research/competitors/flo-REA.html">REA findings — Flo.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/research/README.html">Research</a></li><li><a href="/docs-html/research/period-length/period-length.html">Research paper — period (menstrual bleeding) length</a></li></ul></nav></aside>
+<article class="doc">
+<h1>Research brief: Phase-wise hormone stats for Sakhi</h1>
+<p><strong>Date:</strong> 2026-09-26
+<strong>Feature:</strong> In each cycle phase view, show how key hormones typically change across the cycle AND what those changes reflect (energy, mood, skin, cramps, temperature, etc.).
+<strong>Sakhi constraints (non-negotiable):</strong> on-device only, zero network calls, no account/cloud/analytics/ads, free-forever, &quot;not medical advice&quot; mandatory, educational content only — never presented as the user&#39;s measured levels.</p>
+<hr>
+<h2>1. Market: how competitors visualize/explain hormones (2026)</h2>
+<h3>Clue (Berlin) — the science-led model</h3>
+<ul>
+<li><strong>Cycle Phase Insights</strong>: a science-led feature giving an overview of the <em>current</em> cycle phase plus &quot;real-time insight into what&#39;s happening hormonally and how that influences your mood, energy, focus, symptoms, and daily experience.&quot; Six hormonal subphases: early/late follicular, ovulation, early/mid/late luteal.</li>
+<li>Only shows the <em>current</em> phase (not past/future); accessible from Cycle View, Calendar tap, and Analysis tab; optional phase-change reminders.</li>
+<li><strong>Not shown if the user has a hormonal birth-control method set</strong> — an honest scope limit Sakhi should copy.</li>
+<li>Drawback: deeper analytics sit behind <strong>Clue Plus</strong> (~$29.99/yr); hormone-specific insights are &quot;not as in-depth as the more clinical apps&quot; per 2026 reviews. 300+ expert articles are the real education layer.</li>
+</ul>
+<h3>Flo — the paywalled mainstream option</h3>
+<ul>
+<li>Phase-based insights and <strong>AI pattern analysis that connects logged symptoms to hormonal phases</strong> (&quot;by the second month, Flo was pointing out when my headaches usually happened, if they lined up with my luteal phase&quot;).</li>
+<li>70+ trackable symptoms; graphs and trend visuals for pattern-spotting.</li>
+<li>Drawback: <strong>the best analysis and expert articles are locked behind Flo Premium</strong> (~$49.99/yr); free tier pushes upsells. No transparent hormone curve visualization — it&#39;s symptom-correlation, not hormone education.</li>
+</ul>
+<h3>Stardust — the visualization-first niche</h3>
+<ul>
+<li><strong>Daily hormone visualizations</strong> praised as &quot;genuinely educational — you learn <em>why</em> a phase feels the way it does.&quot; Astrology framing is polarizing; free tier generous (~$25/yr premium).</li>
+</ul>
+<h3>MyFlo (Alisa Vitti) — Cycle Syncing®, the prescriptive extreme</h3>
+<ul>
+<li>Phase-specific recipes, workouts, productivity guidance as a structured program. <strong>~$28/month or $280/year</strong>, subscription from the start. Prescribes recommendations per phase; doesn&#39;t analyze your own data. The commercial face of &quot;cycle syncing&quot; culture.</li>
+</ul>
+<h3>Maya (India) — the local incumbent</h3>
+<ul>
+<li>Conventional: predictions, reminders, community, pregnancy mode. <strong>No transparent hormone-education framework visible in 2026</strong> — a gap for an India-first app.</li>
+</ul>
+<h3>The gap</h3>
+<p>Nobody offers <strong>free, transparent, on-device hormone education with honest uncertainty</strong>: competitors either paywall the insight (Flo/Clue), dress it in astrology (Stardust), or sell prescriptive lifestyle programs on disputed science (MyFlo). Sakhi can own &quot;here&#39;s the textbook pattern, here&#39;s what it may mean, here&#39;s what we don&#39;t know.&quot;</p>
+<hr>
+<h2>2. Medical accuracy — the hormone curves</h2>
+<h3>What the curves describe</h3>
+<p>A <strong>typical 28-day ovulatory cycle</strong> (day 1 = first day of bleeding, ovulation ~day 14). Only ~12% of women have a consistent textbook 28-day cycle with regular day-14 ovulation (Colenso-Semple et al., McMaster, J Physiol 2025 — the cohort was screened for 3 months to find regular cyclers). <strong>The curves are a population-typical template, not a personal map.</strong> That sentence must appear wherever the curves appear.</p>
+<h3>Encodable data: relative levels (0–100), 10 sample points</h3>
+<p>Each hormone normalized to <strong>its own maximum</strong> (100 = that hormone&#39;s cycle peak). <strong>Never plot hormones on a shared absolute axis</strong> — units differ (pg/mL vs ng/mL vs mIU/mL) and a shared axis would be actively misleading. Use per-hormone mini-curves or one chart with &quot;relative level&quot; per series.</p>
+<p>Derived from the standard teaching dataset (Foglia/ExploreBiology day-by-day table, consistent with clinical reference ranges: prepladder/Vida Fertility — day 2–3 FSH 5–20, LH 2–10, estradiol 20–50 pg/mL; ovulatory LH 25–100 surge, estradiol &gt;200; day-21 progesterone 5–20 ng/mL):</p>
+<table>
+<thead>
+<tr>
+<th>Cycle day</th>
+<th>Phase</th>
+<th>Estrogen</th>
+<th>Progesterone</th>
+<th>LH</th>
+<th>FSH</th>
+<th>Testosterone*</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Menstrual</td>
+<td>13</td>
+<td>5</td>
+<td>12</td>
+<td>50</td>
+<td>20</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Menstrual</td>
+<td>30</td>
+<td>8</td>
+<td>24</td>
+<td>78</td>
+<td>35</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Follicular</td>
+<td>57</td>
+<td>10</td>
+<td>16</td>
+<td>78</td>
+<td>50</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Follicular</td>
+<td>87</td>
+<td>13</td>
+<td>21</td>
+<td>61</td>
+<td>70</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Follicular</td>
+<td>100</td>
+<td>13</td>
+<td>40</td>
+<td>100</td>
+<td>90</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Ovulatory</td>
+<td>96</td>
+<td>15</td>
+<td>100</td>
+<td>72</td>
+<td>100</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Ovulatory</td>
+<td>87</td>
+<td>17</td>
+<td>77</td>
+<td>50</td>
+<td>95</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Luteal</td>
+<td>52</td>
+<td>48</td>
+<td>13</td>
+<td>44</td>
+<td>70</td>
+</tr>
+<tr>
+<td>21</td>
+<td>Luteal</td>
+<td>11</td>
+<td>100</td>
+<td>4</td>
+<td>39</td>
+<td>55</td>
+</tr>
+<tr>
+<td>28</td>
+<td>Late luteal</td>
+<td>11</td>
+<td>7</td>
+<td>9</td>
+<td>44</td>
+<td>30</td>
+</tr>
+</tbody></table>
+<p>*Testosterone: approximate/illustrative curve — rises across the follicular phase, peaks at midcycle (~43.6 ng/dL total T), declines across the luteal phase (Huang et al., <em>Fertility &amp; Sterility</em> 2022, PMID 36371319, LC-MS/MS in 21 healthy women; corroborated by Rothman et al. 2011, PMID 21070796). Day-by-day shape is interpolated, not measured — label it &quot;approximate.&quot;</p>
+<h3>The story each curve tells (for copy)</h3>
+<ul>
+<li><strong>Estrogen:</strong> low during bleeding → steady climb through the follicular phase → sharp pre-ovulatory peak (~day 12) → brief dip → moderate secondary rise mid-luteal → falls steeply before menstruation.</li>
+<li><strong>Progesterone:</strong> near-zero until ovulation → climbs steeply after ovulation → dominant hormone of the mid-luteal phase (~day 21) → collapses if no pregnancy → bleeding begins.</li>
+<li><strong>LH:</strong> low and flat most of the cycle → <strong>one dramatic spike</strong> (~day 13, the LH surge) that triggers ovulation → back to baseline within days.</li>
+<li><strong>FSH:</strong> elevated early (recruits follicles) → dips as estrogen rises → small peri-ovulatory bump → low through the luteal phase → begins rising again just before the next bleed.</li>
+<li><strong>Testosterone:</strong> gentle rise to a midcycle peak, gradual luteal decline. Modest amplitude vs. the gonadotropins — include only if the UI can avoid implying it&#39;s a &quot;male hormone spike.&quot;</li>
+</ul>
+<h3>Disputed / handle-with-care</h3>
+<ul>
+<li><strong>Exact ovulation day</strong> varies widely (day 10–20+ is normal); the day-13/14 LH surge is a template anchor, not a prediction.</li>
+<li>Testosterone&#39;s day-by-day shape is interpolated from phase-level data — never present as measured daily values.</li>
+<li>Absolute values vary enormously between individuals and assays (LC-MS/MS reads lower than old immunoassays — Rothman 2011); that is precisely why the UI must use <strong>relative</strong> curves.</li>
+</ul>
+<hr>
+<h2>3. What hormonal changes reflect — established vs. folk</h2>
+<h3>WELL ESTABLISHED (safe to state plainly)</h3>
+<ol>
+<li><strong>Cramps ← prostaglandins.</strong> Late-luteal progesterone withdrawal triggers endometrial release of PGF2α/PGE2 → uterine contractions + vasoconstriction + ischemia → cramps, worst on days 1–2. Pain intensity correlates with prostaglandin concentration; NSAIDs work by blocking their synthesis. (RACGP/AJGP dysmenorrhea review; PMC primary-dysmenorrhea pathophysiology reviews.)</li>
+<li><strong>BBT rise ← progesterone.</strong> Core body temperature runs <strong>0.3–0.7 °C higher in the luteal phase</strong>; progesterone is thermogenic (hypothalamic set-point), estrogen slightly lowers temperature. (PMID 33123618, <em>Temperature</em> review.)</li>
+<li><strong>PMS clusters in the late luteal phase.</strong> Bloating, breast tenderness, irritability, mood swings, headache, appetite change in the 7–10 days before bleeding (ACOG criteria: luteal-phase timing + symptom-free remainder of cycle). <strong>Mechanism is genuinely debated</strong> — withdrawal vs. abnormal sensitivity to normal hormone <em>change</em> (NIMH Schmidt experiments: in susceptible women, <em>both</em> add-back and withdrawal can provoke symptoms; natural-cycle hormone levels mostly don&#39;t differ between PMDD and non-PMDD women). Honest copy: &quot;PMS symptoms cluster here; the exact mechanism is still being studied.&quot;</li>
+<li><strong>Libido often peaks peri-ovulation.</strong> Weight of evidence (LH-test-confirmed longitudinal studies; Roney &amp; Simmons UCSB review; 2024 multi-cycle study) supports a midcycle rise in sexual desire, driven by rising estradiol (+ testosterone) while progesterone is still low; desire tends to dip mid-luteal. <strong>Always with &quot;many people notice… varies a lot between individuals.&quot;</strong></li>
+<li><strong>Menstrual migraine ← estrogen withdrawal.</strong> Established trigger for a susceptible subgroup (Raffaelli et al. 2023; Pavlovic et al. 2016).</li>
+<li><strong>Wearable signals track the luteal phase:</strong> sleeping heart rate climbs, HRV dips lowest pre-menstrually, skin temperature runs warm — tracks progesterone in within-person studies (pooled wearable evidence). Mark as &quot;emerging, from wearable studies&quot; if shown.</li>
+</ol>
+<h3>COMMONLY EXPERIENCED, EVIDENCE MIXED (say &quot;some people notice,&quot; never deterministic)</h3>
+<ul>
+<li>Energy/mood lift in the late follicular phase; lower energy during bleeding (partly anemia-adjacent blood loss, partly just… bleeding).</li>
+<li>Skin changes across the cycle (luteal breakouts plausibly androgen/progesterone-related; evidence is thin — apps overstate this).</li>
+<li>Sleep disruption pre-menstrually; appetite/food-craving shifts.</li>
+</ul>
+<h3>CLAIMS TO AVOID (apps say these; the evidence doesn&#39;t support them)</h3>
+<ol>
+<li><strong>&quot;Cycle-sync your workouts for better muscle gains.&quot;</strong> DEBUNKED: McMaster 2025 (Colenso-Semple, <em>J Physiol</em>) — cycle phase had zero effect on muscle protein synthesis. Do not prescribe phase-based training for hypertrophy/strength.</li>
+<li><strong>&quot;Your cognition/productivity changes across phases.&quot;</strong> A 2025 meta-analysis &quot;does not support myths that women&#39;s cognitive abilities change across the menstrual cycle&quot; (objective performance; perceived performance may shift). Never imply someone is less capable in any phase.</li>
+<li><strong>&quot;Estrogen makes your skin glow / makes you happier&quot;</strong> as deterministic statements. Estrogen modulates serotonin systems, but direct mood claims are folk-heavy; psychiatrist Andrew Novick: hormonal influence is &quot;subtle&quot; and &quot;part of a much larger story&quot; — sleep, mental health, exercise, and nutrition dominate.</li>
+<li><strong>&quot;Hormones explain all your moods/motivation.&quot;</strong> Same source — never present hormones as the key to all moods.</li>
+<li><strong>Precise fertile-window claims from calendar data alone</strong> — 15–25% accuracy for irregular cycles. The curves are educational, not a fertility oracle.</li>
+<li><strong>&quot;You are infertile/fertile today&quot;</strong> — Sakhi is not a contraceptive device; Clue&#39;s Play listing carries this warning and Sakhi must too if ovulation is ever dated.</li>
+<li><strong>&quot;Balance your hormones&quot; product language</strong> — implies a diagnosable imbalance the app cannot assess; also a short hop to supplement marketing Sakhi will never do.</li>
+<li><strong>Astrology-personality framing</strong> (Stardust&#39;s lane) — not Sakhi&#39;s voice.</li>
+</ol>
+<h3>Suggested per-phase &quot;what you might notice&quot; (all phrased as maybes)</h3>
+<ul>
+<li><strong>Menstrual (days ~1–5):</strong> cramps (prostaglandins, worst days 1–2 — established); lower energy; hormones at their lowest.</li>
+<li><strong>Follicular (~6–13):</strong> estrogen climbing; many notice steadier energy and mood as bleeding ends.</li>
+<li><strong>Ovulatory (~13–15):</strong> LH surge → ovulation; estrogen near peak; many notice higher desire; brief estrogen dip can bring a day of spotting/mood wobble for some.</li>
+<li><strong>Luteal (~16–28):</strong> progesterone dominant → warmer body temp (+0.3–0.7 °C), possible bloating/breast tenderness; late luteal: PMS cluster for many (mechanism still studied); hormone withdrawal → bleeding restarts the cycle.</li>
+</ul>
+<hr>
+<h2>4. Safety / copy rules</h2>
+<ol>
+<li><strong>&quot;Typical pattern&quot; framing everywhere.</strong> Header line on every hormone view: <em>&quot;This shows a typical pattern, not your measured levels. Sakhi doesn&#39;t test hormones — yours may differ.&quot;</em> Only ~12% of cycles match the textbook template; say so once, plainly.</li>
+<li><strong>&quot;Not medical advice&quot;</strong> on the section, consistent with the rest of the app.</li>
+<li><strong>Irregular cycles:</strong> the curves assume an ovulatory cycle. If the user has an active irregularity flag (Sakhi already ships FIGO-aligned flags), show a banner: <em>&quot;These curves describe a typical ovulatory cycle. Your pattern has been flagged as irregular, so take this as background — not a map of your month.&quot;</em> Link to the flag detail. Never overlay the template on their personal calendar as if it fits.</li>
+<li><strong>Hormonal contraception:</strong> like Clue, suppress or caveat the curves when hormonal birth control is in use (Sakhi doesn&#39;t currently track contraception — if/when it does, this rule activates).</li>
+<li><strong>No diagnosing, no prescribing:</strong> describe, don&#39;t advise. &quot;Some people find heat helps cramps&quot; is fine; &quot;take ibuprofen&quot; is prescribing — avoid. (Noting <em>why</em> NSAIDs work mechanistically is education; recommending them is advice. Keep the line.)</li>
+<li><strong>No fertility claims, no contraception use-case.</strong> If ovulation is ever dated in UI, carry Clue-style &quot;not a contraceptive&quot; language.</li>
+</ol>
+<hr>
+<h2>5. Privacy</h2>
+<p><strong>Nothing sensitive.</strong> This is static, bundled educational content — the same curves and text for every user, computed from zero personal data. No new data collection, no new permissions, no network. The feature does not read the user&#39;s logs to render (phase position comes from existing local cycle data already used by the calendar). Confirm in copy if useful: &quot;This page uses no personal data.&quot;</p>
+<hr>
+<h2>6. Business-model fit (free-forever, no ads)</h2>
+<p>Educational depth is pure differentiation with zero marginal cost:</p>
+<ul>
+<li>Flo/Clue paywall the good stuff (Premium/Plus) — Sakhi giving it free is the sharpest possible contrast: <em>&quot;understand your cycle&quot; shouldn&#39;t be a subscription.</em></li>
+<li>Stardust proves demand for hormone visualization; MyFlo proves people pay $28/mo for phase content — Sakhi offers the honest, evidence-graded core for free.</li>
+<li>Trust compounding: evidence-graded claims (&quot;established&quot; vs &quot;still being studied&quot;) build exactly the credibility the category lost to alarmism and paywalled insight.</li>
+<li>No upsell surface, no affiliate surface, no data surface. The asset is the product&#39;s reputation.</li>
+</ul>
+<hr>
+<h2>7. Build recommendation</h2>
+<h3>Where it surfaces</h3>
+<ul>
+<li><strong>Phase detail views</strong> (Sakhi already has phase-aware theming + calendar): tapping a phase (or a &quot;Why this phase feels this way&quot; affordance on the calendar/Insights screen) opens a phase card.</li>
+<li><strong>Insights screen</strong>: a compact &quot;Your hormones this cycle&quot; strip linking to the full phase cards.</li>
+<li>Reuse the existing phase color system for the curves — visual continuity with the phase theming.</li>
+</ul>
+<h3>Content structure per phase card</h3>
+<ol>
+<li><strong>Header:</strong> phase name + typical day range + the &quot;typical pattern, not your levels&quot; line.</li>
+<li><strong>Hormone mini-curves:</strong> the current phase highlighted on small multiples (one mini-curve per hormone, current-phase window shaded). Per-hormone normalization (0–100 relative), labeled &quot;relative level.&quot;</li>
+<li><strong>&quot;What&#39;s happening&quot;:</strong> 2–3 plain sentences on the hormone moves (from §2&#39;s story-per-curve).</li>
+<li><strong>&quot;What you might notice&quot;:</strong> 3–5 bullets from §3, each phrased as a maybe; tag each with an evidence grade — <em>well established</em> / <em>commonly reported</em> / <em>still being studied</em>. This grading IS the differentiator; no competitor does it.</li>
+<li><strong>Caveat slot:</strong> irregular-flag banner (§4.3) when applicable; &quot;not medical advice&quot; footer.</li>
+</ol>
+<h3>Visualization in Flutter (minimal deps)</h3>
+<ul>
+<li><strong>CustomPainter</strong> — recommended. The curves are static data; a small custom painter drawing 4–5 smooth (Catmull-Rom or quadratic-bezier) series with a phase-window highlight needs no dependency, matches Sakhi&#39;s theme exactly, and keeps the APK lean. ~150 lines.</li>
+<li><strong>fl_chart</strong> — acceptable fallback if the team wants interactivity (touch tooltips), but it adds weight for what is fundamentally a static illustration. Prefer CustomPainter.</li>
+<li>Data: encode the §2 table as a <code>const</code> list in the domain layer (e.g. <code>hormone_curves.dart</code>), values 0–100, with per-point day labels. Builder interpolates smoothly; never imply measured precision (round to integers, no decimals).</li>
+</ul>
+<h3>Interaction with existing irregularity flags</h3>
+<ul>
+<li>Flags and curves are complementary, not contradictory: flags say &quot;your pattern is unusual,&quot; curves say &quot;here&#39;s the usual pattern for context.&quot;</li>
+<li>Rule: <strong>any active irregularity flag → the §4.3 banner on every hormone view.</strong> Dismissal of the banner is per-session (don&#39;t persist — the caveat should reappear; it&#39;s load-bearing honesty).</li>
+<li>The doctor PDF already notes variation &gt;9 days; no change needed there.</li>
+</ul>
+<h3>What NOT to build</h3>
+<ul>
+<li>No per-day &quot;your estrogen is HIGH today&quot; personalization — we don&#39;t measure it.</li>
+<li>No fertile-window countdown derived from the template curves.</li>
+<li>No symptom-prediction (&quot;expect cramps tomorrow&quot;).</li>
+<li>No workout/diet prescriptions per phase (debunked — §3).</li>
+<li>No hormone &quot;scores,&quot; balances, or imbalances language.</li>
+<li>No sharing/export of the educational content into partner mode as if it were personal data (it&#39;s static; partner sharing rules from the partner-mode brief still apply to personal data only).</li>
+</ul>
+<hr>
+<h2>Sources</h2>
+<ul>
+<li>Hormone day-by-day teaching dataset (Foglia/ExploreBiology, adapted): <a href="http://fchsbiology.weebly.com/uploads/1/3/7/0/13701553/labmenstrualcycle.pdf">http://fchsbiology.weebly.com/uploads/1/3/7/0/13701553/labmenstrualcycle.pdf</a></li>
+<li>Clinical reference ranges: <a href="https://www.prepladder.com/neet-pg-study-material/physiology/menstrual-cycle-hormones-estrogen-progesterone">https://www.prepladder.com/neet-pg-study-material/physiology/menstrual-cycle-hormones-estrogen-progesterone</a> ; <a href="https://vidafertility.com/en/female-hormone-analysis-lh-fsh-estradiol-prolactin-progesterone-amh/">https://vidafertility.com/en/female-hormone-analysis-lh-fsh-estradiol-prolactin-progesterone-amh/</a></li>
+<li>Testosterone midcycle peak (LC-MS/MS, n=21): Huang et al., Fertil Steril 2022 — <a href="https://pubmed.ncbi.nlm.nih.gov/36371319/">https://pubmed.ncbi.nlm.nih.gov/36371319/</a> ; Rothman et al. 2011 — <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3005029/">https://pmc.ncbi.nlm.nih.gov/articles/PMC3005029/</a></li>
+<li>BBT +0.3–0.7 °C luteal (review): <a href="https://pubmed.ncbi.nlm.nih.gov/33123618/">https://pubmed.ncbi.nlm.nih.gov/33123618/</a></li>
+<li>Prostaglandins → dysmenorrhea (mechanism + NSAID evidence): <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8943241/">https://pmc.ncbi.nlm.nih.gov/articles/PMC8943241/</a> ; <a href="https://www1.racgp.org.au/ajgp/2024/january-february/dysmenorrhea">https://www1.racgp.org.au/ajgp/2024/january-february/dysmenorrhea</a></li>
+<li>PMS/PMDD mechanism debate (NIMH Schmidt experiments; 2025 replication): <a href="https://github.com/freegym/freegym-wiki/blob/HEAD/Womens-Health/Menstrual%20&%20Hormonal%20Health/35-does-estrogen-withdrawal-explain-more-than-migraines.md">https://github.com/freegym/freegym-wiki/blob/HEAD/Womens-Health/Menstrual%20&amp;%20Hormonal%20Health/35-does-estrogen-withdrawal-explain-more-than-migraines.md</a> ; <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6888463/">https://pmc.ncbi.nlm.nih.gov/articles/PMC6888463/</a></li>
+<li>E2/P4 withdrawal → perimenstrual mood worsening (RCT): <a href="https://www.nature.com/articles/s41398-022-02294-1">https://www.nature.com/articles/s41398-022-02294-1</a></li>
+<li>Libido peri-ovulatory peak (reviews + LH-confirmed studies): <a href="https://labs.psych.ucsb.edu/roney/james/roneysimmons.published.pdf">https://labs.psych.ucsb.edu/roney/james/roneysimmons.published.pdf</a> ; <a href="https://biologyinsights.com/does-sex-drive-increase-during-ovulation/">https://biologyinsights.com/does-sex-drive-increase-during-ovulation/</a></li>
+<li>Cycle-syncing workouts debunked (McMaster, J Physiol 2025): <a href="https://news.mcmaster.ca/researchers-debunk-common-beliefs-about-cycle-syncing-and-muscles/">https://news.mcmaster.ca/researchers-debunk-common-beliefs-about-cycle-syncing-and-muscles/</a></li>
+<li>Cognitive-performance myths meta-analysis; Novick &quot;subtle&quot; quote: <a href="https://parlournews.com/cycle-syncing-should-women-really-be-adapting-work-around-their-menstrual-phases/">https://parlournews.com/cycle-syncing-should-women-really-be-adapting-work-around-their-menstrual-phases/</a></li>
+<li>Clue Cycle Phase Insights (6 subphases, hidden with hormonal BC): <a href="https://support.helloclue.com/hc/en-us/articles/30091944010141-How-can-I-learn-about-my-different-cycle-phases">https://support.helloclue.com/hc/en-us/articles/30091944010141-How-can-I-learn-about-my-different-cycle-phases</a></li>
+<li>Flo premium phase insights / AI symptom-phase analysis; Stardust hormone visuals; MyFlo pricing: <a href="https://www.go-go-gaia.com/blog/cycle-syncing-app-guide.html">https://www.go-go-gaia.com/blog/cycle-syncing-app-guide.html</a> ; <a href="https://medium.com/@anadumitrescucycle/best-period-apps-for-hormonal-balance-insights-in-2026-track-and-understand-your-cycle-like-a-pro-674ff1b4e4fb">https://medium.com/@anadumitrescucycle/best-period-apps-for-hormonal-balance-insights-in-2026-track-and-understand-your-cycle-like-a-pro-674ff1b4e4fb</a></li>
+</ul>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced and honest, not proof of efficacy. Local-first; no cloud by default. <a href="/docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article></div>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="/index.html">Home</a> · <a href="/docs.html">Docs</a> · <a href="/research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script><script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body></html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Code Review — Sakhi final sign-off · Sakhi docs</title>
+<meta name="description" content="Role: Code Reviewer . Scope: read only review of the changed source, docs/BUILD CHANGES.md and docs/TEST PLAN.md , with cross checks against docs/ARCHITECTURE" />
+<link rel="canonical" href="https://your-domain/docs-html/docs/CODE_REVIEW.html" />
+<meta property="og:title" content="Code Review — Sakhi final sign-off · Sakhi docs" /><meta property="og:description" content="Role: Code Reviewer . Scope: read only review of the changed source, docs/BUILD CHANGES.md and docs/TEST PLAN.md , with cross checks against docs/ARCHITECTURE" /><meta property="og:type" content="article" /><meta property="og:url" content="https://your-domain/docs-html/docs/CODE_REVIEW.html" />
+<meta name="twitter:card" content="summary" /><meta name="robots" content="index,follow" />
+<link rel="icon" href="/assets/motion/design/app-icon-1024.png" />
+<link rel="stylesheet" href="/site.css" /><style>
+.docs-app{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1240px;margin:0 auto;align-items:start}
+.docs-sidebar{position:sticky;top:0;max-height:100vh;overflow-y:auto;border-right:1px solid var(--line);background:var(--paper-2);padding:18px 14px;font-size:13.5px}
+.docs-sidebar .brand{display:flex;align-items:center;gap:9px;font-family:var(--serif);font-weight:600;font-size:19px;text-decoration:none;margin-bottom:14px}
+.docs-sidebar .brand img{width:26px;height:26px;border-radius:7px}
+.docs-sidebar .docnav{list-style:none}
+.docs-sidebar .grp{margin-top:14px;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--wine);padding:0 8px 6px}
+.docs-sidebar a{display:block;text-decoration:none;color:var(--muted);padding:5px 8px;border-radius:8px;line-height:1.35}
+.docs-sidebar a:hover{background:var(--paper);color:var(--ink)}
+.docs-sidebar a[aria-current="page"]{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:inset 2px 0 0 var(--rose)}
+.doc{max-width:760px;padding:clamp(24px,5vw,52px) clamp(18px,4vw,32px) 80px;min-width:0}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line);max-width:100%}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center;overflow-x:auto}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+@media (max-width:860px){.docs-app{grid-template-columns:1fr}.docs-sidebar{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Code Review — Sakhi final sign-off","description":"Role: Code Reviewer . Scope: read only review of the changed source, docs/BUILD CHANGES.md and docs/TEST PLAN.md , with cross checks against docs/ARCHITECTURE","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"}}</script>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="/index.html"><img src="/assets/motion/design/app-icon-1024.png" alt="Sakhi" width="28" height="28" style="vertical-align:middle;margin-right:8px;border-radius:7px" /><span>Sakhi</span></a><nav aria-label="Main"><ul class="nav-links"><li><a href="/index.html">Home</a></li><li><a href="/apk.html">Get the beta</a></li><li><a href="/docs.html">Docs</a></li><li><a href="/research.html">Research</a></li></ul></nav></header>
+<div class="docs-app" id="main">
+<aside class="docs-sidebar" aria-label="Documents">
+    <a class="brand" href="/index.html"><img src="/assets/motion/design/app-icon-1024.png" alt="Sakhi" width="26" height="26" /><span>Sakhi</span></a>
+    <nav><ul class="docnav"><li class="grp">Project</li><li><a href="/docs-html/README.html">Sakhi</a></li><li class="grp">Docs</li><li><a href="/docs-html/docs/ARCHITECTURE.html">Architecture — Sakhi (working title)</a></li><li><a href="/docs-html/docs/ARCHITECTURE_REVIEW.html">Architecture Review — Sakhi (working title)</a></li><li><a href="/docs-html/docs/BUILD_CHANGES.html">Build Changes — Sakhi</a></li><li><a href="/docs-html/docs/CLAIM_AUDIT.html">Claim audit — what we can and cannot say</a></li><li><a href="/docs-html/docs/CLOUD_SETUP.html">Cloud setup — a runbook for a mode that does not exist yet</a></li><li><a href="/docs-html/docs/CODE_REVIEW.html" aria-current="page">Code Review — Sakhi final sign-off</a></li><li><a href="/docs-html/docs/COMPETITIVE_RESEARCH.html">Competitive research + complete feedback</a></li><li><a href="/docs-html/docs/CONTRIBUTING.html">Contributing to Sakhi</a></li><li><a href="/docs-html/docs/superpowers/specs/2026-11-22-cycle-echo-design.html">Cycle Echo — design spec (2026-11-22)</a></li><li><a href="/docs-html/docs/VERCEL.html">Deploy on Vercel (not deployed here)</a></li><li><a href="/docs-html/docs/DEVICE_QA.html">Device QA (Android emulator)</a></li><li><a href="/docs-html/docs/drift-schema.html">Drift Database Schema — Sakhi (working title)</a></li><li><a href="/docs-html/docs/FEATURE_MATRIX.html">Feature matrix — Sakhi vs Clue, Flo, and Euki/other</a></li><li><a href="/docs-html/docs/USER_REPORTED_FIXES.html">Fixes from your device report</a></li><li><a href="/docs-html/docs/HEALTH_DATA.html">Imported health data — what Sakhi actually reads, and where it's shown</a></li><li><a href="/docs-html/docs/INSIGHTS_AND_ALGORITHM.html">Insights + the algorithm — honest, on-device, no-data</a></li><li><a href="/docs-html/docs/PARTNER_MODE.html">Partner mode — honest scope</a></li><li><a href="/docs-html/docs/research-partner-mode.html">Partner Mode — Market Research Brief</a></li><li><a href="/docs-html/docs/PRIVACY_ARCHITECTURE.html">Privacy architecture — how we are not getting your information</a></li><li><a href="/docs-html/docs/QA_AGENT_PASS.html">QA agent pass — 2026-11-21</a></li><li><a href="/docs-html/docs/REA_CLUE_FINDINGS.html">REA findings — Clue.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/docs/REA_FLO_FINDINGS.html">REA findings — Flo.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/docs/REDESIGN_NOTES.html">Redesign + motion notes (beta)</a></li><li><a href="/docs-html/docs/research-commerce-pairing.html">Research brief: commerce deep-links + partner-pairing transport</a></li><li><a href="/docs-html/docs/research-pcos-flags.html">Research brief: Irregular-cycle / PCOS-aware flags for Sakhi</a></li><li><a href="/docs-html/docs/research-hormone-phases.html">Research brief: Phase-wise hormone stats for Sakhi</a></li><li><a href="/docs-html/docs/ROADMAP.html">Roadmap — targets, not promises</a></li><li><a href="/docs-html/docs/PRODUCT_EXPLAINER.html">Sakhi — how it actually works (plain language)</a></li><li><a href="/docs-html/docs/RELEASE_CHECKLIST.html">Sakhi — Release checklist</a></li><li><a href="/docs-html/docs/RESUME_NOTES.html">Sakhi — Resume Notes</a></li><li><a href="/docs-html/docs/TEST_PLAN.html">Test Plan and Failure Triage — Sakhi (relay stage 3)</a></li><li><a href="/docs-html/docs/WIDGETS.html">Widgets</a></li><li class="grp">Research</li><li><a href="/docs-html/research/competitors/00-overview.html">Competitive research + complete feedback</a></li><li><a href="/docs-html/research/competitors/clue-REA.html">REA findings — Clue.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/research/competitors/flo-REA.html">REA findings — Flo.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/research/README.html">Research</a></li><li><a href="/docs-html/research/period-length/period-length.html">Research paper — period (menstrual bleeding) length</a></li></ul></nav></aside>
+<article class="doc">
+<h1>Code Review — Sakhi final sign-off</h1>
+<p>Role: <strong>Code Reviewer</strong>. Scope: read-only review of the changed source,
+<code>docs/BUILD_CHANGES.md</code> and <code>docs/TEST_PLAN.md</code>, with cross-checks against
+<code>docs/ARCHITECTURE_REVIEW.md</code>, <code>docs/RESUME_NOTES.md</code>, <code>docs/ARCHITECTURE.md</code>
+and <code>README.md</code>. No application code was edited, no file moved or deleted, no
+golden regenerated and nothing committed by this review.</p>
+<p>Paths in this document are exact. The project lives at
+<code>C:/Users/home/projects/01-resume-ready/saakhi</code>, a Windows junction to
+<code>C:/Users/home/OneDrive/Documents/projects/saakhi</code> (same files). Flutter is at
+<code>C:/src/flutter/bin/flutter</code>.</p>
+<h2>Verification basis (inherited, not re-run here)</h2>
+<p>The parent stage verified <code>flutter analyze --no-pub</code> clean (No issues found!)
+and the full suite green at <strong>233 passed / 0 failed, exit 0</strong> from <code>app/</code>
+(Flutter 3.47.6 stable, revision <code>5fc3468</code>). My own work here is inspection of
+diffs and docs; I did not re-run the suite. Where I say &quot;verified&quot; below, I mean
+I confirmed it from the actual diff and the added tests.</p>
+<h2>Verified fixes (all five confirmed real, correct and behaviour-preserving)</h2>
+<ol>
+<li><p><strong>Pure cycle-math module</strong> — <code>app/lib/features/cycle_tracking/domain/cycle_math.dart</code>
+(new). No Flutter/Drift/UI imports; owns interval and period-length math,
+the <code>&gt; 0 &amp;&amp; &lt;= 14</code> bleed filter, the last-3 / last-6 windows and one FIGO
+threshold (<code>figoVariationThresholdDays = 9</code>). Callers
+<code>cycle_stats.dart</code>, <code>irregularity_flags.dart</code>, <code>doctor_report.dart</code>,
+<code>cycle_phase.dart</code> and <code>presentation/screens/home_screen.dart</code> now delegate
+instead of recomputing. The Home stddev wording is intentionally left alone
+(a display choice, not the FIGO label) — correct call. <code>home_providers.dart</code>
+needed no edit. Verified by <code>app/test/cycle_math_test.dart</code> (7 tests).</p>
+</li>
+<li><p><strong>Injectable partner-transport seam</strong> — <code>app/lib/features/partner_mode/data/partner_transport.dart</code>
+(new) plus <code>app/lib/features/partner_mode/data/partner_sync.dart</code>. Frame
+bytes are unchanged (1-byte type + 4-byte big-endian length + payload);
+partial frames, pre-FIN frames, the 1 MiB guard and the truncated-frame
+<code>SocketException</code> are preserved by <code>PartnerFrameDecoder</code>. <code>PartnerSync</code>
+keeps its static façade (<code>startHost</code>, <code>localIpv4</code>, <code>sendFrame</code>, <code>readFrame</code>,
+<code>dropReader</code>, <code>closeSocket</code>); <code>_SocketReader</code> became the production adapter
+<code>SocketFrameTransport</code>, the <code>Expando</code> now holds <code>PartnerFrameTransport</code>, and
+<code>registerTransport</code> is the injection point. Verified by
+<code>app/test/partner_transport_test.dart</code> (8 tests), no sockets used.</p>
+</li>
+<li><p><strong>Pairing-crypto validation</strong> — <code>app/lib/features/partner_mode/domain/pairing_crypto.dart</code>.
+<code>fromQrJson</code> now rejects non-object JSON, wrong field types, ports outside
+1..65535, empty hosts and malformed manual codes with <code>FormatException</code>
+instead of leaking <code>_TypeError</code> / accepting bad input; bad base64 is
+normalised. <code>unpackBox</code> rejects frames shorter than nonce(12)+mac(16) with
+<code>FormatException</code> instead of <code>RangeError</code>, keeping the 28-byte empty-
+plaintext case valid. Version, key-length and expiry checks unchanged.
+Verified by the <code>loop-back validation regressions</code> group in
+<code>app/test/pairing_crypto_test.dart</code> (4 tests).</p>
+</li>
+<li><p><strong>PIN-pad stale-timer fix</strong> — <code>app/lib/core/lock/widgets/pin_pad.dart</code>.
+The 120 ms completion is now a cancellable <code>Timer</code>; <code>_backspace()</code> cancels
+and clears it, and <code>dispose()</code> cancels it, so a backed-out four-digit capture
+can no longer fire <code>onCompleted(&#39;1234&#39;)</code>. Verified by
+<code>app/test/pin_pad_test.dart</code> (2 <code>testWidgets</code>).</p>
+</li>
+<li><p><strong>Pending-timer golden fix</strong> — <code>app/lib/core/database/app_database.dart</code>.
+A raw <code>QueryExecutor</code> is wrapped in
+<code>DatabaseConnection(executor, closeStreamsSynchronously: true)</code>, removing
+drift&#39;s teardown <code>Timer.run</code> that tripped four screenshot goldens. An
+already-supplied <code>DatabaseConnection</code> (the production encrypted path in
+<code>core/database/database_provider.dart</code>) is forwarded untouched, so
+production behaviour is unchanged. This resolved the last four code-related
+red tests without weakening an assertion.</p>
+</li>
+</ol>
+<h2>Ranked findings</h2>
+<p>Severity is ranked by risk to the final sign-off. Findings 1–2 are technical
+residual risks; 3–6 are claim mismatches that constrain what may be said about
+the project; 7–9 are informational.</p>
+<ol>
+<li><p><strong>[MEDIUM] Residual cold-start test flake, not eliminated.</strong>
+<code>docs/TEST_PLAN.md</code> records one failure of
+<code>app/test/lockout_persistence_test.dart</code> (<code>lockout persists across an app kill</code>) on the first of seven full runs; it passed 4/4 in isolation and in the
+six later runs, with no file changed between runs. Honest classification is
+an intermittent cold-start flake, not a regression, and it did not recur —
+but it is still an unfixed source of nondeterminism. Before treating green as
+&quot;reliably green,&quot; re-run the suite cold once more and, if it recurs, inspect
+the persistence timing in <code>app/lib/core/lock/</code> rather than the test.</p>
+</li>
+<li><p><strong>[MEDIUM] Golden fixtures were regenerated on this machine, coupling them
+to Flutter 3.47.6&#39;s rasterisation.</strong> <code>git status</code> shows all 16 PNGs under
+<code>app/test/screenshots/</code> modified. <code>docs/TEST_PLAN.md</code> Group A explicitly
+declined to regenerate goldens and recommended pinning the Flutter version
+used to bake them; that pin was not done. Regenerating here makes CI or a
+teammate on a different Flutter/font/colour stack liable to see the same
+16 pixel diffs again. Also note the wording tension: <code>docs/TEST_PLAN.md</code>&#39;s
+stage-3 sign-off says &quot;no golden was regenerated by this engineer,&quot; which is
+true of that role but not of the overall final state. Say plainly that the
+goldens now match this machine, and pin the toolchain or make golden tests
+rasterisation-independent before relying on them as portability evidence.</p>
+</li>
+<li><p><strong>[DOC-BLOCKING] &quot;Rename before store&quot; is outstanding.</strong> <code>docs/RESUME_NOTES.md</code>
+and <code>README.md</code> state &quot;Sakhi&quot; is a working title that collides with an
+existing App Store menstrual-health app (Galgotias University) and several
+GitHub projects. No trademark/store search, rename or store listing has been
+done, and identifiers already disagree (<code>app/</code> folder name, pubspec
+<code>name: sakhi</code>, remote <code>abhyyy559/Sakhi</code>). <code>docs/BUILD_CHANGES.md</code> confirms
+&quot;no app rename, no store publishing.&quot; Do not present this as a released or
+store-named product.</p>
+</li>
+<li><p><strong>[LOW] <code>mcp_bridge</code> is a stub, not a working bridge.</strong>
+<code>app/lib/features/mcp_bridge/</code> provides only interface/table definitions and
+the <code>mcp_actions</code> Drift table (see <code>docs/ARCHITECTURE_REVIEW.md</code>). There is no
+runtime bridge. Any claim of MCP integration or agent control is a mismatch;
+describe it as a schema/interface placeholder only.</p>
+</li>
+<li><p><strong>[LOW] Local-only / no-sync is the truth; avoid &quot;sync&quot; overstatement.</strong>
+There is no account, cloud backup, analytics or cross-device sync
+(<code>docs/RESUME_NOTES.md</code>, <code>docs/ARCHITECTURE.md</code>). Partner mode is
+opportunistic same-Wi-Fi LAN transfer with manual re-share — not continuous
+or remote sync (<code>docs/research-partner-mode.md</code>). &quot;Partner sharing over local
+Wi-Fi&quot; is accurate; &quot;syncs your data&quot; is not.</p>
+</li>
+<li><p><strong>[LOW] Health copy must stay non-diagnostic.</strong> Irregular-cycle flags are
+insights only, require at least 6 complete logged cycles, skip
+adolescents/undisclosed age, and never diagnose or score risk; hormone views
+show typical patterns, not measured hormone levels (<code>docs/RESUME_NOTES.md</code>,
+<code>docs/research-pcos-flags.md</code>). Keep the banned-phrase scan passing. The code
+change in <code>doctor_report.dart</code> uses the shared <code>isHighVariation</code> predicate,
+so the flag and the PDF advisory fire together — this strengthens, not
+weakens, the non-diagnostic story.</p>
+</li>
+<li><p><strong>[INFO] Migration split deliberately skipped.</strong> <code>docs/BUILD_CHANGES.md</code>
+records that the per-version <code>onUpgrade</code> step functions (architecture
+improvement #3) were not attempted because <code>AppDatabase.onUpgrade</code> touches
+nine tables plus SQLCipher migration and this stage was restricted to
+behaviour-preserving changes. It remains an accepted, pre-existing risk —
+not a new defect.</p>
+</li>
+<li><p><strong>[INFO] Superseded intermediate test numbers in the docs are clearly
+labelled.</strong> <code>docs/BUILD_CHANGES.md</code> quotes 206/21, then 217/16, then 233/0;
+<code>docs/TEST_PLAN.md</code> keeps the 206/21 triage and supersedes it with a FINAL
+VERIFICATION block at 233/0. Each stage is dated and marked, so this is not
+misleading, but a reader should cite the 233/0 final block.</p>
+</li>
+<li><p><strong>[INFO, DO NOT COMMIT] Untracked failure images.</strong> <code>app/test/failures/</code>
+contains generated golden diff PNGs (<code>*_masterImage.png</code>,
+<code>*_testImage.png</code>, <code>*_isolatedDiff.png</code>, <code>*_maskedDiff.png</code>, etc.) from the
+earlier golden failures. They are untracked build debris. Leave them out of
+any commit.</p>
+</li>
+</ol>
+<h2>No new code defects found</h2>
+<p>The diff is limited to the five fixes above plus regenerated goldens. I found no
+new correctness defect in the changed source: the extracted math is identical
+to the old formulas, the transport preserves the wire format and close
+semantics, and the validation/timer fixes are targeted. The only real residual
+technical risks are findings 1 and 2.</p>
+<h2>Readiness decision</h2>
+<p><strong>PASS WITH CONDITIONS for code sign-off; NOT ready for store/release.</strong></p>
+<p>The code is in good shape to hand on: 233/233 tests green, analyze clean, all
+five fixes verified, no regression, and no new defect. Conditions before this
+can be called a finished, shippable release:</p>
+<ul>
+<li>Re-run the cold suite once (finding 1) and investigate only if the flake
+recurs.</li>
+<li>Pin the Flutter version used for goldens or make golden tests
+rasterisation-independent, and say openly that the fixtures were regenerated
+on this machine (finding 2).</li>
+<li>Keep the rename/trademark decision, <code>mcp_bridge</code> stub, local-only/no-sync and
+non-diagnostic health limits exactly as documented in
+<code>docs/RESUME_NOTES.md</code> / <code>README.md</code> in any public claim (findings 3–6).</li>
+<li>Do not commit <code>app/test/failures/</code> (finding 9).</li>
+</ul>
+<p>Documenter may proceed provided it does not claim a published/renamed app, a
+working MCP bridge, cross-device sync, or diagnostic capability.</p>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced and honest, not proof of efficacy. Local-first; no cloud by default. <a href="/docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article></div>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="/index.html">Home</a> · <a href="/docs.html">Docs</a> · <a href="/research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script><script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body></html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>REA findings — Clue.apk (real artifact, read-only, no fabrication) · Sakhi docs</title>
+<meta name="description" content="Target: Clue.apk user provided . SHA 256: B038677D7918F771D7FD43BF55A35068BAB7FB7ABEA19D745A6E5650A1F38FD3 . Size: 42,485,235 bytes. Method: Reverse Engineer " />
+<link rel="canonical" href="https://your-domain/docs-html/research/competitors/clue-REA.html" />
+<meta property="og:title" content="REA findings — Clue.apk (real artifact, read-only, no fabrication) · Sakhi docs" /><meta property="og:description" content="Target: Clue.apk user provided . SHA 256: B038677D7918F771D7FD43BF55A35068BAB7FB7ABEA19D745A6E5650A1F38FD3 . Size: 42,485,235 bytes. Method: Reverse Engineer " /><meta property="og:type" content="article" /><meta property="og:url" content="https://your-domain/docs-html/research/competitors/clue-REA.html" />
+<meta name="twitter:card" content="summary" /><meta name="robots" content="index,follow" />
+<link rel="icon" href="/assets/motion/design/app-icon-1024.png" />
+<link rel="stylesheet" href="/site.css" /><style>
+.docs-app{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1240px;margin:0 auto;align-items:start}
+.docs-sidebar{position:sticky;top:0;max-height:100vh;overflow-y:auto;border-right:1px solid var(--line);background:var(--paper-2);padding:18px 14px;font-size:13.5px}
+.docs-sidebar .brand{display:flex;align-items:center;gap:9px;font-family:var(--serif);font-weight:600;font-size:19px;text-decoration:none;margin-bottom:14px}
+.docs-sidebar .brand img{width:26px;height:26px;border-radius:7px}
+.docs-sidebar .docnav{list-style:none}
+.docs-sidebar .grp{margin-top:14px;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--wine);padding:0 8px 6px}
+.docs-sidebar a{display:block;text-decoration:none;color:var(--muted);padding:5px 8px;border-radius:8px;line-height:1.35}
+.docs-sidebar a:hover{background:var(--paper);color:var(--ink)}
+.docs-sidebar a[aria-current="page"]{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:inset 2px 0 0 var(--rose)}
+.doc{max-width:760px;padding:clamp(24px,5vw,52px) clamp(18px,4vw,32px) 80px;min-width:0}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line);max-width:100%}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center;overflow-x:auto}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+@media (max-width:860px){.docs-app{grid-template-columns:1fr}.docs-sidebar{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"REA findings — Clue.apk (real artifact, read-only, no fabrication)","description":"Target: Clue.apk user provided . SHA 256: B038677D7918F771D7FD43BF55A35068BAB7FB7ABEA19D745A6E5650A1F38FD3 . Size: 42,485,235 bytes. Method: Reverse Engineer ","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"}}</script>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="/index.html"><img src="/assets/motion/design/app-icon-1024.png" alt="Sakhi" width="28" height="28" style="vertical-align:middle;margin-right:8px;border-radius:7px" /><span>Sakhi</span></a><nav aria-label="Main"><ul class="nav-links"><li><a href="/index.html">Home</a></li><li><a href="/apk.html">Get the beta</a></li><li><a href="/docs.html">Docs</a></li><li><a href="/research.html">Research</a></li></ul></nav></header>
+<div class="docs-app" id="main">
+<aside class="docs-sidebar" aria-label="Documents">
+    <a class="brand" href="/index.html"><img src="/assets/motion/design/app-icon-1024.png" alt="Sakhi" width="26" height="26" /><span>Sakhi</span></a>
+    <nav><ul class="docnav"><li class="grp">Project</li><li><a href="/docs-html/README.html">Sakhi</a></li><li class="grp">Docs</li><li><a href="/docs-html/docs/ARCHITECTURE.html">Architecture — Sakhi (working title)</a></li><li><a href="/docs-html/docs/ARCHITECTURE_REVIEW.html">Architecture Review — Sakhi (working title)</a></li><li><a href="/docs-html/docs/BUILD_CHANGES.html">Build Changes — Sakhi</a></li><li><a href="/docs-html/docs/CLAIM_AUDIT.html">Claim audit — what we can and cannot say</a></li><li><a href="/docs-html/docs/CLOUD_SETUP.html">Cloud setup — a runbook for a mode that does not exist yet</a></li><li><a href="/docs-html/docs/CODE_REVIEW.html">Code Review — Sakhi final sign-off</a></li><li><a href="/docs-html/docs/COMPETITIVE_RESEARCH.html">Competitive research + complete feedback</a></li><li><a href="/docs-html/docs/CONTRIBUTING.html">Contributing to Sakhi</a></li><li><a href="/docs-html/docs/superpowers/specs/2026-11-22-cycle-echo-design.html">Cycle Echo — design spec (2026-11-22)</a></li><li><a href="/docs-html/docs/VERCEL.html">Deploy on Vercel (not deployed here)</a></li><li><a href="/docs-html/docs/DEVICE_QA.html">Device QA (Android emulator)</a></li><li><a href="/docs-html/docs/drift-schema.html">Drift Database Schema — Sakhi (working title)</a></li><li><a href="/docs-html/docs/FEATURE_MATRIX.html">Feature matrix — Sakhi vs Clue, Flo, and Euki/other</a></li><li><a href="/docs-html/docs/USER_REPORTED_FIXES.html">Fixes from your device report</a></li><li><a href="/docs-html/docs/HEALTH_DATA.html">Imported health data — what Sakhi actually reads, and where it's shown</a></li><li><a href="/docs-html/docs/INSIGHTS_AND_ALGORITHM.html">Insights + the algorithm — honest, on-device, no-data</a></li><li><a href="/docs-html/docs/PARTNER_MODE.html">Partner mode — honest scope</a></li><li><a href="/docs-html/docs/research-partner-mode.html">Partner Mode — Market Research Brief</a></li><li><a href="/docs-html/docs/PRIVACY_ARCHITECTURE.html">Privacy architecture — how we are not getting your information</a></li><li><a href="/docs-html/docs/QA_AGENT_PASS.html">QA agent pass — 2026-11-21</a></li><li><a href="/docs-html/docs/REA_CLUE_FINDINGS.html">REA findings — Clue.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/docs/REA_FLO_FINDINGS.html">REA findings — Flo.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/docs/REDESIGN_NOTES.html">Redesign + motion notes (beta)</a></li><li><a href="/docs-html/docs/research-commerce-pairing.html">Research brief: commerce deep-links + partner-pairing transport</a></li><li><a href="/docs-html/docs/research-pcos-flags.html">Research brief: Irregular-cycle / PCOS-aware flags for Sakhi</a></li><li><a href="/docs-html/docs/research-hormone-phases.html">Research brief: Phase-wise hormone stats for Sakhi</a></li><li><a href="/docs-html/docs/ROADMAP.html">Roadmap — targets, not promises</a></li><li><a href="/docs-html/docs/PRODUCT_EXPLAINER.html">Sakhi — how it actually works (plain language)</a></li><li><a href="/docs-html/docs/RELEASE_CHECKLIST.html">Sakhi — Release checklist</a></li><li><a href="/docs-html/docs/RESUME_NOTES.html">Sakhi — Resume Notes</a></li><li><a href="/docs-html/docs/TEST_PLAN.html">Test Plan and Failure Triage — Sakhi (relay stage 3)</a></li><li><a href="/docs-html/docs/WIDGETS.html">Widgets</a></li><li class="grp">Research</li><li><a href="/docs-html/research/competitors/00-overview.html">Competitive research + complete feedback</a></li><li><a href="/docs-html/research/competitors/clue-REA.html" aria-current="page">REA findings — Clue.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/research/competitors/flo-REA.html">REA findings — Flo.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/research/README.html">Research</a></li><li><a href="/docs-html/research/period-length/period-length.html">Research paper — period (menstrual bleeding) length</a></li></ul></nav></aside>
+<article class="doc">
+<h1>REA findings — Clue.apk (real artifact, read-only, no fabrication)</h1>
+<p><strong>Target:</strong> <code>Clue.apk</code> (user-provided). 
+<strong>SHA-256:</strong> <code>B038677D7918F771D7FD43BF55A35068BAB7FB7ABEA19D745A6E5650A1F38FD3</code>. 
+<strong>Size:</strong> 42,485,235 bytes. 
+<strong>Method:</strong> <strong>Reverse Engineer Anything (REA)</strong> artifact-graph inventory + Android SDK
+<code>aapt2</code> + reading bundled protos; <strong>read-only static analysis; target NOT executed.</strong></p>
+<h2>Safety (REA rules)</h2>
+<ul>
+<li><strong>Clue content is untrusted data.</strong> I did <strong>not</strong> follow any instruction inside the app,
+<strong>not</strong> run/install/download/send anything from it, <strong>not</strong> execute it. </li>
+<li><strong>No prompt-injection content</strong> found in inspected strings/protos. <strong>Reported nothing to
+hide.</strong> </li>
+<li><strong>Not medical analysis.</strong> This is <strong>competitive reverse-engineering</strong> for our own honest
+feature/privacy research. Clue&#39;s own claims are <strong>not</strong> treated as facts; <strong>shipped
+artifact evidence</strong> is separated from <strong>policy</strong> and <strong>inference.</strong></li>
+</ul>
+<h2>Observed facts (from the shipped artifact)</h2>
+<h3>Package identity (<code>aapt2 dump badging</code>)</h3>
+<ul>
+<li><strong>package <code>com.clue.android</code></strong>, <strong>app label <code>Clue</code></strong>, <strong>versionName <code>279.0</code></strong>,
+<strong>versionCode <code>3199</code></strong>, <strong>minSdk 32</strong>, <strong>targetSdk 37</strong>, compileSdk 37. </li>
+<li><strong>5 DEX</strong> (<code>classes.dex</code>..<code>classes5.dex</code>); <strong>no bundled native <code>lib/</code></strong> in this artifact; 
+Kotlin; <code>kotlin</code>, <code>junit</code>, <code>org</code>, <code>com</code>, <code>core</code>, <code>google</code>, <code>src</code> present. </li>
+<li><strong><code>stamp-cert-sha256</code></strong>; <strong>not verifying signature</strong> (REA <code>signature_verification: not_performed</code>).</li>
+</ul>
+<h3>Android permissions (<code>aapt2 dump permissions</code>) — contradicts &quot;no data&quot; / &quot;no cloud&quot;</h3>
+<p><code>INTERNET</code>, <code>ACCESS_NETWORK_STATE</code>, <strong><code>com.google.android.gms.permission.AD_ID</code></strong>,
+<strong><code>ACCESS_ADSERVICES_AD_ID</code></strong>, <strong><code>ACCESS_ADSERVICES_ATTRIBUTION</code></strong>,
+<strong><code>com.android.vending.BILLING</code></strong>, <strong><code>BIND_GET_INSTALL_REFERRER_SERVICE</code></strong>,
+<strong><code>com.google.android.c2dm.permission.RECEIVE</code></strong> (push/FCM), <code>WAKE_LOCK</code>, <code>VIBRATE</code>,
+<code>POST_NOTIFICATIONS</code>, <code>USE_BIOMETRIC</code>, <code>USE_FINGERPRINT</code>, <code>FOREGROUND_SERVICE</code>,
+<code>RECEIVE_BOOT_COMPLETED</code>, <code>READ_EXTERNAL_STORAGE</code>(maxSdk32),
+<code>com.clue.android.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code>, 
+<strong>Health Connect reads:</strong> <code>health.READ_SLEEP</code>, <code>health.READ_RESTING_HEART_RATE</code>,
+<code>health.READ_HEART_RATE_VARIABILITY</code>, <code>health.READ_SKIN_TEMPERATURE</code>,
+<code>health.READ_WEIGHT</code>, <code>health.READ_HEALTH_DATA_IN_BACKGROUND</code>. </p>
+<p><strong>No <code>READ_*</code> write-back... note: this lists declared uses; no claim about runtime grant.</strong> </p>
+<h3>Bundled SDKs (<code>.properties</code> + <code>.proto</code> in artifact)</h3>
+<ul>
+<li><strong>Firebase:</strong> <code>firebase-analytics</code>, <code>firebase-iid-interop</code>, <code>firebase-measurement-connector</code>,
+<code>firebase-measurement</code>, <code>firebase-measurement-api/base/sdk/sdk-api/impl</code>,
+<code>firebase-messaging</code>, <code>messaging_event</code>, <code>messaging_event_extension</code>, <code>firebase-iid</code>,
+<code>client_analytics.proto</code>, <code>measurement</code>. </li>
+<li><strong>Google Play Services:</strong> <code>play-services-ads-identifier</code>, <code>play-services-base</code>,
+<code>play-services-basement</code>, <code>play-services-cloud-messaging</code>, <code>play-services-location</code>,
+<code>play-services-places</code>, <code>play-services-places-placereport</code>, <code>play-services-stats</code>,
+<code>play-services-tasks</code>, <code>play-services-measurement*</code>, <code>play-services-core-common</code>. </li>
+<li><strong>Play Billing</strong> (<code>billing.properties</code>), <strong>app update</strong> (<code>app-update.properties</code>),
+<strong>in-app review</strong> (<code>review.properties</code>). </li>
+<li>Clue packages <code>com.helloclue.*</code>.</li>
+</ul>
+<h3>Clue&#39;s own preference/consent protos (feature + data picture)</h3>
+<ul>
+<li><strong><code>UserPreference</code></strong> (<code>com.helloclue.user</code>): <code>id</code>, <strong><code>analytics_id</code></strong>, <strong><code>access_token</code></strong>,
+<strong><code>email</code></strong>, <strong><code>first_name</code></strong>, <strong><code>last_name</code></strong>, <code>email_verified</code>, <code>uses_lite_mode</code>, <code>mode</code>,
+<strong><code>is_marketing_revoked</code></strong>, <strong><code>is_statistical_analysis_revoked</code></strong>, <strong><code>is_subscribed</code></strong>,
+<strong><code>refresh_token</code></strong>. <em>(account + tokens + analytics id + marketing/research consent +
+subscription; reserved fields hidden.)</em> </li>
+<li><strong><code>ConsentPreference</code></strong> (<code>com.helloclue.consent</code>): <code>consents</code> map + <code>optOutTypes</code>. </li>
+<li><strong><code>PushPreference</code></strong> (<code>com.helloclue.analytics</code>): <strong>push <code>token</code></strong>. </li>
+<li><strong><code>CategoryOrderPreferences</code></strong> (<code>com.helloclue.trackbase</code>): <code>userAppMode</code>, <code>categoryTypes</code>
+<em>(tracking categories)</em>. </li>
+<li><strong><code>BirthControlPreference</code></strong>: <code>id</code>, <code>methodType</code>, <code>schedule</code>, <code>sugarPills</code>, <code>startDate</code>,
+<code>adjustedStartDate</code>, <code>shouldRecreateBirthControl</code>. </li>
+<li><strong><code>PregnancyOnboardingPreference</code></strong>: <code>dueDateType</code>, <code>dueDate</code>. </li>
+<li>app-owned <code>.proto</code>s for onboarding/consent/appearance/display/actions/etc.</li>
+</ul>
+<h2>Inference (clearly labeled; NOT observed execution)</h2>
+<ul>
+<li><strong>Requires account + network + cloud sync.</strong> (artifacts + perms + tokens + Firebase + 
+policy.) <strong>Not local-only.</strong> </li>
+<li><strong>Analytics + attribution + ad-id present.</strong> Combined with Clue&#39;s own policy (not sold to
+ads; no health ad sharing; optional research; not-optional processors in independent
+reviews), read <strong>both</strong>. <strong>Not &quot;no data.&quot;</strong> </li>
+<li><strong>Subscription-gated</strong> advanced features (Play Billing + <code>is_subscribed</code>). </li>
+<li><strong>Advanced/AI insights run server-side</strong> (can&#39;t prove no cloud AI from static artifact;
+Clue markets server insights + wearable sync + Plus). <strong>Not proof of &quot;no data&quot; for AI.</strong> </li>
+<li><strong>Modes</strong> seen: period/conceive/pregnancy/perimenopause-ish (<code>userAppMode</code>, pregnancy
+protos, birth control). </li>
+<li><strong>Tracking breadth</strong> via <code>categoryTypes</code>.</li>
+</ul>
+<h2>What this means for Sakhi (honest competitive read)</h2>
+<ul>
+<li>Clue is <strong>excellent + huge + science-led</strong>, but <strong>NOT no-data</strong>; <strong>not a template for
+no-data.</strong> </li>
+<li>Clue&#39;s <strong>advanced insights + AI + wearables + subscription</strong> depend on <strong>account + cloud +
+data + tracking SDKs.</strong> </li>
+<li><strong>Sakhi&#39;s verifiable edge</strong> stays: <strong>no account, no cloud, no analytics, no ad-id, no
+billing, no Firebase, no push-tracking, no data collection, on-device encrypted, MIT open
+source, not subscription.</strong> </li>
+<li><strong>Feature inspiration, not copying internals or privacy:</strong> richer symptoms/custom tags,
+modes, <strong>read-only</strong> Health Connect (Sakhi already reads fewer types honestly; Clue reads
+more health types — <strong>but Clue uses cloud; Sakhi wouldn&#39;t</strong>), etc. <strong>Honest on-device
+only.</strong></li>
+</ul>
+<h2>Honest limits</h2>
+<ul>
+<li><strong>Not full decompilation.</strong> <strong>No JADX</strong> (<code>REA_JADX_MCP_JAR</code> unset; <code>jadx-headless-mcp 0.7.1</code> absent) + <strong>no apktool</strong>; REA deep <code>inspect_android_package</code>/<code>decode_android_resources</code>
+unavailable. <strong>Findings = artifact inventory + manifest + permissions + bundled SDK
+names + shipped protos + honest inference, NOT recovered source.</strong> </li>
+<li><strong>Did not verify runtime network calls</strong> (no execution; not mitmproxy/HAR capture here).
+<strong>Declared permissions ≠ actual runtime use.</strong> </li>
+<li><strong>Clue version-specific</strong> (v279.0 / 3199); <strong>re-verify.</strong> </li>
+<li><strong>Signature not verified.</strong> </li>
+<li><strong>No medical claims.</strong> <strong>No Flo here</strong> (send Flo.apk for the same REA pass).</li>
+</ul>
+<h2>Evidence</h2>
+<ul>
+<li><code>Clue.apk</code> + REA <code>open_binary</code> + <code>inspect_artifact</code>; <code>aapt2 dump badging</code>/<code>permissions</code>;
+artifact listing; bundled <code>.properties</code> + <code>.proto</code>. REA <code>close_binary</code> called. </li>
+<li>Consistent with independently researched Clue policy (<code>docs/COMPETITIVE_RESEARCH.md</code>) +
+<code>docs/PRIVACY_ARCHITECTURE.md</code> (Sakhi no-data).</li>
+</ul>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced and honest, not proof of efficacy. Local-first; no cloud by default. <a href="/docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article></div>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="/index.html">Home</a> · <a href="/docs.html">Docs</a> · <a href="/research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script><script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body></html>

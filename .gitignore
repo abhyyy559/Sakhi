@@ -42,3 +42,5 @@ video/assets/
 Sakhi-assets by claude/
 node_modules/
 *.bak
+
+.vercel

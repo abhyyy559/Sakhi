@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Competitive research + complete feedback · Sakhi docs</title>
+<meta name="description" content="Goal set by you: a proper architecture where we do not get users' information , be very clear about that , explain it to users, honest &amp;quot;AI&amp;quot; insights ," />
+<link rel="canonical" href="https://your-domain/docs-html/research/competitors/00-overview.html" />
+<meta property="og:title" content="Competitive research + complete feedback · Sakhi docs" /><meta property="og:description" content="Goal set by you: a proper architecture where we do not get users' information , be very clear about that , explain it to users, honest &amp;quot;AI&amp;quot; insights ," /><meta property="og:type" content="article" /><meta property="og:url" content="https://your-domain/docs-html/research/competitors/00-overview.html" />
+<meta name="twitter:card" content="summary" /><meta name="robots" content="index,follow" />
+<link rel="icon" href="/assets/motion/design/app-icon-1024.png" />
+<link rel="stylesheet" href="/site.css" /><style>
+.docs-app{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1240px;margin:0 auto;align-items:start}
+.docs-sidebar{position:sticky;top:0;max-height:100vh;overflow-y:auto;border-right:1px solid var(--line);background:var(--paper-2);padding:18px 14px;font-size:13.5px}
+.docs-sidebar .brand{display:flex;align-items:center;gap:9px;font-family:var(--serif);font-weight:600;font-size:19px;text-decoration:none;margin-bottom:14px}
+.docs-sidebar .brand img{width:26px;height:26px;border-radius:7px}
+.docs-sidebar .docnav{list-style:none}
+.docs-sidebar .grp{margin-top:14px;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--wine);padding:0 8px 6px}
+.docs-sidebar a{display:block;text-decoration:none;color:var(--muted);padding:5px 8px;border-radius:8px;line-height:1.35}
+.docs-sidebar a:hover{background:var(--paper);color:var(--ink)}
+.docs-sidebar a[aria-current="page"]{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:inset 2px 0 0 var(--rose)}
+.doc{max-width:760px;padding:clamp(24px,5vw,52px) clamp(18px,4vw,32px) 80px;min-width:0}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line);max-width:100%}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center;overflow-x:auto}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+@media (max-width:860px){.docs-app{grid-template-columns:1fr}.docs-sidebar{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Competitive research + complete feedback","description":"Goal set by you: a proper architecture where we do not get users' information , be very clear about that , explain it to users, honest &quot;AI&quot; insights ,","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"}}</script>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="/index.html"><img src="/assets/motion/design/app-icon-1024.png" alt="Sakhi" width="28" height="28" style="vertical-align:middle;margin-right:8px;border-radius:7px" /><span>Sakhi</span></a><nav aria-label="Main"><ul class="nav-links"><li><a href="/index.html">Home</a></li><li><a href="/apk.html">Get the beta</a></li><li><a href="/docs.html">Docs</a></li><li><a href="/research.html">Research</a></li></ul></nav></header>
+<div class="docs-app" id="main">
+<aside class="docs-sidebar" aria-label="Documents">
+    <a class="brand" href="/index.html"><img src="/assets/motion/design/app-icon-1024.png" alt="Sakhi" width="26" height="26" /><span>Sakhi</span></a>
+    <nav><ul class="docnav"><li class="grp">Project</li><li><a href="/docs-html/README.html">Sakhi</a></li><li class="grp">Docs</li><li><a href="/docs-html/docs/ARCHITECTURE.html">Architecture — Sakhi (working title)</a></li><li><a href="/docs-html/docs/ARCHITECTURE_REVIEW.html">Architecture Review — Sakhi (working title)</a></li><li><a href="/docs-html/docs/BUILD_CHANGES.html">Build Changes — Sakhi</a></li><li><a href="/docs-html/docs/CLAIM_AUDIT.html">Claim audit — what we can and cannot say</a></li><li><a href="/docs-html/docs/CLOUD_SETUP.html">Cloud setup — a runbook for a mode that does not exist yet</a></li><li><a href="/docs-html/docs/CODE_REVIEW.html">Code Review — Sakhi final sign-off</a></li><li><a href="/docs-html/docs/COMPETITIVE_RESEARCH.html">Competitive research + complete feedback</a></li><li><a href="/docs-html/docs/CONTRIBUTING.html">Contributing to Sakhi</a></li><li><a href="/docs-html/docs/superpowers/specs/2026-11-22-cycle-echo-design.html">Cycle Echo — design spec (2026-11-22)</a></li><li><a href="/docs-html/docs/VERCEL.html">Deploy on Vercel (not deployed here)</a></li><li><a href="/docs-html/docs/DEVICE_QA.html">Device QA (Android emulator)</a></li><li><a href="/docs-html/docs/drift-schema.html">Drift Database Schema — Sakhi (working title)</a></li><li><a href="/docs-html/docs/FEATURE_MATRIX.html">Feature matrix — Sakhi vs Clue, Flo, and Euki/other</a></li><li><a href="/docs-html/docs/USER_REPORTED_FIXES.html">Fixes from your device report</a></li><li><a href="/docs-html/docs/HEALTH_DATA.html">Imported health data — what Sakhi actually reads, and where it's shown</a></li><li><a href="/docs-html/docs/INSIGHTS_AND_ALGORITHM.html">Insights + the algorithm — honest, on-device, no-data</a></li><li><a href="/docs-html/docs/PARTNER_MODE.html">Partner mode — honest scope</a></li><li><a href="/docs-html/docs/research-partner-mode.html">Partner Mode — Market Research Brief</a></li><li><a href="/docs-html/docs/PRIVACY_ARCHITECTURE.html">Privacy architecture — how we are not getting your information</a></li><li><a href="/docs-html/docs/QA_AGENT_PASS.html">QA agent pass — 2026-11-21</a></li><li><a href="/docs-html/docs/REA_CLUE_FINDINGS.html">REA findings — Clue.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/docs/REA_FLO_FINDINGS.html">REA findings — Flo.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/docs/REDESIGN_NOTES.html">Redesign + motion notes (beta)</a></li><li><a href="/docs-html/docs/research-commerce-pairing.html">Research brief: commerce deep-links + partner-pairing transport</a></li><li><a href="/docs-html/docs/research-pcos-flags.html">Research brief: Irregular-cycle / PCOS-aware flags for Sakhi</a></li><li><a href="/docs-html/docs/research-hormone-phases.html">Research brief: Phase-wise hormone stats for Sakhi</a></li><li><a href="/docs-html/docs/ROADMAP.html">Roadmap — targets, not promises</a></li><li><a href="/docs-html/docs/PRODUCT_EXPLAINER.html">Sakhi — how it actually works (plain language)</a></li><li><a href="/docs-html/docs/RELEASE_CHECKLIST.html">Sakhi — Release checklist</a></li><li><a href="/docs-html/docs/RESUME_NOTES.html">Sakhi — Resume Notes</a></li><li><a href="/docs-html/docs/TEST_PLAN.html">Test Plan and Failure Triage — Sakhi (relay stage 3)</a></li><li><a href="/docs-html/docs/WIDGETS.html">Widgets</a></li><li class="grp">Research</li><li><a href="/docs-html/research/competitors/00-overview.html" aria-current="page">Competitive research + complete feedback</a></li><li><a href="/docs-html/research/competitors/clue-REA.html">REA findings — Clue.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/research/competitors/flo-REA.html">REA findings — Flo.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/research/README.html">Research</a></li><li><a href="/docs-html/research/period-length/period-length.html">Research paper — period (menstrual bleeding) length</a></li></ul></nav></aside>
+<article class="doc">
+<h1>Competitive research + complete feedback</h1>
+<blockquote>
+<p>Goal set by you: a <strong>proper architecture where we do not get users&#39; information</strong>, be
+<strong>very clear about that</strong>, explain it to users, <strong>honest &quot;AI&quot; insights</strong>, and <strong>advanced
+features like Clue + Flo</strong>, while being <strong>open source + transparent</strong>. This document is the
+research + complete feedback, then what we are building in Sakhi.</p>
+</blockquote>
+<h2>0. What you asked vs. what is honestly possible (read first)</h2>
+<ul>
+<li><strong>&quot;Reverse-engineer Clue + Flo.&quot;</strong> Clue and Flo are <strong>proprietary</strong>; they are not open source.
+Real reverse-engineering needs <strong>their actual artifacts</strong> (APK/IPA + binaries) and a working
+<strong>Reverse Engineer Anything (REA)</strong> backend. Two blockers, stated plainly:<ol>
+<li><strong>No Clue/Flo artifacts exist on this machine</strong>, and fetching third-party proprietary APKs
+is unreliable + risky. <strong>No Clue/Flo artifacts were analyzed.</strong></li>
+<li><strong>REA was restored, but its Android code-inspection provider is not configured</strong> here:
+<code>inspect_android_package</code> requires <code>REA_JADX_MCP_JAR</code> (caller-supplied JADX, <strong>not</strong>
+auto-downloaded) and <code>decode_android_resources</code> requires <strong>apktool</strong>; neither is installed.
+REA reported <code>capability_unavailable</code>, not results.</li>
+</ol>
+<ul>
+<li><strong>What REA <em>did</em> prove on real input:</strong> its artifact-graph provider ran on <strong>our own</strong>
+<code>Sakhi-release-arm64.apk</code> (ZIP inventory; SHA-256 <code>284041c5…1e00590</code>, 392 nodes, valid APK),
+and REA was closed afterward. Per REA&#39;s own guidance, <strong>Sakhi is complete source, so normal
+repo tools were used</strong>, not REA decompilation.</li>
+<li><strong>We did not fabricate any reverse-engineering output.</strong> Everything about Clue/Flo below is
+<strong>observation vs. inference vs. unknown</strong>, from their <strong>public privacy policies, terms,
+app-store listings, support docs, and independent reviews</strong>, with sources. Verify current
+details before relying on them.</li>
+</ul>
+</li>
+<li><strong>&quot;Western Union.&quot;</strong> <strong>Not verified.</strong> Western Union is a money-transfer company; no
+Western-Union period tracker was found. The two named apps are <strong>Clue (BioWink)</strong> and
+<strong>Flo (Flo Health)</strong>.</li>
+<li><strong>&quot;Same advanced features + AI insights like Clue/Flo.&quot;</strong> <strong>Not honestly claimable.</strong>
+Clue/Flo advanced insights + <strong>AI</strong> run on <strong>their cloud</strong>; their privacy policies require an
+<strong>account + server-side data</strong>. Sakhi&#39;s core promise is <strong>no data collection + on-device</strong>.
+<strong>You cannot have cloud AI and no-data at once.</strong> The honest target is <strong>on-device insights</strong>
+(see §4). <strong>&quot;Advanced like Clue/Flo&quot; can mean <em>feature-rich</em>, not <em>server-AI + same privacy</em>.</strong></li>
+<li><strong>&quot;brag&quot; skill.</strong> Not installed; not used.</li>
+<li><strong>Not medical.</strong> Clue/Flo are wellness tools too; Flo&#39;s Symptom Checker is explicitly
+<em>informational, not diagnosis</em>; nothing here changes Sakhi&#39;s <strong>not-medical-advice</strong> stance.</li>
+</ul>
+<h2>1. Research method + sources</h2>
+<ul>
+<li><strong>Sakhi (us):</strong> complete Flutter source; <code>docs/CLAIM_AUDIT.md</code>, <code>docs/PRODUCT_EXPLAINER.md</code>,
+<code>docs/ROADMAP.md</code>; <code>app/android/app/src/main/AndroidManifest.xml</code>; <code>app/pubspec.yaml</code>;
+source grep for network/analytics; <code>CLAIM_AUDIT</code> cross-check; <strong>REA artifact inventory</strong> of
+our own APK; <code>git</code> history.</li>
+<li><strong>Clue:</strong> official privacy policy + terms + support + Clue Plus pages; Google Play listing;
+independent reviews (Mozilla &quot;Nothing Personal&quot;, BBC, ScienceInsights, Lua comparison,
+market roundups); sources inline below.</li>
+<li><strong>Flo:</strong> official privacy policy + privacy FAQ + Anonymous Mode + certifications + privacy
+portal; Google Play listing; <strong>FTC settlement records</strong>; independent reviews (Mozilla, BBC,
+Lua, Healthline); sources inline below.</li>
+<li><strong>Other period trackers</strong> named in sources (<strong>Euki, drip, Lua, Glow, Veya, HeySis</strong>, etc.):
+<strong>researched at the level public sources allow; not reverse-engineered.</strong> Euki in particular
+is <strong>nonprofit + no account + local-only + open source + optional scheduled deletion</strong>
+(Mozilla-recommended) — relevant precedent for your goal.</li>
+<li><strong>Feature catalogs</strong> (&quot;some other features you want&quot; + Clue/Flo parity) are from public
+listings; <strong>not</strong> a reverse-engineered internal model.</li>
+</ul>
+<h2>2. The current market: why Clue + Flo &quot;outperform&quot; + are gated behind subscriptions</h2>
+<h3>Clue (BioWink) — science-led, huge, subscription, <strong>not private-by-architecture</strong></h3>
+<ul>
+<li><strong>Scale/fit:</strong> ~100M+ downloads, 4.5★ (1.5M+ reviews), #1 &quot;women-led,&quot; Berlin 2012, GDPR/EU
+hosting; iOS + Android; <strong>not</strong> contraception.</li>
+<li><strong>Why it outperforms on features:</strong> huge <strong>symptom vocabulary (200+)</strong>, <strong>modes</strong> (Period,
+<strong>Conceive</strong>, <strong>Pregnancy</strong>, <strong>Perimenopause</strong>), <strong>advanced predictions up to 12 months</strong>,
+PMS/fertile, <strong>Clue Connect</strong> partner sharing, <strong>wearables</strong> (Oura/WHOOP/Fitbit/Withings/
+Apple Watch; Plus), <strong>unlimited custom tags</strong>, <strong>expert content library</strong>, <strong>fast-track
+import</strong>, <strong>irregular-cycle</strong> support, doctor PDF, <strong>Chat With Your Data</strong> (limited Plus
+beta, US/English; sourcing on &quot;AI&quot; is inconsistent), FSA/HSA, vouchers.</li>
+<li><strong>Subscription = the business model.</strong> <strong>Clue Plus ~$9.99/mo or ~$39.99/yr</strong> (US; varies;
+~$3.33/mo annual; partner-activated; <strong>FSA/HSA</strong>). Free = basic. <strong>Costs are why advanced
+features are gated.</strong> Known complaint: <strong>frequent upgrade pop-ups</strong>; confusing discount
+math. <strong>Pricing is not guaranteed + varies.</strong></li>
+<li><strong>Privacy is strong <em>policy</em>, not <em>local-only</em>.</strong> <strong>Account required</strong>; <strong>core data
+processing can&#39;t be opted out</strong>; health data <strong>stored + processed on Clue servers / AWS in
+Ireland + Germany</strong>; encrypted in transit + at rest; <strong>not sold to ad networks</strong>; <strong>no ad
+health sharing</strong>; <strong>optional</strong> research (de-identified) / analytics / advertising toggles;
+<strong>non-optional analytics processors</strong> in independent findings (e.g. Braze, Datadog); paid
+partner activation shares <strong>non-health</strong> signals; <strong>de-identified research sharing</strong>;
+<strong>no US subpoena</strong> claim; data-broker reports <strong>&quot;device uses Clue&quot;</strong> signal (not cycle
+data, Mozilla-noted); account deletion exists. <strong>No full transparency of &quot;no data&quot; because
+there is data.</strong> (Source: helloclue.com/privacy + terms + support + reviews.)</li>
+<li><strong>AI claims are not clean.</strong> &quot;Science-based predictions + insights&quot;; <strong>&quot;Chat With Your
+Data&quot;</strong> Plus beta; market roundups disagree on whether a full <strong>AI assistant</strong> is listed.
+<strong>Not medical.</strong> No claim here that Clue runs advanced AI <em>without</em> sending data anywhere.</li>
+</ul>
+<h3>Flo (Flo Health, UK) — biggest, community + AI, <strong>account + cloud</strong>, subscription, FTC history</h3>
+<ul>
+<li><strong>Scale/fit:</strong> <strong>420M+/570M+</strong> downloads; Flo Premium <strong>6.6M+</strong>; Android top-grossing
+health; iOS+Android+Wear OS; not medical; not contraception.</li>
+<li><strong>Why it outperforms on features:</strong> <strong>AI-powered predictions</strong>; <strong>24/7 Health Assistant</strong>
+(Premium; <em>informational, not medical</em>); <strong>Symptom Checker</strong> (PCOS/endometriosis/fibroids
+<em>infoal, not medical; not UK/EU</em>); <strong>Secret Chats</strong> community (moderated; <strong>not medical</strong>;
+in current listing some show free, others Premium — inconsistent); <strong>Flo for Partners</strong>;
+<strong>pregnancy / TTC / perimenopause</strong>; <strong>70–80+ symptoms</strong>; <strong>daily insight stories</strong>;
+<strong>expert content (100+)</strong>; <strong>wearables</strong>; <strong>Wear OS</strong>; <strong>personalized doctor&#39;s report</strong>;
+<strong>symptom patterns + cycle trends</strong>; <strong>Anonymous Mode</strong>; account deletion; data export.</li>
+<li><strong>Subscription = business model.</strong> <strong>Flo Premium ~$39.99/yr or ~$11.49–$59.99/mo</strong> (varies;
+promos; up to $59.99; <strong>FSA/HSA</strong>; Flo for Family). <strong>Subscriptions only</strong>; no data selling.
+Free core remains. Pricing not guaranteed + inconsistent across sources.</li>
+<li><strong>Privacy: NOT local-only.</strong> <strong>Account required</strong>, but <strong>Anonymous Mode</strong> (no identifiers
+linked; <strong>OHTTP relay via Cloudflare</strong>; no IP; post-quantum; <strong>data still reaches Flo
+servers, unlinked</strong>, NOT on-device; some features off; support limited; can&#39;t beat a
+&quot;rare&quot; OHTTP bypass; note AppsFlyer pinged on first launch before Anonymous Mode was on,
+per Mozilla). <strong>Health data stored on Flo servers</strong>; encrypted in transit + at rest
+<strong>AES-256 + TLS</strong>; <strong>no sale; no health sharing for ads/marketing; no employer/government
+sharing</strong>; service providers; named ad/analytics partners in policy history (<strong>FTC 2021/
+2022 settlement</strong> re 2016–19 third-party sharing incl. Facebook Analytics + Flurry,
+~<strong>$59.5M combined</strong>, <strong>not admission of wrongdoing</strong>; stopped sharing Jan 2021; <strong>audited
+2022</strong>); <strong>dual ISO 27001 + ISO 27701</strong>; GDPR. <strong>No full transparency of &quot;no data.&quot;</strong>
+(Source: flo.health privacy + FAQ + Anonymous Mode + certifications + FTC + reviews.)</li>
+<li><strong>AI is honestly labeled-ish</strong> (&quot;AI-powered predictions&quot;, &quot;Health Assistant&quot;, &quot;Symptom
+Checker&quot;, &quot;Symptom patterns&quot;) <strong>but requires server data + Premium + not medical.</strong></li>
+</ul>
+<h3>The pattern your feedback caught</h3>
+<p>Clue/Flo are <strong>great products</strong>, but <strong>(a)</strong> &quot;advanced/AI insights&quot; are <strong>subscription-gated</strong>
+and <strong>(b)</strong> run on <strong>their cloud + account</strong>. <strong>You cannot copy that AND keep &quot;no data.&quot;</strong>
+The <strong>open-source + no-data + not-subscription</strong> combination is a real, verifiable
+differentiator — exactly your instinct. Euki already proves a local-only open-source tier
+exists in-market.</p>
+<h2>3. Reverse-engineering / transparency verdict</h2>
+<ul>
+<li><strong>Clue/Flo internals: not obtainable here; not reverse-engineered; nothing fabricated.</strong>
+Public docs already tell you the important part: <strong>they collect + store health data on
+their servers + account; not local-only; not fully &quot;no data.&quot;</strong></li>
+<li><strong>Sakhi itself is verifiable open source (MIT)</strong>; no analytics/ads SDKs; no network SDKs;
+no cloud; <strong>no server to send to.</strong> See <code>docs/PRIVACY_ARCHITECTURE.md</code>. The app currently
+has <strong>no real AI/ML</strong> — insights are <strong>deterministic, explainable, on-device.</strong></li>
+<li><strong>Reproducible checks</strong> anyone can run: read <code>AndroidManifest.xml</code>; grep <code>lib/</code> for
+<code>http/Dio/WebSocket/Firebase/analytics</code>; run REA <code>inspect_android_package</code> /
+<code>inspect_artifact</code> on our APK (with <code>REA_JADX_MCP_JAR</code>+apktool); run <code>flutter test</code>;
+<code>docs/CLAIM_AUDIT.md</code>.</li>
+</ul>
+<h2>4. Honest &quot;AI insights&quot; + advanced features for Sakhi (NOT Clue/Flo parity)</h2>
+<p>We should <strong>not</strong> say &quot;AI like Clue/Flo&quot; if we don&#39;t have it. We should <strong>not</strong> send data to
+a cloud LLM. Two honest layers:</p>
+<p><strong>What we already honestly have (keep, polish):</strong></p>
+<ul>
+<li>deterministic predictions (cycle day/phase/next-period; <strong>not</strong> accuracy-guaranteed);</li>
+<li><strong>Cycle Echo</strong> (our differentiator): patterns from <strong>your own past days</strong>, <strong>not a guess,
+not a population average</strong>, <strong>every insight shows evidence</strong>, not medical;</li>
+<li><strong>FIGO-<em>style</em> irregular-cycle flags</strong> (insights only, not diagnosis; not a contraception
+or screening claim; adolescent guard; not a medical device);</li>
+<li>cycle stats (avg/variation/regularity; honest wording; no absurd &quot;55 days&quot;);</li>
+<li>on-device <strong>doctor PDF</strong> (not a medical record);</li>
+<li>on-device <strong>reminders</strong>.</li>
+</ul>
+<p><strong>To get Clue/Flo <em>advanced</em> while staying honest, add on-device only (clearly labeled):</strong></p>
+<ul>
+<li>richer symptom vocabulary + <strong>custom tags</strong> (no required fields);</li>
+<li>symptom-cycle correlation insights with <strong>evidence shown</strong> (no causal/medical claims);</li>
+<li>optional <strong>on-device</strong> model later (e.g. <code>flutter_onnxruntime</code>/TFLite trained on <em>your own
+on-device data</em>; <strong>nothing leaves device</strong>; clearly &quot;beta, not medical&quot;; <strong>not cloud AI</strong>);</li>
+<li><strong>honest &quot;AI insights&quot; wording = &quot;explainable on-device insights,&quot; not a black-box, not
+medical, not guaranteed accuracy.</strong> If we say &quot;AI,&quot; we must say where it runs + its limits.</li>
+<li>modes/roles already exist; <strong>do not</strong> claim Clue/Flo-level pregnancy/conception tracking
+we don&#39;t have.</li>
+</ul>
+<p><strong>We should NOT claim:</strong> Clue/Flo parity; cloud AI; &quot;advanced AI like Clue/Flo&quot; while
+no-data; medical/diagnosis; contraception; guaranteed accuracy; symptom→condition matching
+as diagnosis.</p>
+<h2>5. Complete feedback (what to fix/improve in Sakhi)</h2>
+<h3>A. Your actual goal is already ~80% matched — and is a defensible edge</h3>
+<p>Sakhi already: <strong>no account, no cloud, no analytics, no ads, MIT open source, encrypted
+on-device DB, no network (except LAN partner + external browser), no data collection.</strong>
+Clue/Flo cannot claim this. <strong>Make it provable + louder</strong> (this turn).</p>
+<h3>B. Honesty corrections (FIXED here)</h3>
+<p>Your <code>docs/CLAIM_AUDIT.md</code> already flags these. App + my video had contradictions; corrected:</p>
+<ul>
+<li>NOT &quot;your data never leaves your phone&quot; / &quot;nothing leaves&quot; / &quot;nothing synced&quot; /
+&quot;nothing to send&quot; / &quot;zero data retention.&quot; Use the <strong>partner exception</strong>.</li>
+<li>NOT &quot;no paid features&quot; if… actually Sakhi says no paid features + open source — <strong>keep</strong>, but
+<strong>no store release</strong>; still &quot;public beta&quot;; no fabricated pricing; <strong>no claim we match
+Clue/Flo pricing or features.</strong></li>
+<li><strong>Fixed in app:</strong> onboarding &quot;No account, no cloud. Everything stays on this phone.&quot; →
+adds no-analytics + partner exception; <strong>Cycle Echo</strong> &quot;nothing leaves your phone&quot; →
+&quot;Cycle Echo runs entirely on your phone&quot;; <strong>Settings</strong> &quot;Everything stays on this phone&quot; →
+&quot;Your logs stay on this phone&quot; (partner caveat already on next line).</li>
+<li><strong>Fixed in video:</strong> insights &quot;nothing leaves it&quot; removed; privacy &quot;nothing to send&quot; →
+no-account/no-cloud/no-analytics/no-ads/no-server; partner &quot;no health detail ever sent&quot; →
+&quot;no raw logs; derived summary over local network.&quot;</li>
+</ul>
+<h3>C. One precise privacy story everywhere</h3>
+<p>No account · no cloud sync · no analytics · no ads · no tracking · encrypted on-device DB ·
+no server. <strong>Only optional partner mode</strong> sends a <strong>derived 5-field summary, no raw logs, over
+local Wi-Fi, to one paired device, revocable</strong> (can&#39;t recall what partner saw). Health
+Connect read-only; never written back. Doctor PDF on-device; sharing = your choice. Supplies
+links open external browser; <strong>no health data</strong>. <strong>Not medical.</strong> (Detail +
+<code>docs/PRIVACY_ARCHITECTURE.md</code>.)</p>
+<h3>D. The two honest improvements you asked for</h3>
+<ol>
+<li><strong>AI insights → on-device explainable</strong> (§4). Not cloud; not medical; label limits; keep
+Cycle Echo; don&#39;t claim Clue/Flo parity. </li>
+<li><strong>Open source + transparency →</strong> MIT already; publish clearly; verify no data; honest
+<code>PRIVACY.md</code>; honest claims; reproducible checks. <strong>Cannot make GitHub repo public from
+here</strong>; <strong>store release blocked</strong> (rename/trademark + CI signing keys + real-device QA).</li>
+</ol>
+<h3>E. Feature parity opportunities (honest, on-device, optional — roadmap, not built)</h3>
+<p>Clue/Flo advanced features we <em>could</em> add <strong>on-device</strong> without breaking no-data:</p>
+<ul>
+<li>more symptoms + custom tags; symptom↔phase <strong>correlation with evidence</strong>; </li>
+<li>longer-term <strong>own-history</strong> predictions (still not accuracy-guaranteed); </li>
+<li><strong>period-poverty/product-cost</strong> tracking (local); hydration/sleep/mood already partly;</li>
+<li><strong>wearables</strong> read-only (Health Connect already; no data leaves); </li>
+<li><strong>cycle-sharing</strong> already (partner); <strong>not</strong> community/secret chats (would need a server + 
+identity + moderation → <strong>contradicts no-data</strong>; explicitly out); </li>
+<li><strong>pregnancy/TTC</strong> modes would need new honest scope + medical review (not claimed now); </li>
+<li><strong>content library</strong> (static bundled, no data); </li>
+<li><strong>fast-track import</strong> (local CSV; not claim Clue/Flo import compatibility).
+<strong>None imply medical/diagnosis/contraception. None send data. None require subscription.</strong></li>
+</ul>
+<h3>F. Architecture quality</h3>
+<p>Sakhi is <strong>local-first + clean separation</strong> (Riverpod, repository, pure-Dart domain, encrypted
+Drift/SQLite3MC, typed <code>CycleLogException</code>, no network layer). Keep; document; <strong>remove
+contradictory strings</strong> (done); add <code>PRIVACY_ARCHITECTURE.md</code>; keep <code>CLAIM_AUDIT.md</code> updated.</p>
+<h3>G. Honest limits of this research</h3>
+<ul>
+<li><strong>Not reverse-engineered</strong> Clue/Flo (proprietary + no artifacts + REA provider not
+configured); no fabricated internals. </li>
+<li>Pricing/features are <strong>public + change + region-specific</strong>; re-verify before any comparison
+marketing. </li>
+<li><strong>Can&#39;t verify</strong> GitHub repo public, store presence, real advanced AI accuracy, medical
+review, ISO/GDPR posture <strong>for Sakhi</strong> (none claimed), or actual end-to-end behavior on
+real hardware here. </li>
+<li><strong>No real AI/ML in Sakhi</strong>; &quot;AI insights&quot; target is <strong>on-device explainable</strong>, not built as
+a model yet.</li>
+</ul>
+<h2>6. What we&#39;re developing in Sakhi now (open source + transparent + no-data)</h2>
+<ol>
+<li><strong>Consistent, precise privacy claims</strong> (app + video + docs); fixed contradictions (§B).</li>
+<li><strong><code>docs/PRIVACY_ARCHITECTURE.md</code></strong> — full no-data architecture + permissions + how it&#39;s
+verified + honest limits.</li>
+<li><strong>Keep <code>docs/CLAIM_AUDIT.md</code></strong> as source of truth.</li>
+<li><strong>Honest &quot;AI insights&quot;</strong> wording + roadmap (§4); <strong>not</strong> claiming Clue/Flo parity or cloud.</li>
+<li><strong>Open-source transparency</strong> (MIT; reproducible checks; <code>PRIVACY.md</code>; <code>CLAIM_AUDIT.md</code>).</li>
+<li><strong>Video corrected</strong> (<code>Sakhi-launch-film.mp4</code> re-rendered honestly).</li>
+<li><strong>Also flagged for you (not done here):</strong> fix your <strong>launch-video stat cards</strong> (your note)
+with cleaner layout; make GitHub repo public; real-device QA; store prep; honest rename/
+trademark; real on-device AI model evaluation; not-medical review.</li>
+</ol>
+<h2>Sources (public; verify current)</h2>
+<ul>
+<li>Clue privacy + terms + Plus + support + Google Play + reviews: <code>helloclue.com/privacy</code>,
+<code>helloclue.com/terms</code>, <code>helloclue.com/clue-plus</code>, <code>support.helloclue.com</code>,
+<code>play.google.com/...com.clue.android</code>, Mozilla Nothing-Personal Clue review, BBC, Lua
+comparison, market roundups.</li>
+<li>Flo privacy + FAQ + Anonymous Mode + certifications + FTC + Google Play + reviews:
+<code>flo.health/privacy-policy</code>, <code>flo.health/privacy-portal/faq</code>, <code>flo.health/anonymous-mode</code>,
+<code>flo.health/privacy-portal/certification</code>, <code>flo.health/newsroom/flo-response-ftc-settlement-update</code>,
+FTC records, <code>play.google.com/...org.iggymedia.periodtracker</code>, Mozilla, BBC, Healthline, Lua.</li>
+<li>Private local-only open-source precedent: <strong>Euki</strong> (Mozilla-recommended).</li>
+<li>Women&#39;s-health stats used earlier in the film: <strong>IARC GLOBOCAN 2022, WHO, IARC 2025, NICE,
+worldwide meta-analyses (dysmenorrhea), period-poverty research</strong> (see film + video README).</li>
+<li><strong>Sakhi self-audit:</strong> <code>docs/CLAIM_AUDIT.md</code>, source, <code>AndroidManifest.xml</code>, REA on own APK.</li>
+</ul>
+<p><em>Not medical advice. Not a diagnostic tool. Not medical-grade. Sakhi is public beta; not a
+store release; no guarantees.</em></p>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced and honest, not proof of efficacy. Local-first; no cloud by default. <a href="/docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article></div>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="/index.html">Home</a> · <a href="/docs.html">Docs</a> · <a href="/research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script><script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body></html>

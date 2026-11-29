@@ -1,9 +1,8 @@
 {
   "version": 2,
-  "name": "sakhi",
+  
   "cleanUrls": true,
   "trailingSlash": false,
-  "headers": [
-    { "source": "/(.*)", "headers": [ { "key": "X-Content-Type-Options", "value": "nosniff" } ] }
-  ]
+  "outputDirectory": "public", "buildCommand": "npm run vercel-build",
+  "headers": [ { "source": "/(.*)", "headers": [ { "key": "X-Content-Type-Options", "value": "nosniff" } ] } ]
 }

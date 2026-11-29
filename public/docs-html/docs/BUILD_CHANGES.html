@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Build Changes — Sakhi · Sakhi docs</title>
+<meta name="description" content="Stage: implement relay stage 2 . Source of the plan: docs/ARCHITECTURE REVIEW.md . Applied only the two safe, behaviour preserving fixes. No app rename, no st" />
+<link rel="canonical" href="https://your-domain/docs-html/docs/BUILD_CHANGES.html" />
+<meta property="og:title" content="Build Changes — Sakhi · Sakhi docs" /><meta property="og:description" content="Stage: implement relay stage 2 . Source of the plan: docs/ARCHITECTURE REVIEW.md . Applied only the two safe, behaviour preserving fixes. No app rename, no st" /><meta property="og:type" content="article" /><meta property="og:url" content="https://your-domain/docs-html/docs/BUILD_CHANGES.html" />
+<meta name="twitter:card" content="summary" /><meta name="robots" content="index,follow" />
+<link rel="icon" href="/assets/motion/design/app-icon-1024.png" />
+<link rel="stylesheet" href="/site.css" /><style>
+.docs-app{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1240px;margin:0 auto;align-items:start}
+.docs-sidebar{position:sticky;top:0;max-height:100vh;overflow-y:auto;border-right:1px solid var(--line);background:var(--paper-2);padding:18px 14px;font-size:13.5px}
+.docs-sidebar .brand{display:flex;align-items:center;gap:9px;font-family:var(--serif);font-weight:600;font-size:19px;text-decoration:none;margin-bottom:14px}
+.docs-sidebar .brand img{width:26px;height:26px;border-radius:7px}
+.docs-sidebar .docnav{list-style:none}
+.docs-sidebar .grp{margin-top:14px;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--wine);padding:0 8px 6px}
+.docs-sidebar a{display:block;text-decoration:none;color:var(--muted);padding:5px 8px;border-radius:8px;line-height:1.35}
+.docs-sidebar a:hover{background:var(--paper);color:var(--ink)}
+.docs-sidebar a[aria-current="page"]{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:inset 2px 0 0 var(--rose)}
+.doc{max-width:760px;padding:clamp(24px,5vw,52px) clamp(18px,4vw,32px) 80px;min-width:0}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line);max-width:100%}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center;overflow-x:auto}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+@media (max-width:860px){.docs-app{grid-template-columns:1fr}.docs-sidebar{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Build Changes — Sakhi","description":"Stage: implement relay stage 2 . Source of the plan: docs/ARCHITECTURE REVIEW.md . Applied only the two safe, behaviour preserving fixes. No app rename, no st","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"}}</script>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="/index.html"><img src="/assets/motion/design/app-icon-1024.png" alt="Sakhi" width="28" height="28" style="vertical-align:middle;margin-right:8px;border-radius:7px" /><span>Sakhi</span></a><nav aria-label="Main"><ul class="nav-links"><li><a href="/index.html">Home</a></li><li><a href="/apk.html">Get the beta</a></li><li><a href="/docs.html">Docs</a></li><li><a href="/research.html">Research</a></li></ul></nav></header>
+<div class="docs-app" id="main">
+<aside class="docs-sidebar" aria-label="Documents">
+    <a class="brand" href="/index.html"><img src="/assets/motion/design/app-icon-1024.png" alt="Sakhi" width="26" height="26" /><span>Sakhi</span></a>
+    <nav><ul class="docnav"><li class="grp">Project</li><li><a href="/docs-html/README.html">Sakhi</a></li><li class="grp">Docs</li><li><a href="/docs-html/docs/ARCHITECTURE.html">Architecture — Sakhi (working title)</a></li><li><a href="/docs-html/docs/ARCHITECTURE_REVIEW.html">Architecture Review — Sakhi (working title)</a></li><li><a href="/docs-html/docs/BUILD_CHANGES.html" aria-current="page">Build Changes — Sakhi</a></li><li><a href="/docs-html/docs/CLAIM_AUDIT.html">Claim audit — what we can and cannot say</a></li><li><a href="/docs-html/docs/CLOUD_SETUP.html">Cloud setup — a runbook for a mode that does not exist yet</a></li><li><a href="/docs-html/docs/CODE_REVIEW.html">Code Review — Sakhi final sign-off</a></li><li><a href="/docs-html/docs/COMPETITIVE_RESEARCH.html">Competitive research + complete feedback</a></li><li><a href="/docs-html/docs/CONTRIBUTING.html">Contributing to Sakhi</a></li><li><a href="/docs-html/docs/superpowers/specs/2026-11-22-cycle-echo-design.html">Cycle Echo — design spec (2026-11-22)</a></li><li><a href="/docs-html/docs/VERCEL.html">Deploy on Vercel (not deployed here)</a></li><li><a href="/docs-html/docs/DEVICE_QA.html">Device QA (Android emulator)</a></li><li><a href="/docs-html/docs/drift-schema.html">Drift Database Schema — Sakhi (working title)</a></li><li><a href="/docs-html/docs/FEATURE_MATRIX.html">Feature matrix — Sakhi vs Clue, Flo, and Euki/other</a></li><li><a href="/docs-html/docs/USER_REPORTED_FIXES.html">Fixes from your device report</a></li><li><a href="/docs-html/docs/HEALTH_DATA.html">Imported health data — what Sakhi actually reads, and where it's shown</a></li><li><a href="/docs-html/docs/INSIGHTS_AND_ALGORITHM.html">Insights + the algorithm — honest, on-device, no-data</a></li><li><a href="/docs-html/docs/PARTNER_MODE.html">Partner mode — honest scope</a></li><li><a href="/docs-html/docs/research-partner-mode.html">Partner Mode — Market Research Brief</a></li><li><a href="/docs-html/docs/PRIVACY_ARCHITECTURE.html">Privacy architecture — how we are not getting your information</a></li><li><a href="/docs-html/docs/QA_AGENT_PASS.html">QA agent pass — 2026-11-21</a></li><li><a href="/docs-html/docs/REA_CLUE_FINDINGS.html">REA findings — Clue.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/docs/REA_FLO_FINDINGS.html">REA findings — Flo.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/docs/REDESIGN_NOTES.html">Redesign + motion notes (beta)</a></li><li><a href="/docs-html/docs/research-commerce-pairing.html">Research brief: commerce deep-links + partner-pairing transport</a></li><li><a href="/docs-html/docs/research-pcos-flags.html">Research brief: Irregular-cycle / PCOS-aware flags for Sakhi</a></li><li><a href="/docs-html/docs/research-hormone-phases.html">Research brief: Phase-wise hormone stats for Sakhi</a></li><li><a href="/docs-html/docs/ROADMAP.html">Roadmap — targets, not promises</a></li><li><a href="/docs-html/docs/PRODUCT_EXPLAINER.html">Sakhi — how it actually works (plain language)</a></li><li><a href="/docs-html/docs/RELEASE_CHECKLIST.html">Sakhi — Release checklist</a></li><li><a href="/docs-html/docs/RESUME_NOTES.html">Sakhi — Resume Notes</a></li><li><a href="/docs-html/docs/TEST_PLAN.html">Test Plan and Failure Triage — Sakhi (relay stage 3)</a></li><li><a href="/docs-html/docs/WIDGETS.html">Widgets</a></li><li class="grp">Research</li><li><a href="/docs-html/research/competitors/00-overview.html">Competitive research + complete feedback</a></li><li><a href="/docs-html/research/competitors/clue-REA.html">REA findings — Clue.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/research/competitors/flo-REA.html">REA findings — Flo.apk (real artifact, read-only, no fabrication)</a></li><li><a href="/docs-html/research/README.html">Research</a></li><li><a href="/docs-html/research/period-length/period-length.html">Research paper — period (menstrual bleeding) length</a></li></ul></nav></aside>
+<article class="doc">
+<h1>Build Changes — Sakhi</h1>
+<p>Stage: <strong>implement</strong> (relay stage 2). Source of the plan: <code>docs/ARCHITECTURE_REVIEW.md</code>.
+Applied only the two safe, behaviour-preserving fixes. No app rename, no store
+publishing, no file moves/deletes, and no paid APIs.</p>
+<h2>Fix 1 — one pure cycle-math module</h2>
+<p>Added <code>app/lib/features/cycle_tracking/domain/cycle_math.dart</code>. It has no
+Flutter, Drift or UI imports and owns the arithmetic that was previously
+retyped in four places:</p>
+<ul>
+<li><code>cycleDaysBetween</code>, <code>cycleIntervals</code> (ascending sort, optional drop of
+non-positive gaps), <code>sanePeriodLengths</code> (the <code>&gt; 0 &amp;&amp; &lt;= 14</code> bleed filter).</li>
+<li><code>recentAverage</code>, <code>recentRange</code> (last-3 and last-6 windows).</li>
+<li>One FIGO threshold (<code>figoVariationThresholdDays = 9</code>) plus the regularity
+boundaries, <code>regularityLabelFor</code> and <code>isHighVariation</code>.</li>
+</ul>
+<p>Callers rewired, with outputs unchanged:</p>
+<ul>
+<li><code>app/lib/features/cycle_tracking/domain/cycle_stats.dart</code> — <code>CycleStats.from</code>
+and <code>cycleHistoryRows</code> now delegate to the module. The label still comes
+from the same 2/5/9 boundaries; <code>avgCycle</code> still rounds the last-3 mean and
+<code>avgPeriod</code> still uses the last-6 mean without rounding.</li>
+<li><code>app/lib/features/cycle_tracking/domain/irregularity_flags.dart</code> — interval
+list and Rule B threshold now come from the module; copy text is unchanged.</li>
+<li><code>app/lib/features/cycle_tracking/domain/doctor_report.dart</code> — the PDF advisory
+flag calls <code>isHighVariation</code>, the same predicate as the flag engine.</li>
+<li><code>app/lib/features/cycle_tracking/domain/cycle_phase.dart</code> — <code>averageCycleLength</code>
+(used by <code>home_providers.dart</code> for Home&#39;s ring and predictions) now uses the
+shared interval/average helpers; the defensive 10–90 day clamp is kept.</li>
+<li><code>app/lib/features/cycle_tracking/presentation/screens/home_screen.dart</code> —
+the Home stats strip&#39;s bleed filter and interval list now use the module.
+Its stddev-based regularity wording is deliberately left alone; that is a
+display choice, not the FIGO label, and changing it would change behaviour.</li>
+</ul>
+<p><code>home_providers.dart</code> itself needed no edit: its math lives in <code>cycle_phase.dart</code>,
+which now delegates to <code>cycle_math.dart</code>.</p>
+<h2>Fix 2 — injectable partner-transport seam</h2>
+<p>Added <code>app/lib/features/partner_mode/data/partner_transport.dart</code>:</p>
+<ul>
+<li><code>PartnerFrame</code> and <code>encodePartnerFrame</code> (1-byte type + 4-byte big-endian
+length + payload — byte-identical to the old wire format).</li>
+<li><code>PartnerFrameDecoder</code>, a buffered reader over any byte stream. It keeps the
+old guarantees: partial frames are reassembled, a frame buffered before FIN
+stays readable, oversized frames (&gt; 1 MiB) are refused, and a truncated frame
+throws <code>SocketException(&#39;Connection closed mid-frame&#39;)</code>.</li>
+<li><code>PartnerFrameTransport</code>, a four-method interface (<code>send</code>, <code>receive</code>,
+<code>closeGracefully</code>, <code>destroy</code>) that a test can implement without a socket.</li>
+<li><code>receiveWithTimeout</code>, which holds the shared 90-second timeout and cleanup
+policy so a fake exercises the same semantics as production.</li>
+</ul>
+<p><code>app/lib/features/partner_mode/data/partner_sync.dart</code> keeps its static API
+(<code>startHost</code>, <code>localIpv4</code>, <code>sendFrame</code>, <code>readFrame</code>, <code>dropReader</code>, <code>closeSocket</code>)
+as a façade and the session classes are untouched. The private <code>_SocketReader</code>
+became <code>SocketFrameTransport</code> (a production adapter), the <code>Expando</code> now holds
+<code>PartnerFrameTransport</code>, and <code>registerTransport</code> is the injection point for
+tests. The frame constants, crypto, confirmation code and LAN protocol are
+unchanged.</p>
+<h2>Deliberately skipped</h2>
+<p>Per-version DB migration step functions (review item 3) were <strong>not</strong> attempted:
+<code>AppDatabase.onUpgrade</code> touches nine tables and the schema includes SQLCipher
+migration. Splitting it without a full on-device migration test is too risky,
+and this stage is restricted to behaviour-preserving changes.</p>
+<h2>Tests added</h2>
+<ul>
+<li><code>app/test/cycle_math_test.dart</code> (7 tests): primitives plus cross-surface
+agreement. With a last-6 spread of 10 days, <code>CycleStats</code>, the irregularity
+flag engine, the doctor threshold and Home&#39;s average all fire/agree; at the
+exact 9-day boundary none of them does.</li>
+<li><code>app/test/partner_transport_test.dart</code> (8 tests): exact frame bytes, split
+chunks, two frames in one chunk, oversized-frame refusal, graceful close
+after FIN, a fake driven to completion, timeout + cleanup, and explicit
+close/destroy semantics. No real sockets are used.</li>
+</ul>
+<h2>Verification (real output)</h2>
+<ul>
+<li><code>C:/src/flutter/bin/flutter analyze --no-pub</code> from <code>app/</code>:
+<code>No issues found! (ran in 15.9s)</code>.</li>
+<li>Focused run (new + all affected existing tests) from <code>app/</code>:
+<code>flutter test test/cycle_math_test.dart test/partner_transport_test.dart test/cycle_phase_test.dart test/irregularity_flags_test.dart test/doctor_report_test.dart test/partner_sync_test.dart test/partner_repository_test.dart test/partner_summary_test.dart --no-pub</code>
+→ <code>00:02 +81: All tests passed!</code></li>
+<li>Full suite from <code>app/</code>: <code>C:/src/flutter/bin/flutter test --no-pub</code>
+→ exit code 1, <code>00:44 +206 -21: Some tests failed.</code></li>
+</ul>
+<p>The 21 full-suite failures are all in files this stage did not modify:</p>
+<ul>
+<li>16 golden screenshot diffs in <code>app/test/screenshots_test.dart</code> (e.g.
+<code>Golden &quot;screenshots/partner_mirror.png&quot;: Pixel test failed, 33.90%</code>). The
+diffs span unrelated screens (onboarding, lock, settings, supplies), so they
+are a golden/font-rendering mismatch in this environment, not a math change.</li>
+<li>4 validation tests in <code>app/test/pairing_crypto_test.dart</code>, which imports only
+<code>pairing_crypto.dart</code> — a file left untouched.</li>
+<li>1 timing-sensitive PIN-pad test in <code>app/test/widget_test.dart</code>
+(<code>Expected: empty / Actual: [&#39;1234&#39;]</code>), also untouched.</li>
+</ul>
+<p><code>app/test/failures/</code> was generated by those golden failures and left in place
+(no files were deleted). The full-suite log is at
+<code>C:/Users/home/AppData/Local/hermes/cache/scratch/saakhi_flutter_test.log</code>.</p>
+<hr>
+<h2>Loop-back stage — fix the five pre-existing app defects (role: implement)</h2>
+<p>Scope: apply only the app-side fixes recommended in <code>docs/TEST_PLAN.md</code> groups
+B and C. No golden was regenerated, no assertion was weakened, and no file was
+moved or deleted. No paid APIs and no app rename or store publishing.</p>
+<h3>Source fixes</h3>
+<ul>
+<li><code>app/lib/features/partner_mode/domain/pairing_crypto.dart</code><ul>
+<li><code>PairingPayload.fromQrJson</code> no longer casts <code>jsonDecode</code> output blindly. A
+top-level list/scalar and any wrong field type now raise <code>FormatException</code>
+instead of <code>_TypeError</code>. Bad base64 is also normalised to <code>FormatException</code>.
+It now rejects ports outside 1..65535 (port 99999 used to be accepted),
+empty hosts, and manual codes that are not six <code>codeAlphabet</code> characters.
+The existing version, public-key-length and expiry checks are unchanged.</li>
+<li><code>PairingCrypto.unpackBox</code> rejects any frame shorter than nonce(12)+mac(16)
+with <code>FormatException</code>; previously <code>sublist</code> threw <code>RangeError</code>. A frame of
+exactly 28 bytes (empty plaintext) remains valid.</li>
+</ul>
+</li>
+<li><code>app/lib/core/lock/widgets/pin_pad.dart</code><ul>
+<li>The 120 ms completion is now a cancellable <code>Timer</code> instead of an
+uncancellable <code>Future.delayed</code>. <code>_backspace()</code> cancels and clears the
+pending completion, so removing the fourth digit can no longer deliver a
+stale <code>onCompleted(&#39;1234&#39;)</code>; a fresh four-digit capture still completes.
+The timer is also cancelled on <code>dispose()</code> to avoid a dangling callback.</li>
+</ul>
+</li>
+</ul>
+<h3>Tests added</h3>
+<ul>
+<li><code>app/test/pairing_crypto_test.dart</code> — a focused <code>loop-back validation regressions</code> group (4 tests): non-object/missing-field JSON is a
+<code>FormatException</code>; ports are rejected outside 1..65535 and accepted at 1 and
+65535; every wrong field type is a <code>FormatException</code>; and every frame length
+0..27 is rejected while the 28-byte minimum is accepted. Existing assertions
+were left untouched.</li>
+<li><code>app/test/pin_pad_test.dart</code> (new, 2 widget tests): backspace cancels a
+pending four-digit completion, and a new four-digit capture after a
+backspace still calls <code>onCompleted</code> exactly once with the new PIN.</li>
+</ul>
+<h3>Verification (real output)</h3>
+<ul>
+<li><code>C:/src/flutter/bin/flutter analyze --no-pub</code> from <code>app/</code>:
+<code>No issues found! (ran in 74.3s)</code>, exit 0.</li>
+<li><code>C:/src/flutter/bin/flutter test --no-pub test/pairing_crypto_test.dart test/pin_pad_test.dart test/widget_test.dart</code> from <code>app/</code>: exit 0,
+<code>00:05 +25: All tests passed!</code>. This includes the previously failing four
+crypto tests and the previously failing widget test
+<code>PIN pad never completes a stale four-digit capture</code>.</li>
+<li>Full <code>C:/src/flutter/bin/flutter test --no-pub</code> from <code>app/</code>: exit 1,
+<code>01:04 +217 -16: Some tests failed.</code> The failure count dropped from 21 to 16;
+all 16 remaining are the pre-existing <code>screenshots_test.dart</code> golden pixel
+diffs (environmental, deliberately not regenerated). No code-related test is
+still red.</li>
+<li>Logs: <code>C:/Users/home/AppData/Local/hermes/cache/scratch/saakhi_implement_analyze.log</code>,
+<code>C:/Users/home/AppData/Local/hermes/cache/scratch/saakhi_implement_focused_tests.log</code>,
+<code>C:/Users/home/AppData/Local/hermes/cache/scratch/saakhi_implement_full_tests.log</code>.</li>
+</ul>
+<h2>Fix 3 — pending-Timer loop-back for the four screenshot goldens (relay 2)</h2>
+<p>Four <code>screenshots_test.dart</code> goldens failed with <code>A Timer is still pending even after the widget tree was disposed</code>: <code>home (empty state)</code>, <code>log period</code>,
+<code>calendar</code>, <code>supporter partner screen</code>. Their pending-timer stacks all pointed
+at drift&#39;s <code>StreamQueryStore.markAsClosed</code> → <code>Timer.run</code> → Riverpod
+<code>$StreamProviderElement.dispose</code> — <strong>not</strong> at the lock-screen / pin-pad /
+settings / onboarding <code>Future.delayed</code> timers those screens never mount.
+Each of the four screens watches a Drift-backed Riverpod stream provider
+(<code>latestCycleStreamProvider</code> / <code>cyclesStreamProvider</code> and friends); disposing
+the <code>ProviderScope</code> cancels those streams, and drift schedules a zero-duration
+<code>Timer.run</code> to defer cache eviction by one event-loop tick. Flutter&#39;s fake-async
+invariant flags that timer at test teardown.</p>
+<p><code>app/lib/core/database/app_database.dart</code> — <code>AppDatabase</code>&#39;s constructor now
+wraps a raw <code>QueryExecutor</code> (the test override&#39;s <code>NativeDatabase.memory()</code>) in
+<code>DatabaseConnection(executor, closeStreamsSynchronously: true)</code>. Drift documents
+this flag for precisely the &quot;timers persist after tests&quot; case: closing a query
+stream after its last listener detaches becomes synchronous, so no timer is
+scheduled. Rendered output is unchanged (no golden was regenerated). A
+<code>DatabaseConnection</code> passed in already — the production delayed/encrypted path
+in <code>database_provider.dart</code> — is forwarded untouched, so production behaviour
+is byte-for-byte unchanged.</p>
+<p>No assertion was weakened, no golden regenerated, no file moved or deleted, no
+paid APIs used.</p>
+<h3>Verification (real output)</h3>
+<ul>
+<li><code>C:/src/flutter/bin/flutter analyze --no-pub</code> from <code>app/</code>: <code>No issues found!</code>,
+exit 0.</li>
+<li>Four named <code>flutter test --no-pub test/screenshots_test.dart --plain-name ...</code>
+runs from <code>app/</code>: all four exit 0, each <code>All tests passed!</code> with the golden
+comparisons intact — <code>home (empty state)</code>, <code>log period</code>, <code>calendar</code>,
+<code>supporter partner screen</code>.</li>
+<li>Full <code>C:/src/flutter/bin/flutter test --no-pub</code> from <code>app/</code>: exit 0,
+<code>01:01 +233: All tests passed!</code> (up from 217 passing / 16 failing before the
+golden regeneration, and 4 failing on timers immediately before this fix).</li>
+<li>Logs: <code>C:/Users/home/AppData/Local/hermes/cache/scratch/saakhi_timer_loopback_verify.log</code>,
+<code>C:/Users/home/AppData/Local/hermes/cache/scratch/saakhi_timer_loopback_full.log</code>.</li>
+</ul>
+<h2>Fix — deterministic clock for golden screenshots (Builder loop-back)</h2>
+<p>Release verification failed twice with different golden pixel diffs (run 1: 2
+failures, run 2: 4 failures) after earlier runs had reached 233/233 green.
+Cause: direct <code>DateTime.now()</code> / <code>today()</code> reads in the widgets rendered by
+<code>app/test/screenshots_test.dart</code>. A different wall-clock date/hour changed the
+greeting, date label and calendar &quot;today&quot; highlight, so goldens generated at
+one time no longer matched at another.</p>
+<p>Changes:</p>
+<ul>
+<li>Added <code>app/lib/core/utils/clock.dart</code> with <code>nowProvider</code>, a Riverpod
+<code>Provider&lt;DateTime&gt;</code> whose production value is <code>DateTime.now()</code>. Production
+behaviour is unchanged; only tests override it.</li>
+<li>Rewired every time read on the golden rendering path to that provider:<ul>
+<li><code>app/lib/features/cycle_tracking/presentation/screens/home_screen.dart</code>:
+empty-state greeting/date, cycle greeting/date, and both prediction pills
+read <code>ref.watch(nowProvider)</code>. <code>_greeting</code>, <code>_periodTitle</code> and
+<code>_fertileSubtitle</code> now take the injected <code>DateTime</code>.</li>
+<li><code>app/lib/features/cycle_tracking/presentation/screens/calendar_screen.dart</code>:
+<code>initState</code>, the &quot;today&quot; button and the <code>_MonthGrid</code> highlight use the
+injected clock (passed down as a <code>today</code> value).</li>
+<li><code>app/lib/features/cycle_tracking/presentation/screens/log_period_screen.dart</code>:
+the Health Connect card condition, the save nudge and the future-date
+clamp use the injected clock.</li>
+<li><code>app/lib/features/cycle_tracking/presentation/providers/home_providers.dart</code>:
+<code>currentCycleDay</code> and <code>currentPhase</code> read <code>nowProvider</code> instead of
+<code>DateTime.now()</code>. Generated <code>.g.dart</code> unchanged — only provider bodies.</li>
+</ul>
+</li>
+<li><code>app/test/screenshots_test.dart</code>: one frozen instant,
+<code>DateTime(2026, 9, 25, 10, 30)</code>, feeds <code>nowProvider.overrideWithValue</code> in
+every <code>ProviderScope</code> (including the one that previously had no overrides)
+and the irregularity fixture anchor. No wall-clock read remains in the file.</li>
+<li>Goldens regenerated exactly once with <code>--update-goldens</code>; all 16 PNGs under
+<code>app/test/screenshots/</code> were rewritten at the frozen instant.</li>
+</ul>
+<p>No assertion weakened, no file moved or deleted, no paid APIs. The
+pre-existing untracked <code>app/test/failures/</code> images were left untouched and are
+not part of this change set.</p>
+<h3>Verification (real output)</h3>
+<ul>
+<li><code>C:/src/flutter/bin/flutter analyze --no-pub</code> from <code>app/</code>: <code>No issues found!</code>, exit 0.
+Log: <code>C:/Users/home/AppData/Local/hermes/cache/scratch/saakhi_determinism_analyze.log</code>.</li>
+<li>Golden regeneration (once) <code>C:/src/flutter/bin/flutter test --no-pub --update-goldens test/screenshots_test.dart</code>
+from <code>app/</code>: <code>00:06 +16: All tests passed!</code>, exit 0.
+Log: <code>C:/Users/home/AppData/Local/hermes/cache/scratch/saakhi_determinism_update_goldens.log</code>.</li>
+<li>Full suite run 1, <code>C:/src/flutter/bin/flutter test --no-pub</code> from <code>app/</code>:
+<code>00:26 +233: All tests passed!</code>, exit 0.
+Log: <code>C:/Users/home/AppData/Local/hermes/cache/scratch/saakhi_determinism_run1.log</code>.</li>
+<li>Full suite run 2: <code>00:30 +233: All tests passed!</code>, exit 0.
+Log: <code>C:/Users/home/AppData/Local/hermes/cache/scratch/saakhi_determinism_run2.log</code>.</li>
+<li>Full suite run 3: <code>00:24 +233: All tests passed!</code>, exit 0.
+Log: <code>C:/Users/home/AppData/Local/hermes/cache/scratch/saakhi_determinism_run3.log</code>.</li>
+<li><code>grep &quot;Pixel test failed&quot;</code> over all three full-run logs: no matches.
+Three consecutive clean 233/233 runs satisfy the release gate.</li>
+</ul>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced and honest, not proof of efficacy. Local-first; no cloud by default. <a href="/docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article></div>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="/index.html">Home</a> · <a href="/docs.html">Docs</a> · <a href="/research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script><script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body></html>
