@@ -1,24 +1,17 @@
-// Build a rendered, multi-page static docs site from Markdown.
-// Not raw .md links: every Markdown file becomes a real HTML page in a shared
-// template, with rewritten .md->.html links, title, meta, canonical, a nav,
-// honest not-medical footer, and Mermaid support for architecture diagrams.
-// Run: npm run build-docs   (output: docs-html/, committed for static hosting)
+// Build a rendered, multi-page, sidebar docs app from Markdown.
+// Layout: LEFT sidebar listing every document, RIGHT rendered preview.
+// Not raw .md. Mermaid for architecture diagrams. SEO per page.
+// Run: npm run build-docs  (output docs-html/, committed for static hosting)
 
 import { marked } from 'marked';
 import { readFile, writeFile, mkdir, readdir, copyFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { join, basename, dirname, relative, extname } from 'node:path';
+import { join, basename, dirname, relative } from 'node:path';
 
 const ROOT = process.cwd();
 const OUT = join(ROOT, 'docs-html');
-const BASE = (process.env.DOCS_BASE || '').replace(/\/+$/, ''); // e.g. https://your-domain
 const SITE = (process.env.SITE_URL || 'https://your-domain').replace(/\/+$/, '');
-
-const SOURCES = [
-  { dir: 'docs', out: 'docs' },
-  { dir: 'research', out: 'research' },
-  { file: 'README.md', out: '', name: 'README' },
-];
+const HOME = '/index.html';
 
 async function walk(dir) {
   const entries = await readdir(dir, { withFileTypes: true });
@@ -31,11 +24,8 @@ async function walk(dir) {
   return files;
 }
 
-function slugify(p) {
-  return p.replace(/\\/g, '/').replace(/\.md$/i, '');
-}
+const slugify = (p) => p.replace(/\\/g, '/').replace(/\.md$/i, '');
 
-// Rewrite relative .md links to .html; leave external/anchor links alone.
 function rewriteLinks(md) {
   return md.replace(/\]\(([^)\s]+?)(\s+"[^"]*")?\)/g, (m, target, title) => {
     if (/^(https?:|mailto:|#|tel:)/i.test(target)) return m;
@@ -51,44 +41,30 @@ function titleOf(md, fallback) {
 }
 
 function excerpt(md) {
-  const text = md
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/^\s*#.*$/gm, ' ')
-    .replace(/[#>*_`\[\]()!|-]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return text.slice(0, 158);
+  return md.replace(/```[\s\S]*?```/g, ' ').replace(/^\s*#.*$/gm, ' ')
+    .replace(/[#>*_`\[\]()!|-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 158);
 }
 
-function page({ title, body, canonical, description, crumb, up }) {
-  const root = up + '../'; // from docs-html/<sub> back to repo root
-  const desc = (description || 'Sakhi documentation').replace(/"/g, '&quot;').slice(0, 160);
-  const jsonLd = JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'TechArticle',
-    headline: title,
-    description: desc,
-    isPartOf: { '@type': 'WebSite', name: 'Sakhi', url: SITE },
-    publisher: { '@type': 'Organization', name: 'Sakhi (working title)' },
-  });
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>${escapeHtml(title)} · Sakhi docs</title>
-<meta name="description" content="${escapeHtml(desc)}" />
-<link rel="canonical" href="${canonical}" />
-<meta property="og:title" content="${escapeHtml(title)} · Sakhi docs" />
-<meta property="og:description" content="${escapeHtml(desc)}" />
-<meta property="og:type" content="article" />
-<meta property="og:url" content="${canonical}" />
-<meta name="twitter:card" content="summary" />
-<meta name="robots" content="index,follow" />
-<link rel="stylesheet" href="${up}site.css" />
-<script type="application/ld+json">${jsonLd}</script>
-<style>
-.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function enableMermaid(html) {
+  return html.replace(/<pre><code class="language-mermaid">([\s\S]*?)<\/code><\/pre>/g,
+    (m, code) => `<pre class="mermaid">${code.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')}</pre>`);
+}
+
+const CSS = `
+.docs-app{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1240px;margin:0 auto;align-items:start}
+.docs-sidebar{position:sticky;top:0;max-height:100vh;overflow-y:auto;border-right:1px solid var(--line);background:var(--paper-2);padding:18px 14px;font-size:13.5px}
+.docs-sidebar .brand{display:flex;align-items:center;gap:9px;font-family:var(--serif);font-weight:600;font-size:19px;text-decoration:none;margin-bottom:14px}
+.docs-sidebar .brand img{width:26px;height:26px;border-radius:7px}
+.docs-sidebar .docnav{list-style:none}
+.docs-sidebar .grp{margin-top:14px;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--wine);padding:0 8px 6px}
+.docs-sidebar a{display:block;text-decoration:none;color:var(--muted);padding:5px 8px;border-radius:8px;line-height:1.35}
+.docs-sidebar a:hover{background:var(--paper);color:var(--ink)}
+.docs-sidebar a[aria-current="page"]{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:inset 2px 0 0 var(--rose)}
+.doc{max-width:760px;padding:clamp(24px,5vw,52px) clamp(18px,4vw,32px) 80px;min-width:0}
 .doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
 .doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
 .doc h3{margin-top:1.4em}
@@ -103,104 +79,113 @@ function page({ title, body, canonical, description, crumb, up }) {
 .doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
 .doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
 .doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
-.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
-.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
-.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line);max-width:100%}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center;overflow-x:auto}
 .doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
-</style>
-</head>
-<body>
+@media (max-width:860px){.docs-app{grid-template-columns:1fr}.docs-sidebar{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}
+`;
+
+function sidebar(nav, currentOutRel) {
+  const groups = {};
+  for (const n of nav) (groups[n.group] ||= []).push(n);
+  let html = `<aside class="docs-sidebar" aria-label="Documents">
+    <a class="brand" href="${HOME}"><img src="/assets/motion/design/app-icon-1024.png" alt="Sakhi" width="26" height="26" /><span>Sakhi</span></a>
+    <nav><ul class="docnav">`;
+  for (const [grp, items] of Object.entries(groups)) {
+    html += `<li class="grp">${escapeHtml(grp)}</li>`;
+    for (const n of items.sort((a, b) => a.label.localeCompare(b.label))) {
+      const cur = n.outRel === currentOutRel ? ' aria-current="page"' : '';
+      html += `<li><a href="${n.href}"${cur}>${escapeHtml(n.label)}</a></li>`;
+    }
+  }
+  html += `</ul></nav></aside>`;
+  return html;
+}
+
+function page({ title, body, canonical, description, nav, currentOutRel }) {
+  const desc = (description || 'Sakhi documentation').replace(/"/g, '&quot;').slice(0, 160);
+  const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@type': 'TechArticle', headline: title, description: desc, isPartOf: { '@type': 'WebSite', name: 'Sakhi', url: SITE } });
+  return `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${escapeHtml(title)} · Sakhi docs</title>
+<meta name="description" content="${escapeHtml(desc)}" />
+<link rel="canonical" href="${canonical}" />
+<meta property="og:title" content="${escapeHtml(title)} · Sakhi docs" /><meta property="og:description" content="${escapeHtml(desc)}" /><meta property="og:type" content="article" /><meta property="og:url" content="${canonical}" />
+<meta name="twitter:card" content="summary" /><meta name="robots" content="index,follow" />
+<link rel="icon" href="/assets/motion/design/app-icon-1024.png" />
+<link rel="stylesheet" href="/site.css" /><style>${CSS}</style>
+<script type="application/ld+json">${jsonLd}</script>
+</head><body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="nav"><a class="logo" href="${up}index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
-<li><a href="${up}index.html">Home</a></li><li><a href="${up}apk.html">Get the beta</a></li><li><a href="${up}docs.html">Docs</a></li><li><a href="${up}research.html">Research</a></li></ul></nav></header>
-<main id="main">
-<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="${up}docs.html">Docs</a>${crumb ? ' / ' + escapeHtml(crumb) : ''}</p>
+<header class="nav"><a class="logo" href="${HOME}"><img src="/assets/motion/design/app-icon-1024.png" alt="Sakhi" width="28" height="28" style="vertical-align:middle;margin-right:8px;border-radius:7px" /><span>Sakhi</span></a><nav aria-label="Main"><ul class="nav-links"><li><a href="${HOME}">Home</a></li><li><a href="/apk.html">Get the beta</a></li><li><a href="/docs.html">Docs</a></li><li><a href="/research.html">Research</a></li></ul></nav></header>
+<div class="docs-app" id="main">
+${sidebar(nav, currentOutRel)}
 <article class="doc">
 ${body}
-<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="${up}docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
-</article>
-</main>
-<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="${up}index.html">Home</a> · <a href="${up}docs.html">Docs</a> · <a href="${up}research.html">Research</a></span></footer>
-<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
-<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
-</body>
-</html>`;
-}
-
-function escapeHtml(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
-// Mermaid blocks: marked outputs <pre><code class="language-mermaid">...
-function enableMermaid(html) {
-  return html.replace(/<pre><code class="language-mermaid">([\s\S]*?)<\/code><\/pre>/g,
-    (m, code) => `<pre class="mermaid">${code.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')}</pre>`);
-}
-
-const sitemap = [];
-
-async function emit(mdPath, outRel, up) {
-  let md = await readFile(mdPath, 'utf8');
-  // strip a leading HTML comment if present
-  md = md.replace(/^\s*<!--[\s\S]*?-->\s*/, '');
-  const title = titleOf(md, basename(mdPath, '.md'));
-  const html = enableMermaid(marked.parse(rewriteLinks(md), { async: false }));
-  const destDir = join(OUT, dirname(outRel));
-  await mkdir(destDir, { recursive: true });
-  const outFile = join(OUT, outRel + '.html');
-  const canonical = `${SITE}/docs-html/${outRel.replace(/\\/g, '/')}.html`;
-  await writeFile(outFile, page({
-    title,
-    body: html,
-    canonical,
-    description: excerpt(md),
-    crumb: title,
-    up,
-  }));
-  sitemap.push(canonical);
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced and honest, not proof of efficacy. Local-first; no cloud by default. <a href="/docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article></div>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="${HOME}">Home</a> · <a href="/docs.html">Docs</a> · <a href="/research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script><script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body></html>`;
 }
 
 async function copyAssets(srcDir, outDir) {
   if (!existsSync(srcDir)) return;
-  const entries = await readdir(srcDir, { withFileTypes: true });
   await mkdir(outDir, { recursive: true });
-  for (const e of entries) {
-    const s = join(srcDir, e.name);
-    const d = join(outDir, e.name);
+  for (const e of await readdir(srcDir, { withFileTypes: true })) {
+    const s = join(srcDir, e.name); const d = join(outDir, e.name);
     if (e.isDirectory()) await copyAssets(s, d);
     else if (!e.name.toLowerCase().endsWith('.md')) await copyFile(s, d);
   }
 }
 
-// shared stylesheet into output root
 async function main() {
   await mkdir(OUT, { recursive: true });
-  if (existsSync(join(ROOT, 'site.css'))) await copyFile(join(ROOT, 'site.css'), join(OUT, 'site.css'));
 
-  for (const src of SOURCES) {
-    if (src.file) {
-      const mdPath = join(ROOT, src.file);
-      if (existsSync(mdPath)) await emit(mdPath, join(src.out, src.name), '../'.repeat(1));
-      continue;
+  // Pass 1: collect sources + titles.
+  const sources = [];
+  // README at root
+  if (existsSync(join(ROOT, 'README.md'))) {
+    const md = await readFile(join(ROOT, 'README.md'), 'utf8');
+    sources.push({ mdPath: join(ROOT, 'README.md'), outRel: 'README', group: 'Project', title: titleOf(md, 'README') });
+  }
+  for (const { dir, out, group } of [
+    { dir: 'docs', out: 'docs', group: 'Docs' },
+    { dir: 'research', out: 'research', group: 'Research' },
+  ]) {
+    const base = join(ROOT, dir);
+    if (!existsSync(base)) continue;
+    for (const f of await walk(base)) {
+      const rel = relative(base, f);
+      const outRel = `${out}/${slugify(rel)}`.replace(/\\/g, '/');
+      const md = await readFile(f, 'utf8');
+      sources.push({ mdPath: f, outRel, group, title: titleOf(md, basename(f, '.md')) });
     }
-    const dir = join(ROOT, src.dir);
-    if (!existsSync(dir)) continue;
-    const files = await walk(dir);
-    for (const f of files) {
-      const rel = relative(dir, f);
-      const outRel = join(src.out, slugify(rel));
-      const depth = outRel.split(/[\\/]/).length; // segments
-      const up = '../'.repeat(depth);
-      await emit(f, outRel, up);
-    }
-    await copyAssets(dir, join(OUT, src.out));
   }
 
-  // sitemap
-  const urls = sitemap.sort().map((u) => `  <url><loc>${u}</loc></url>`).join('\n');
+  const nav = sources.map((s) => ({ label: s.title || s.outRel, href: `/docs-html/${s.outRel}.html`, group: s.group, outRel: s.outRel }));
+
+  // Pass 2: render.
+  const sitemap = [];
+  for (const s of sources) {
+    let md = await readFile(s.mdPath, 'utf8');
+    md = md.replace(/^\s*<!--[\s\S]*?-->\s*/, '');
+    const body = enableMermaid(marked.parse(rewriteLinks(md), { async: false }));
+    const destDir = join(OUT, dirname(s.outRel));
+    await mkdir(destDir, { recursive: true });
+    const canonical = `${SITE}/docs-html/${s.outRel}.html`;
+    await writeFile(join(OUT, `${s.outRel}.html`), page({ title: s.title, body, canonical, description: excerpt(md), nav, currentOutRel: s.outRel }));
+    sitemap.push(canonical);
+  }
+
+  // stylesheet + shared assets
+  if (existsSync(join(ROOT, 'site.css'))) await copyFile(join(ROOT, 'site.css'), join(OUT, 'site.css'));
+  await copyAssets(join(ROOT, 'research'), join(OUT, 'research'));
   await writeFile(join(OUT, 'sitemap.xml'),
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
-  console.log(`docs-html built: ${sitemap.length} pages`);
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.sort().map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`);
+
+  console.log(`docs-html built: ${sitemap.length} pages (sidebar docs app)`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

@@ -31,7 +31,7 @@
          Backup restore could not open it. Auto Backup stays disabled so
          the database and preferences are never copied to Google Drive. -->
     <application
-        android:label="sakhi"
+        android:label="Sakhi"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false">
