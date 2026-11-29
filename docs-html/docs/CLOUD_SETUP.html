@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cloud setup — a runbook for a mode that does not exist yet · Sakhi docs</title>
+<meta name="description" content="Status: Sakhi has no cloud mode, no server, no account system, and no remote database today. This document is a runbook for a future, optional cloud mode. It " />
+<link rel="canonical" href="https://your-domain/docs-html/docs/CLOUD_SETUP.html" />
+<meta property="og:title" content="Cloud setup — a runbook for a mode that does not exist yet · Sakhi docs" />
+<meta property="og:description" content="Status: Sakhi has no cloud mode, no server, no account system, and no remote database today. This document is a runbook for a future, optional cloud mode. It " />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://your-domain/docs-html/docs/CLOUD_SETUP.html" />
+<meta name="twitter:card" content="summary" />
+<meta name="robots" content="index,follow" />
+<link rel="stylesheet" href="../../site.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Cloud setup — a runbook for a mode that does not exist yet","description":"Status: Sakhi has no cloud mode, no server, no account system, and no remote database today. This document is a runbook for a future, optional cloud mode. It ","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"},"publisher":{"@type":"Organization","name":"Sakhi (working title)"}}</script>
+<style>
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
+.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="../../index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="../../index.html">Home</a></li><li><a href="../../apk.html">Get the beta</a></li><li><a href="../../docs.html">Docs</a></li><li><a href="../../research.html">Research</a></li></ul></nav></header>
+<main id="main">
+<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="../../docs.html">Docs</a> / Cloud setup — a runbook for a mode that does not exist yet</p>
+<article class="doc">
+<h1>Cloud setup — a runbook for a mode that does not exist yet</h1>
+<p><strong>Status:</strong> Sakhi has <strong>no cloud mode, no server, no account system, and no remote
+database</strong> today. This document is a runbook for a <strong>future, optional</strong> cloud mode. It is
+not a description of shipped behavior.</p>
+<blockquote>
+<p><strong>Do not describe Sakhi as having cloud sync, accounts, E2EE backup, or a backend until
+the code exists, is tested, and this document is updated to say “shipped.”</strong></p>
+</blockquote>
+<blockquote>
+<p><strong>Never paste secrets into chat, issues, pull requests, screenshots, or logs.</strong> That
+includes keystores, keystore passwords, OAuth client secrets, service-role keys, database
+URLs with passwords, FCM server keys, and recovery keys. If a secret is exposed, rotate
+it. An agent only needs to know that a secret exists and where it is stored — not its
+value.</p>
+</blockquote>
+<blockquote>
+<p><strong>Launch distribution is a direct, signed arm64 APK.</strong> <strong>Play Console is explicitly NOT
+used for launch.</strong> Do not create a Play Console listing, do not enroll in Play App
+Signing, and do not use Play Console to obtain a SHA-1 for this launch. If the project
+later chooses Play, that is a separate decision with review, a data-safety form, and
+signing changes.</p>
+</blockquote>
+<hr>
+<h2>1. Non-negotiable invariants</h2>
+<p>Any future cloud mode must preserve these, or it is a different product:</p>
+<ol>
+<li><strong>Local mode stays complete and default.</strong> No account, no network, no server. The app
+opens, logs, predicts, reminds, and exports without connectivity.</li>
+<li><strong>Cloud is opt-in per install.</strong> No silent upload, no “sync by default,” no background
+network before consent.</li>
+<li><strong>Client-side E2EE.</strong> The server stores ciphertext and minimal metadata. It never
+receives plaintext cycle logs, symptoms, notes, or keys.</li>
+<li><strong>Keys are client-held.</strong> The server cannot derive or unwrap the data key. A
+server-held recovery key breaks E2EE; say so if that tradeoff is chosen.</li>
+<li><strong>No server-side reading.</strong> If the server cannot read the data, it cannot run
+server-side AI, search, moderation, or “readable community” features on it.</li>
+<li><strong>Export and delete always work.</strong> The user can export a local encrypted archive and
+delete remote ciphertext without support.</li>
+<li><strong>No analytics or ad SDKs.</strong> Server-side operational metrics are allowed; health
+payload logging is not.</li>
+<li><strong>No medical claims.</strong> Cloud does not make predictions diagnoses or guarantees.</li>
+<li><strong>No new permissions without review.</strong> A cloud mode must not quietly add contacts,
+location, storage, or background access.</li>
+<li><strong>Honest copy.</strong> If the server stores ciphertext, do not say “no data stored.” Say “no
+plaintext health data; the server stores encrypted blobs and minimal metadata.”</li>
+</ol>
+<hr>
+<h2>2. Recommended minimal stack</h2>
+<p>This is a <strong>starting point</strong>, not a mandate. The smallest honest cloud mode is
+<strong>passphrase-based E2EE backup</strong> with <strong>no account</strong> — it avoids OAuth, email, account
+recovery, and identity metadata. Google Sign-In is optional and should be added only if
+multi-device enrollment or support genuinely needs it.</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Recommendation</th>
+<th>Why</th>
+<th>Alternatives</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Client</td>
+<td>Existing Flutter app; local DB remains source of truth; sync behind a feature flag</td>
+<td>Local mode must not depend on cloud</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Auth</td>
+<td><strong>No account</strong> (passphrase-derived key) as the default; Google Sign-In only if needed</td>
+<td>Fewer identity data, fewer recovery paths, fewer OAuth reviews</td>
+<td>Email magic link; Apple Sign-In on iOS</td>
+</tr>
+<tr>
+<td>Backend</td>
+<td><strong>Supabase</strong> (Postgres + Auth + Storage) in <strong><code>ap-south-1</code> (Mumbai)</strong> for India</td>
+<td>Managed Postgres, RLS, storage, backups; one vendor</td>
+<td>Self-hosted Postgres + minimal API; Neon/RDS + S3</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>Postgres with <strong>row-level security</strong>; ciphertext columns only</td>
+<td>RLS limits blast radius; no plaintext health columns</td>
+<td>Managed Postgres with app-level authz</td>
+</tr>
+<tr>
+<td>Blob storage</td>
+<td>Supabase Storage or S3-compatible bucket; lifecycle rules</td>
+<td>Encrypted blobs, not files with health names</td>
+<td>—</td>
+</tr>
+<tr>
+<td>E2EE</td>
+<td>AES-256-GCM or XChaCha20-Poly1305; Argon2id KDF; vetted library</td>
+<td>Standard AEAD; no hand-rolled crypto</td>
+<td>libsodium via a maintained binding</td>
+</tr>
+<tr>
+<td>Transport</td>
+<td>TLS 1.2+ (prefer 1.3); HSTS; no plaintext fallback</td>
+<td>Network attacker protection</td>
+<td>Certificate pinning (optional, operationally costly)</td>
+</tr>
+<tr>
+<td>Website</td>
+<td>Cloudflare Pages / Netlify / GitHub Pages; static; no analytics</td>
+<td>Privacy policy + download + docs</td>
+<td>Any static host</td>
+</tr>
+<tr>
+<td>Email</td>
+<td>Resend / Postmark / SES; transactional only</td>
+<td>Account security, not marketing</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Push</td>
+<td><strong>None</strong> for local notifications; FCM only if cloud push is added</td>
+<td>Current app has no FCM</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Secrets</td>
+<td>GitHub Actions secrets + Supabase vault / Google Secret Manager</td>
+<td>Never in the repo or app</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Monitoring</td>
+<td>Provider logs/metrics; request IDs; <strong>no request bodies</strong></td>
+<td>Operate without health data</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CI</td>
+<td>Existing GitHub Actions; add signed builds and secret scanning</td>
+<td>Reproducible builds</td>
+<td>—</td>
+</tr>
+</tbody></table>
+<p><strong>Region note:</strong> if the product serves India, choose an India region and disclose it. If
+it serves the EU, choose an EU region and complete a GDPR transfer/DPIA review. Do not
+silently replicate health ciphertext across regions.</p>
+<hr>
+<h2>3. Task table: what an agent can do vs what a human must do</h2>
+<p>“Agent” means an AI coding agent with repo access. “Human” means the account owner,
+maintainer, lawyer, or security professional. An agent can write code, config, docs, and
+tests; it cannot create accounts, accept terms, pay, verify identity, or sign legal
+documents.</p>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Can an agent do it?</th>
+<th>What the human must do</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Decide cloud scope and threat model</strong></td>
+<td><strong>Partial</strong> — draft options, data-flow diagrams, abuse cases, and a DPIA outline</td>
+<td>Approve the scope, the fields, the retention period, and the tradeoffs</td>
+<td>Product, legal, and ethical decision; not a coding task</td>
+</tr>
+<tr>
+<td><strong>Create Google Cloud organization/project</strong></td>
+<td><strong>No</strong> — can write Terraform/CLI, but cannot create the account</td>
+<td>Create the org/project, accept Google terms, set up identity/2FA, grant least-privilege roles</td>
+<td>Account ownership and legal acceptance</td>
+</tr>
+<tr>
+<td><strong>Billing and budget alerts</strong></td>
+<td><strong>No</strong></td>
+<td>Add a payment method, set budget alerts, approve spend, handle tax</td>
+<td>Money and financial liability</td>
+</tr>
+<tr>
+<td><strong>OAuth consent screen</strong></td>
+<td><strong>Partial</strong> — draft app name, support email, authorized domains, scope list, privacy-policy URL</td>
+<td>Configure the consent screen, verify the domain, submit for verification if required, respond to Google</td>
+<td>Google requires the account owner; verification is identity/brand review</td>
+</tr>
+<tr>
+<td><strong>Google Sign-In Android client ID + SHA-1/SHA-256</strong></td>
+<td><strong>Partial</strong> — document exact steps and extract fingerprints only if given a keystore path <strong>locally</strong></td>
+<td>Generate/keep the release keystore, run <code>keytool</code>, add <strong>debug and release</strong> SHA-1/SHA-256, create the Android OAuth client ID</td>
+<td>Signing identity and secret custody; never paste the keystore</td>
+</tr>
+<tr>
+<td><strong>Web/iOS OAuth client IDs</strong></td>
+<td><strong>Partial</strong> — draft config and code</td>
+<td>Create client IDs, set authorized redirect URIs, configure bundle ID</td>
+<td>Account-specific identifiers</td>
+</tr>
+<tr>
+<td><strong>Play Console</strong></td>
+<td><strong>No</strong> — and <strong>do not use it for launch</strong></td>
+<td>Nothing for launch. If Play is chosen later, create the listing, complete data safety, enroll in Play App Signing, add Play&#39;s SHA-1</td>
+<td>Launch is a direct APK; Play adds review/signing/policy overhead</td>
+</tr>
+<tr>
+<td><strong>Domain and DNS</strong></td>
+<td><strong>Partial</strong> — draft records (A/AAAA/CNAME/TXT), document propagation checks</td>
+<td>Buy the domain, change nameservers, add records at the registrar, verify ownership</td>
+<td>Registrar account and domain control</td>
+</tr>
+<tr>
+<td><strong>TLS</strong></td>
+<td><strong>Partial</strong> — configure managed TLS, HSTS, redirects</td>
+<td>Approve the host; no manual certificate handling if managed</td>
+<td>Managed certificates are safer than manual renewal</td>
+</tr>
+<tr>
+<td><strong>Database provisioning (Supabase/Postgres)</strong></td>
+<td><strong>Partial</strong> — write schema/RLS migrations and connection code</td>
+<td>Create the project, choose region, set the DB password, enable backups/PITR, restrict network access</td>
+<td>Account, billing, and credential custody</td>
+</tr>
+<tr>
+<td><strong>Schema and RLS</strong></td>
+<td><strong>Yes</strong> — write migrations, policies, tests</td>
+<td>Review the policies; confirm no plaintext health columns; approve</td>
+<td>Agent can implement, human owns the risk</td>
+</tr>
+<tr>
+<td><strong>Secrets management</strong></td>
+<td><strong>Partial</strong> — add <code>.env.example</code> placeholders, CI secret names, secret-scanning config</td>
+<td>Create the actual secrets in GitHub/Supabase/Google; rotate; restrict access</td>
+<td>Never put secret values in the repo or chat</td>
+</tr>
+<tr>
+<td><strong>E2EE key design</strong></td>
+<td><strong>Yes</strong> — design protocol, key hierarchy, code, tests</td>
+<td>Approve the recovery tradeoff and the user-facing copy; commission an audit</td>
+<td>Security-critical; human accountability</td>
+</tr>
+<tr>
+<td><strong>Sync API</strong></td>
+<td><strong>Yes</strong> — implement endpoints, validation, rate limits, tests</td>
+<td>Approve the data model and retention; review logs for health data</td>
+<td>Agent can code; human owns operations</td>
+</tr>
+<tr>
+<td><strong>Export/delete workflows</strong></td>
+<td><strong>Yes</strong> — implement archive format, delete jobs, tests</td>
+<td>Verify deletion actually removes ciphertext and backups expire; approve copy</td>
+<td>Legal/user-rights accountability</td>
+</tr>
+<tr>
+<td><strong>Backup/restore</strong></td>
+<td><strong>Partial</strong> — write runbooks and restore scripts</td>
+<td>Enable provider backups, test a restore, store the recovery kit offline</td>
+<td>Operational accountability</td>
+</tr>
+<tr>
+<td><strong>FCM</strong></td>
+<td><strong>Partial</strong> — client/server code, payload rules</td>
+<td>Create the Firebase project, upload config, protect the server key, approve push copy</td>
+<td>Account and key custody; current app does not need FCM</td>
+</tr>
+<tr>
+<td><strong>Transactional email</strong></td>
+<td><strong>Partial</strong> — templates, code</td>
+<td>Create the provider account, verify the domain (SPF/DKIM/DMARC), approve copy</td>
+<td>Deliverability and domain control</td>
+</tr>
+<tr>
+<td><strong>Website/app hosting</strong></td>
+<td><strong>Partial</strong> — build config, static site, deploy workflow</td>
+<td>Connect the repo/domain, approve the host, review the privacy page</td>
+<td>Account and public content</td>
+</tr>
+<tr>
+<td><strong>Legal/privacy review</strong></td>
+<td><strong>Partial</strong> — draft policy, terms, DPIA, subprocessor list</td>
+<td>Engage counsel, review, sign off, publish</td>
+<td>Legal responsibility; not legal advice</td>
+</tr>
+<tr>
+<td><strong>Security audit</strong></td>
+<td><strong>Partial</strong> — threat model, test plan, remediation</td>
+<td>Hire the auditor, authorize scope, receive the report</td>
+<td>Independent assurance</td>
+</tr>
+<tr>
+<td><strong>Penetration test</strong></td>
+<td><strong>Partial</strong> — scope, staging setup, fixes</td>
+<td>Hire the firm, authorize testing, provide test accounts, approve retest</td>
+<td>Legal authorization and independent evidence</td>
+</tr>
+<tr>
+<td><strong>Incident response</strong></td>
+<td><strong>Partial</strong> — runbook, contact tree, severity levels</td>
+<td>Approve the plan, name an on-call owner, test it, make notifications</td>
+<td>Accountability and regulatory communication</td>
+</tr>
+<tr>
+<td><strong>Monitoring/alerting</strong></td>
+<td><strong>Partial</strong> — dashboards/alerts with redaction</td>
+<td>Approve on-call and retention; confirm no health payloads in logs</td>
+<td>Operations</td>
+</tr>
+<tr>
+<td><strong>Cost approval</strong></td>
+<td><strong>No</strong></td>
+<td>Approve the budget and vendor quotes</td>
+<td>Spend</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>4. Step-by-step order</h2>
+<p>Do these in order. Skipping ahead creates rework and, worse, a privacy claim you cannot
+support.</p>
+<h3>Phase 0 — Decide before building</h3>
+<ul>
+<li>Write the one-paragraph product promise for cloud mode. Example: “Optional encrypted
+backup. No account required. The server cannot read your logs.”</li>
+<li>List exactly which fields sync. Prefer the minimum: cycles, daily logs, symptoms,
+settings needed to restore. Do <strong>not</strong> sync partner private keys by default.</li>
+<li>Decide retention: how long after deletion do ciphertext and backups persist?</li>
+<li>Decide recovery: passphrase only, or a printed recovery kit. <strong>No server escrow</strong> if
+you want E2EE.</li>
+<li>Write the abuse cases: stolen device, lost passphrase, malicious server operator,
+compelled disclosure, leaked service key, replayed blob, deleted-then-restored data.</li>
+<li><strong>Gate:</strong> a human signs off on the promise and the tradeoffs. No code until then.</li>
+</ul>
+<h3>Phase 1 — Domain, website, and public copy</h3>
+<ul>
+<li>Buy the domain (human). Use a registrar with 2FA and registrar lock.</li>
+<li>Add DNS records (human at registrar; agent drafts them):<ul>
+<li><code>A</code>/<code>AAAA</code> or <code>CNAME</code> for the site.</li>
+<li><code>TXT</code> for domain verification.</li>
+<li><code>CAA</code> if using a specific CA.</li>
+<li>Email records only if email is used (SPF, DKIM, DMARC).</li>
+</ul>
+</li>
+<li>Publish a static site with: what the cloud mode does, what it does not do, the privacy
+policy, the security contact, and a download link.</li>
+<li><strong>No analytics script.</strong> No Google Fonts call if it leaks IP; self-host fonts or use
+system fonts.</li>
+<li><strong>Gate:</strong> the public copy matches the actual data flow. If it says “E2EE,” the design
+must already support it.</li>
+</ul>
+<h3>Phase 2 — Accounts, organization, billing</h3>
+<ul>
+<li>Create the Google Cloud organization/project and the Supabase organization (human).</li>
+<li>Enable 2FA on every account; use a shared password manager, not chat.</li>
+<li>Add the minimum roles: owner/billing/admin/developer/read-only. Do not share the owner
+account.</li>
+<li>Set budget alerts and a hard spend cap where the vendor supports it.</li>
+<li><strong>Gate:</strong> billing owner and security owner are named. No production resources on a
+personal account with no recovery plan.</li>
+</ul>
+<h3>Phase 3 — Database and RLS</h3>
+<ul>
+<li>Provision Postgres in the chosen region (human).</li>
+<li>Enable encryption at rest (provider default) and point-in-time recovery if available.</li>
+<li>Restrict network access: no public DB endpoint if the API can use a private connection.</li>
+<li>Agent writes migrations:<ul>
+<li><code>users</code> (opaque UUID, auth provider id if any, created_at, deleted_at).</li>
+<li><code>devices</code> (device id, public key, wrapped DEK, created_at, revoked_at).</li>
+<li><code>records</code> (<code>user_id</code>, <code>record_type</code>, <code>record_id</code>, <code>version</code>, <code>nonce</code>, <code>ciphertext</code>,
+<code>created_at</code>, <code>updated_at</code>, <code>deleted_at</code>). <strong>No plaintext health columns.</strong></li>
+<li><code>audit</code> (event type, actor, timestamp, request id; no payload).</li>
+</ul>
+</li>
+<li>Enable RLS on every table. Policies: a user can select/insert/update only rows with
+their <code>user_id</code>; service role is server-only.</li>
+<li>Add tests that a second user cannot read the first user&#39;s rows.</li>
+<li><strong>Gate:</strong> RLS tests pass; a manual query with the anon key returns zero rows.</li>
+</ul>
+<h3>Phase 4 — Auth (optional) and OAuth</h3>
+<p>Skip this phase entirely if you choose passphrase-only E2EE backup. If you need accounts:</p>
+<ul>
+<li>Configure the OAuth consent screen (human): app name, support email, authorized
+domains, privacy-policy URL, scopes.</li>
+<li>Create an <strong>Android OAuth client ID</strong> (human):<ul>
+<li>Package name: <code>com.sakhi.app.sakhi</code>.</li>
+<li>Add the <strong>debug</strong> and <strong>release</strong> SHA-1 fingerprints.</li>
+<li>Add SHA-256 too; some Google flows and future tooling use it.</li>
+</ul>
+</li>
+<li>Create a <strong>web client ID</strong> if the server verifies ID tokens. The web client secret stays
+server-side; the Android app is a public client and must not contain a secret.</li>
+<li>If iOS is added later: create an iOS client ID with bundle ID
+<code>com.sakhi.app.sakhi</code> and the App Store team ID.</li>
+<li><strong>Play Console is not used.</strong> Do not enroll in Play App Signing for this launch. If Play
+is used later, add Play&#39;s app-signing SHA-1 at that time.</li>
+<li><strong>Gate:</strong> a real device can sign in with a debug build and a release build; a wrong
+SHA-1 fails with a clear error; no client secret is in the app.</li>
+</ul>
+<h4>Getting SHA-1/SHA-256 without Play Console</h4>
+<p>Run locally; do not paste the keystore or passwords into chat.</p>
+<pre><code class="language-bash"># Release keystore (path and alias are examples; use your own)
+keytool -list -v -keystore sakhi-release.jks -alias sakhi
+
+# Debug keystore (default on most machines)
+keytool -list -v -keystore ~/.android/debug.keystore \
+  -alias androiddebugkey -storepass android -keypass android
+</code></pre>
+<p>On Windows, the debug keystore is usually
+<code>%USERPROFILE%\.android\debug.keystore</code>. Copy the <strong>SHA1</strong> and <strong>SHA-256</strong> lines into the
+Android OAuth client in Google Cloud Console. The client ID is public; the keystore is
+not.</p>
+<h3>Phase 5 — E2EE key design</h3>
+<p>This is the part that decides whether the privacy claim is true. See §5 for the detailed
+design. <strong>Gate:</strong> an independent reviewer signs off before any real user data is uploaded.</p>
+<h3>Phase 6 — Sync API</h3>
+<ul>
+<li>Implement <code>push</code>, <code>pull</code>, <code>delete</code>, and <code>status</code> behind the <code>SyncGateway</code> interface.</li>
+<li>Authenticate every request; derive <code>user_id</code> from the session, never from the request
+body.</li>
+<li>Enforce per-user rate limits and payload size limits.</li>
+<li>Reject plaintext-looking fields; the API accepts only opaque ciphertext + metadata.</li>
+<li>Use idempotency keys for retries; version every record; tombstones for deletes.</li>
+<li>Do not log request bodies, query strings with tokens, or ciphertext.</li>
+<li><strong>Gate:</strong> a second user cannot read or overwrite another user&#39;s records; replaying a
+request is idempotent; oversized payloads are rejected.</li>
+</ul>
+<h3>Phase 7 — Export, delete, and restore</h3>
+<ul>
+<li>Implement a local encrypted export (see §6). Test it on a clean install.</li>
+<li>Implement remote delete: mark tombstone, delete ciphertext, delete wrapped device keys,
+schedule backup expiry, confirm to the user.</li>
+<li>Implement account deletion if accounts exist: delete auth identity, ciphertext,
+metadata, and sessions; document the backup expiry window.</li>
+<li><strong>Gate:</strong> delete removes the user&#39;s ciphertext from the primary store; a restore from
+backup cannot resurrect it after the documented window; the user gets a clear
+confirmation.</li>
+</ul>
+<h3>Phase 8 — Security review and penetration test</h3>
+<ul>
+<li>Write the threat model and scope (see §8).</li>
+<li>Hire an independent firm (human). Use a staging environment with synthetic data.</li>
+<li>Fix findings; retest. Do not claim “audited” until the report is received and the
+critical/high findings are closed or explicitly accepted.</li>
+<li><strong>Gate:</strong> no open critical/high finding without a written risk acceptance.</li>
+</ul>
+<h3>Phase 9 — Legal and privacy review</h3>
+<ul>
+<li>Draft the privacy policy, terms, DPIA, subprocessor list, and retention schedule.</li>
+<li>Counsel reviews (human). Publish only after sign-off.</li>
+<li><strong>Gate:</strong> the published policy matches the actual data flow, including metadata and
+backups.</li>
+</ul>
+<h3>Phase 10 — Beta rollout</h3>
+<ul>
+<li>Put cloud mode behind a feature flag; default off.</li>
+<li>Invite a small beta group; collect feedback without analytics SDKs (email/form).</li>
+<li>Monitor errors, latency, and deletion/restore success — not health payloads.</li>
+<li><strong>Gate:</strong> local mode still works with the cloud flag off and with the network disabled.</li>
+</ul>
+<hr>
+<h2>5. E2EE key design (client-held keys; server never sees plaintext)</h2>
+<p>This is a design sketch, not a claim that it is implemented. Use a vetted crypto library;
+do not hand-roll primitives.</p>
+<h3>5.1 Key hierarchy</h3>
+<pre><code>User passphrase (never sent)
+        │
+        ▼
+Argon2id (salt, memory, iterations, parallelism)
+        │
+        ▼
+KEK (key-encryption key, 256-bit)
+        │
+        ▼
+Wrapped DEK (data-encryption key, random 256-bit)
+        │
+        ▼
+Record encryption: AES-256-GCM or XChaCha20-Poly1305
+</code></pre>
+<ul>
+<li><strong>DEK:</strong> random 256-bit per user, generated on the device. It encrypts records.</li>
+<li><strong>KEK:</strong> derived from the user&#39;s passphrase with Argon2id and a random salt. It wraps
+the DEK. The passphrase and KEK never leave the device.</li>
+<li><strong>Wrapped DEK:</strong> stored on the server so a new device can fetch it — but the server
+cannot unwrap it without the KEK.</li>
+<li><strong>Recovery kit:</strong> optional random 256-bit key, shown once and stored offline. It also
+wraps the DEK. If both the passphrase and the recovery kit are lost, the data is
+unrecoverable. <strong>No server escrow.</strong></li>
+</ul>
+<p><strong>Starting Argon2id parameters:</strong> 64 MiB memory, 3 iterations, 1 lane. Benchmark on a
+low-end Android phone; increase memory before increasing iterations if startup is slow.
+Store the parameters with the wrapped key so future devices can derive the same KEK.</p>
+<h3>5.2 Record encryption</h3>
+<ul>
+<li>Encrypt each record (or a small batch) with the DEK.</li>
+<li>Use a fresh random nonce per message: 12 bytes for AES-GCM, 24 bytes for XChaCha20.</li>
+<li>Bind context with AAD: <code>user_id | record_type | record_id | version</code>.</li>
+<li>Store <code>nonce</code>, <code>ciphertext</code>, <code>mac</code> (if not included), <code>version</code>, and timestamps.</li>
+<li>Never reuse a nonce with the same key. If a nonce is reused, rotate the DEK.</li>
+<li>Use a versioned envelope so the format can evolve without ambiguity.</li>
+</ul>
+<h3>5.3 Multi-device</h3>
+<ul>
+<li>Each device generates an X25519 key pair. The private key stays in secure storage.</li>
+<li>The DEK is wrapped for each device’s public key (or derived from the passphrase on
+each device). The server stores the wrapped DEK per device.</li>
+<li>Enrolling a new device requires either the passphrase/recovery kit or approval from an
+existing device. Do not let a new device silently enroll with only an account login.</li>
+<li>Revoking a device deletes its wrapped DEK and its session. It cannot erase data the
+device already decrypted.</li>
+<li>Rotate the DEK after a device is lost if the threat model warrants it; re-encrypt and
+delete old ciphertext.</li>
+</ul>
+<h3>5.4 What the server sees (be honest)</h3>
+<p>Even with E2EE, the server sees:</p>
+<ul>
+<li>an opaque user ID and device IDs;</li>
+<li>record types, record IDs, versions, and timestamps;</li>
+<li>ciphertext sizes (which can leak activity patterns);</li>
+<li>IP addresses and request times in transit logs (unless minimized);</li>
+<li>billing/account metadata if accounts exist.</li>
+</ul>
+<p>Do <strong>not</strong> say “the server stores nothing.” Say “the server stores encrypted blobs and
+minimal metadata; it cannot read your health logs.”</p>
+<h3>5.5 What breaks E2EE</h3>
+<ul>
+<li>A server-held recovery key or “admin decrypt” path.</li>
+<li>Server-side search, moderation, AI, or analytics on plaintext.</li>
+<li>Logging request bodies or decrypted payloads.</li>
+<li>Putting the DEK or KEK in an analytics event, crash report, or support bundle.</li>
+<li>Reusing a nonce or a key across users.</li>
+<li>A “password reset” that lets the server re-wrap the DEK without the old key.</li>
+</ul>
+<hr>
+<h2>6. Backup, restore, and disaster recovery</h2>
+<h3>6.1 Local encrypted export</h3>
+<ul>
+<li>Format: magic header (<code>SAKHI1</code>), format version, KDF name/params, salt, nonce,
+ciphertext, MAC.</li>
+<li>Encrypt with a key derived from a user passphrase (Argon2id) or a generated recovery key.</li>
+<li>Include cycles, daily logs, symptoms, and settings needed to restore.</li>
+<li><strong>Exclude</strong> partner private keys by default; re-pairing is safer than exporting keys.</li>
+<li>Test: clean install + import; wrong passphrase; truncated file; version mismatch.</li>
+</ul>
+<h3>6.2 Server backups</h3>
+<ul>
+<li>Enable provider point-in-time recovery if available; otherwise daily snapshots.</li>
+<li>Encrypt backups at rest; restrict access to a break-glass role.</li>
+<li>Set a retention window (for example 7–30 days) and document it.</li>
+<li>Test a restore quarterly into a staging project.</li>
+<li><strong>Crypto-shredding:</strong> deleting the wrapped DEK makes ciphertext unreadable, but backups
+may still contain the wrapped DEK until they expire. Document that window.</li>
+</ul>
+<h3>6.3 Targets (examples, not promises)</h3>
+<ul>
+<li><strong>RPO:</strong> 24 hours for beta; 1 hour if the provider supports PITR.</li>
+<li><strong>RTO:</strong> 4 hours for beta; 1 hour for a paid tier.</li>
+<li>Write them down, measure them, and do not advertise them until tested.</li>
+</ul>
+<hr>
+<h2>7. Secrets, FCM, email, and hosting</h2>
+<h3>7.1 Secrets</h3>
+<ul>
+<li><code>.env</code> is gitignored; <code>.env.example</code> contains placeholders only.</li>
+<li>Use GitHub Actions secrets for CI; Supabase vault/Google Secret Manager for runtime.</li>
+<li>Separate dev/staging/prod secrets. Do not reuse the production service-role key in
+staging.</li>
+<li>Service-role keys are server-side only. Never ship them in the Flutter app; assume any
+key in a mobile binary is extractable.</li>
+<li>Enable secret scanning and push protection. If a secret is committed, rotate it first,
+then clean history.</li>
+<li><strong>Never ask a human to paste a secret into chat.</strong> Ask for the secret&#39;s name and where
+it is stored.</li>
+</ul>
+<h3>7.2 FCM (only if cloud push is added)</h3>
+<ul>
+<li>The current app uses <strong>local notifications only</strong>; it does not need FCM.</li>
+<li>If added: create a Firebase project, register the Android app with package
+<code>com.sakhi.app.sakhi</code> and the release SHA-1/SHA-256, download <code>google-services.json</code>
+(configuration, not a secret), and keep the server key/service account server-side.</li>
+<li>Push payloads must not contain cycle details. Use generic copy (“a reminder is
+waiting”) and let the app fetch/decrypt locally.</li>
+<li>Register/rotate/delete FCM tokens on logout/device revoke. A token is metadata.</li>
+<li>Document the Google dependency and the privacy impact.</li>
+</ul>
+<h3>7.3 Transactional email</h3>
+<ul>
+<li>Use only for account security or deletion confirmations, not marketing.</li>
+<li>Configure SPF, DKIM, and DMARC; verify the domain.</li>
+<li>Do not put cycle data in email subject lines or bodies.</li>
+<li>Provide a privacy contact and a deletion path.</li>
+</ul>
+<h3>7.4 Website and app hosting</h3>
+<ul>
+<li>Static site on Cloudflare Pages/Netlify/GitHub Pages; no analytics script.</li>
+<li>API on Supabase Edge Functions or a minimal service with rate limits and a WAF.</li>
+<li>TLS managed by the host; HSTS; redirect HTTP to HTTPS.</li>
+<li>Publish the privacy policy, security contact, and a clear “cloud is optional” page.</li>
+<li>If the site offers an APK download, publish a SHA-256 checksum and signing certificate
+fingerprint so users can verify the build.</li>
+</ul>
+<hr>
+<h2>8. Legal, privacy, audit, pen test, and incident response</h2>
+<h3>8.1 Legal/privacy review</h3>
+<p>This is <strong>not legal advice</strong>. Get counsel for the jurisdictions you serve.</p>
+<ul>
+<li><strong>India — DPDP Act 2023:</strong> consent, purpose limitation, data minimization, retention,
+breach notification, and children&#39;s data (under-18 processing has special rules). Health
+data is sensitive; do not assume a generic privacy policy is enough.</li>
+<li><strong>EU — GDPR:</strong> health data is a special category (Art. 9); explicit consent, DPIA,
+records of processing, DPO/representative if applicable, and transfer safeguards.</li>
+<li><strong>Privacy policy must state:</strong> what is collected (ciphertext, metadata), why, legal
+basis, retention, subprocessors, transfers, user rights, security, children, contact,
+and changes.</li>
+<li><strong>Terms must state:</strong> not medical advice, eligibility, acceptable use, account
+termination (if accounts), liability limits, governing law.</li>
+<li><strong>DPAs:</strong> sign data-processing agreements with Supabase, the host, email, and any
+subprocessor.</li>
+<li><strong>Data residency:</strong> choose a region and disclose it. Do not replicate health ciphertext
+across regions without a transfer review.</li>
+</ul>
+<h3>8.2 Security audit and penetration test</h3>
+<p>Scope at minimum:</p>
+<ul>
+<li>authentication and session handling;</li>
+<li>authorization and RLS (horizontal/vertical privilege escalation);</li>
+<li>E2EE implementation, nonce handling, key wrapping, recovery;</li>
+<li>export/import and deletion;</li>
+<li>rate limiting, payload limits, replay/idempotency;</li>
+<li>injection, SSRF, deserialization, file upload;</li>
+<li>mobile storage, logs, backups, and crash reports;</li>
+<li>dependency and supply-chain risk.</li>
+</ul>
+<p>Rules of engagement: staging only, synthetic data, written authorization, test accounts,
+a named contact, and a retest after fixes. Do not claim “pen-tested” until the report and
+retest exist.</p>
+<h3>8.3 Incident response</h3>
+<ul>
+<li>Severity levels: data exposure, key compromise, auth bypass, availability, billing.</li>
+<li>On-call owner and backup; contact tree; status page.</li>
+<li>Containment: revoke keys, disable the affected endpoint, rotate secrets, invalidate
+sessions.</li>
+<li><strong>Key compromise is different from ciphertext exposure.</strong> If a DEK is exposed, rotate
+it and re-encrypt; if only ciphertext is exposed, the E2EE claim may still hold.</li>
+<li>Notifications: follow counsel and applicable law. GDPR has a 72-hour regulator
+notification window; DPDP has its own process. Do not guess — verify.</li>
+<li>Postmortem: timeline, impact, root cause, fixes, and user-facing copy. No health data in
+the report.</li>
+</ul>
+<hr>
+<h2>9. Cost estimates (estimates only — get quotes)</h2>
+<p>These are <strong>planning estimates in USD</strong>, not quotes. Region, traffic, retention, and vendor
+change the numbers.</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th align="right">One-time</th>
+<th align="right">Monthly</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Domain</td>
+<td align="right">$10–20 / year</td>
+<td align="right">—</td>
+<td>Registrar + privacy WHOIS</td>
+</tr>
+<tr>
+<td>Supabase</td>
+<td align="right">—</td>
+<td align="right">$0–25</td>
+<td>Free tier for prototype; Pro for backups/limits</td>
+</tr>
+<tr>
+<td>Managed Postgres (alternative)</td>
+<td align="right">—</td>
+<td align="right">$15–60</td>
+<td>Small instance + storage + backups</td>
+</tr>
+<tr>
+<td>Object storage</td>
+<td align="right">—</td>
+<td align="right">$1–10</td>
+<td>Ciphertext blobs; lifecycle rules</td>
+</tr>
+<tr>
+<td>Website hosting</td>
+<td align="right">—</td>
+<td align="right">$0–20</td>
+<td>Static host; free tiers common</td>
+</tr>
+<tr>
+<td>Transactional email</td>
+<td align="right">—</td>
+<td align="right">$0–20</td>
+<td>Low volume; domain verification</td>
+</tr>
+<tr>
+<td>FCM</td>
+<td align="right">—</td>
+<td align="right">$0</td>
+<td>Only if cloud push is added</td>
+</tr>
+<tr>
+<td>TLS</td>
+<td align="right">—</td>
+<td align="right">$0</td>
+<td>Managed certificates</td>
+</tr>
+<tr>
+<td>Security audit</td>
+<td align="right">$2,000–10,000</td>
+<td align="right">—</td>
+<td>Scope-dependent</td>
+</tr>
+<tr>
+<td>Penetration test</td>
+<td align="right">$3,000–15,000</td>
+<td align="right">—</td>
+<td>Independent firm; retest may cost extra</td>
+</tr>
+<tr>
+<td>Legal/privacy review</td>
+<td align="right">$500–5,000</td>
+<td align="right">—</td>
+<td>Jurisdiction-dependent; not legal advice</td>
+</tr>
+<tr>
+<td><strong>Pre-launch total</strong></td>
+<td align="right"><strong>~$5,000–30,000</strong></td>
+<td align="right">—</td>
+<td>Dominated by audit/pen test/legal</td>
+</tr>
+<tr>
+<td><strong>Ongoing at beta scale</strong></td>
+<td align="right">—</td>
+<td align="right"><strong>~$0–100</strong></td>
+<td>Before support/on-call staff</td>
+</tr>
+</tbody></table>
+<p>Add staff time, on-call, insurance, and any compliance certification separately. Do not
+put these estimates in marketing copy.</p>
+<hr>
+<h2>10. Blocked without credentials vs scaffoldable</h2>
+<h3>An agent can scaffold</h3>
+<ul>
+<li>Architecture and data-flow diagrams for the cloud seam.</li>
+<li>Postgres schema, RLS policies, and migration tests (as code).</li>
+<li><code>SyncGateway</code> interface, local no-op implementation, and client tests.</li>
+<li>E2EE protocol design, envelope format, test vectors, and negative tests.</li>
+<li>Export/import format and restore tests.</li>
+<li>CI templates, <code>.env.example</code> placeholders, secret-scanning config.</li>
+<li>Threat model, DPIA outline, privacy-policy draft, incident-response runbook.</li>
+<li>DNS record plan, OAuth scope list, SHA-1/SHA-256 instructions.</li>
+<li>Cost model and vendor comparison.</li>
+</ul>
+<h3>Blocked until a human acts</h3>
+<ul>
+<li>Creating Google Cloud/Supabase/registrar/email/Firebase accounts.</li>
+<li>Accepting terms, billing, tax, and budget approval.</li>
+<li>OAuth consent-screen configuration and verification.</li>
+<li>Generating and safeguarding the release keystore; adding SHA-1/SHA-256.</li>
+<li>Buying the domain and changing DNS.</li>
+<li>Provisioning the database and setting its password.</li>
+<li>Creating secrets in CI/vaults and rotating them.</li>
+<li>Hiring and authorizing the audit/pen test.</li>
+<li>Legal review and sign-off.</li>
+<li>Store signing/listing if that ever happens.</li>
+</ul>
+<p><strong>If you are an agent reading this:</strong> stop at a blocked step and ask the human to perform
+it. Do not invent credentials, fake a verification, or paste a secret into the repo to
+“make it work.”</p>
+<hr>
+<h2>11. Launch checklist</h2>
+<ul>
+<li><input disabled="" type="checkbox"> Cloud mode is behind a feature flag, default <strong>off</strong>.</li>
+<li><input disabled="" type="checkbox"> Local mode works with the network disabled and no account.</li>
+<li><input disabled="" type="checkbox"> E2EE design reviewed; server has no plaintext health columns.</li>
+<li><input disabled="" type="checkbox"> RLS tests pass; a second user cannot read another user&#39;s rows.</li>
+<li><input disabled="" type="checkbox"> Export/import tested on a clean install; wrong passphrase and truncated file fail
+safely.</li>
+<li><input disabled="" type="checkbox"> Remote delete removes ciphertext; backup expiry documented.</li>
+<li><input disabled="" type="checkbox"> Secrets are in CI/vaults, not the repo; secret scanning is on.</li>
+<li><input disabled="" type="checkbox"> OAuth (if used) works on debug and release builds; no client secret in the app.</li>
+<li><input disabled="" type="checkbox"> Play Console is <strong>not</strong> used for this launch.</li>
+<li><input disabled="" type="checkbox"> TLS/HSTS configured; no analytics script on the website.</li>
+<li><input disabled="" type="checkbox"> Privacy policy, terms, DPIA, and subprocessor list reviewed by counsel.</li>
+<li><input disabled="" type="checkbox"> Pen test completed; critical/high findings closed or accepted in writing.</li>
+<li><input disabled="" type="checkbox"> Incident-response runbook and on-call owner exist.</li>
+<li><input disabled="" type="checkbox"> Cost alerts and a spend cap are set.</li>
+<li><input disabled="" type="checkbox"> <code>ARCHITECTURE.md</code>, <code>PRIVACY_ARCHITECTURE.md</code>, <code>CLAIM_AUDIT.md</code>, and <code>ROADMAP.md</code>
+updated to say “shipped” only if it is true.</li>
+</ul>
+<hr>
+<h2>12. What not to do</h2>
+<ul>
+<li><strong>Do not</strong> put a service-role key, OAuth client secret, database password, keystore, or
+recovery key in the Flutter app, the repo, chat, or a screenshot.</li>
+<li><strong>Do not</strong> use Play Console for launch or for the SHA-1.</li>
+<li><strong>Do not</strong> claim “zero data retention,” “no data stored,” or “the server can’t see
+anything” if the server stores ciphertext and metadata.</li>
+<li><strong>Do not</strong> add server-side AI, search, or moderation to an E2EE store and call it
+private.</li>
+<li><strong>Do not</strong> make cloud the default, require an account for local use, or upload before
+explicit consent.</li>
+<li><strong>Do not</strong> log request bodies, decrypted payloads, or health data.</li>
+<li><strong>Do not</strong> hand-roll crypto or reuse nonces.</li>
+<li><strong>Do not</strong> advertise “audited” or “pen-tested” before the report and retest exist.</li>
+<li><strong>Do not</strong> use a personal account with no recovery plan for production infrastructure.</li>
+</ul>
+<hr>
+<p><em>This runbook is for a future optional cloud mode. Sakhi today has no server, no account,
+and no cloud sync. Not medical advice. Not a store release. Get legal and security review
+before handling real health data on a server.</em></p>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="../../docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="../../index.html">Home</a> · <a href="../../docs.html">Docs</a> · <a href="../../research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body>
+</html>

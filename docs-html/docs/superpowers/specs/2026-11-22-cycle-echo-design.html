@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cycle Echo — design spec (2026-11-22) · Sakhi docs</title>
+<meta name="description" content="&amp;quot;Your own days, explained.&amp;quot; A period tracker can tell you a date; Echo tells you what your own entries show, with the evidence attached. It makes a pr" />
+<link rel="canonical" href="https://your-domain/docs-html/docs/superpowers/specs/2026-11-22-cycle-echo-design.html" />
+<meta property="og:title" content="Cycle Echo — design spec (2026-11-22) · Sakhi docs" />
+<meta property="og:description" content="&amp;quot;Your own days, explained.&amp;quot; A period tracker can tell you a date; Echo tells you what your own entries show, with the evidence attached. It makes a pr" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://your-domain/docs-html/docs/superpowers/specs/2026-11-22-cycle-echo-design.html" />
+<meta name="twitter:card" content="summary" />
+<meta name="robots" content="index,follow" />
+<link rel="stylesheet" href="../../../../site.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Cycle Echo — design spec (2026-11-22)","description":"&quot;Your own days, explained.&quot; A period tracker can tell you a date; Echo tells you what your own entries show, with the evidence attached. It makes a pr","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"},"publisher":{"@type":"Organization","name":"Sakhi (working title)"}}</script>
+<style>
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
+.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="../../../../index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="../../../../index.html">Home</a></li><li><a href="../../../../apk.html">Get the beta</a></li><li><a href="../../../../docs.html">Docs</a></li><li><a href="../../../../research.html">Research</a></li></ul></nav></header>
+<main id="main">
+<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="../../../../docs.html">Docs</a> / Cycle Echo — design spec (2026-11-22)</p>
+<article class="doc">
+<h1>Cycle Echo — design spec (2026-11-22)</h1>
+<h2>Concept</h2>
+<p>&quot;Your own days, explained.&quot; A period tracker can tell you a date; Echo tells
+you what your own entries show, with the evidence attached. It makes a private
+tracker feel like a companion that reasons, without a cloud model or a medical
+claim.</p>
+<h2>Data flow</h2>
+<ol>
+<li><code>DailyLogDao.watchAll()</code> and <code>watchAllSymptoms()</code> stream local rows.</li>
+<li><code>echoReportProvider</code> maps Drift rows into pure <code>EchoLog</code> objects and joins
+symptom names by <code>dailyLogId</code>.</li>
+<li><code>buildEchoReport()</code> (pure Dart, no Flutter/Drift) assigns each log a cycle
+index and phase, then applies four deterministic rules.</li>
+<li><code>EchoScreen</code> at <code>/echo</code> renders the report; Insights links to it.</li>
+</ol>
+<h2>Rules (no ML, no black box)</h2>
+<ul>
+<li><strong>Mood by phase:</strong> a phase needs at least 3 logged mood days and must differ
+from the user&#39;s overall mood mean by at least 0.6 (5-point scale).</li>
+<li><strong>Sleep and mood:</strong> at least 3 days each above/below 7 hours, with a 0.6
+difference in mean mood. Stated as association, never cause.</li>
+<li><strong>Symptom by phase:</strong> at least 2 occurrences in the same phase across at
+least 2 distinct cycles, and a majority of that symptom&#39;s days in that
+phase.</li>
+<li><strong>Energy trend:</strong> first logged cycle vs later ones, at least 3 days each,
+difference at least 0.7.</li>
+<li><strong>Gate:</strong> fewer than 2 period starts or fewer than 6 daily logs → no
+insights; an explicit &quot;keep logging&quot; card.</li>
+</ul>
+<p>Every insight carries <code>evidence</code> (exact date + logged value), a confidence
+label (<code>clear</code> for 4+ days, <code>possible</code> for 2–3) and a non-medical suggestion.</p>
+<h2>Safety constraints</h2>
+<ul>
+<li>No diagnosis, risk score, probability or hormone measurement.</li>
+<li>No network calls, no analytics, no new permissions.</li>
+<li>Copy is hedged: &quot;in your logged days&quot;, &quot;association, not proof of cause&quot;.</li>
+<li>Banned-phrase regression test covers PCOS score, risk score, probability,
+hormone-level claims and guarantees.</li>
+</ul>
+<h2>Verification</h2>
+<ul>
+<li><code>test/cycle_echo_test.dart</code>: data gate, all four rules with evidence,
+banned-phrase scan, determinism.</li>
+<li>Full suite after integration: 245 passed / 4 skipped / 0 failed;
+<code>flutter analyze</code> clean; goldens regenerated for the new Insights card.</li>
+</ul>
+<h2>Non-goals for this version</h2>
+<p>No cloud inference, no BYOK model, no symptom prediction, no export, no
+diagnosis, no push notification about an insight.</p>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="../../../../docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="../../../../index.html">Home</a> · <a href="../../../../docs.html">Docs</a> · <a href="../../../../research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body>
+</html>

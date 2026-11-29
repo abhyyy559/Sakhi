@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fixes from your device report · Sakhi docs</title>
+<meta name="description" content="You reported Cause found Fix Prediction showed ~55 days averageCycleLength accepted intervals up to 90 days and used a plain mean, so one bad/isolated cycle c" />
+<link rel="canonical" href="https://your-domain/docs-html/docs/USER_REPORTED_FIXES.html" />
+<meta property="og:title" content="Fixes from your device report · Sakhi docs" />
+<meta property="og:description" content="You reported Cause found Fix Prediction showed ~55 days averageCycleLength accepted intervals up to 90 days and used a plain mean, so one bad/isolated cycle c" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://your-domain/docs-html/docs/USER_REPORTED_FIXES.html" />
+<meta name="twitter:card" content="summary" />
+<meta name="robots" content="index,follow" />
+<link rel="stylesheet" href="../../site.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Fixes from your device report","description":"You reported Cause found Fix Prediction showed ~55 days averageCycleLength accepted intervals up to 90 days and used a plain mean, so one bad/isolated cycle c","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"},"publisher":{"@type":"Organization","name":"Sakhi (working title)"}}</script>
+<style>
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
+.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="../../index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="../../index.html">Home</a></li><li><a href="../../apk.html">Get the beta</a></li><li><a href="../../docs.html">Docs</a></li><li><a href="../../research.html">Research</a></li></ul></nav></header>
+<main id="main">
+<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="../../docs.html">Docs</a> / Fixes from your device report</p>
+<article class="doc">
+<h1>Fixes from your device report</h1>
+<table>
+<thead>
+<tr>
+<th>You reported</th>
+<th>Cause found</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Prediction showed ~55 days</td>
+<td><code>averageCycleLength</code> accepted intervals up to 90 days and used a plain mean, so one bad/isolated cycle could push the estimate weeks out</td>
+<td>Only plausible 20–45 day intervals are used, and a <strong>median</strong> of the last three replaces the mean; &gt;21 days late now reads &quot;Overdue — log a new period&quot; instead of a precise-looking huge number</td>
+</tr>
+<tr>
+<td>PIN confirm needed backspacing all digits</td>
+<td><code>_SetPinSheet</code> stored the first PIN but did not reset <code>PinPad</code></td>
+<td>The pad now clears itself the moment four digits are complete and asks for confirmation</td>
+</tr>
+<tr>
+<td>Biometric unlock unreliable</td>
+<td>Auto-prompt used <code>biometricOnly: true</code> only, which fails on reboot/no-enrollment devices</td>
+<td>Cold-start/resume now tries biometrics and falls back to the device credential; the explicit &quot;Use biometrics&quot; button stays biometric-only</td>
+</tr>
+<tr>
+<td>Health Connect not working</td>
+<td>Permission sheet was requested one data type at a time</td>
+<td>All four read permissions are now requested in one OS call</td>
+</tr>
+<tr>
+<td>Dark mode was pink/warm and poorly aligned</td>
+<td>Dark theme used plum/plum-tinted surfaces and warm greys (<code>#150A10</code>, <code>#C9A3B4</code>)</td>
+<td>True black <code>#000000</code> surfaces, <code>#101010</code> cards, neutral white/grey text; phase colours remain the only accent; warm hard-coded greys in Home/Log/Calendar/Insights replaced with neutral ones</td>
+</tr>
+</tbody></table>
+<h2>Verification</h2>
+<ul>
+<li><code>flutter test --no-pub</code> → <strong>257 passed / 4 skipped / 0 failed</strong></li>
+<li><code>flutter analyze --no-pub</code> → No issues found</li>
+<li>All 16 goldens regenerated after the dark-mode change.</li>
+</ul>
+<h2>Health Connect (second pass)</h2>
+<p>The plugin&#39;s Android 14+ requirements were missing. Fixed:</p>
+<ul>
+<li><code>MainActivity</code> now extends <code>FlutterFragmentActivity</code> (needed for
+<code>registerForActivityResult</code> permission requests).</li>
+<li>Declared <code>ACTIVITY_RECOGNITION</code> and requested it at runtime before steps.</li>
+<li>Added the <code>ACTION_SHOW_PERMISSIONS_RATIONALE</code> intent-filter and the
+<code>ViewPermissionUsageActivity</code> alias required by Health Connect.</li>
+<li>All four read permissions are requested in one OS call.</li>
+</ul>
+<h2>Onboarding status bar (emulator pass)</h2>
+<p>Walking the real emulator found one visible defect: step 1 is a black
+cinematic cover, but steps 2–5 are cream. The transparent <code>AppBar</code> made
+Flutter infer a dark surface, so the clock and battery stayed white and
+disappeared on the cream steps. The onboarding scaffold now sets the
+status/navigation bar style from the current page, not the app theme.</p>
+<h2>Calendar smear (emulator pass)</h2>
+<p>A device screenshot showed Nov 1–10 painted as menstrual, with only Nov 5
+follicular. Cause: the QA seed had a start on Nov 6 while onboarding logged
+Oct 31. Six days apart, both rows rendered as &quot;day 1&quot;, so the calendar
+restarted the five-day menstrual phase mid-period. Fixed in three places:</p>
+<ul>
+<li><strong>Display:</strong> starts less than ten days apart collapse to the earliest one
+(<code>collapsePeriodStarts</code>). Calendar, Home, the Log header, Insights and the
+partner summary all use the collapsed start, so they agree on the cycle day.</li>
+<li><strong>Write:</strong> <code>CycleRepository.addCycle</code> rejects a start within ten days of an
+existing one with a typed, user-safe <code>CycleLogException</code>; same-day
+duplicates and future dates use the same path.</li>
+<li><strong>Repair:</strong> the Log screen now offers <strong>Delete this period log</strong>, with a
+confirmation dialog, so a mistyped or duplicate start can be removed without
+wiping daily check-ins.</li>
+</ul>
+<p>Verified on the emulator against the exact dataset that produced the
+screenshot: November renders Nov 1–4 menstrual, Nov 5–12 follicular,
+Nov 13–15 ovulatory; day 30 reads &quot;1 day late&quot; instead of &quot;Day 30 of 29&quot;, and
+Home/Calendar/Log all report day 30.</p>
+<h2>Honest limits on these fixes</h2>
+<ul>
+<li><strong>Emulator-verified, not phone-verified.</strong> Biometrics, Health Connect and
+the two-phone partner handshake still need real hardware; the emulator AVD
+has no Health Connect provider and no enrolled biometrics.</li>
+<li>PIN length is still 4 digits (changing to 6 needs a storage migration and is not part of this fix).</li>
+<li>Health Connect still requires a device with the Health Connect provider and granted permissions; the app shows an explicit &quot;not available on this device&quot; state when it is absent.</li>
+<li>Onboarding is intentionally a light &quot;paper&quot; flow after the dark cover; it
+does not switch to the black dark theme. The rest of the app does.</li>
+</ul>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="../../docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="../../index.html">Home</a> · <a href="../../docs.html">Docs</a> · <a href="../../research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body>
+</html>

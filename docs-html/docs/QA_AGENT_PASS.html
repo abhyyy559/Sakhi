@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QA agent pass — 2026-11-21 · Sakhi docs</title>
+<meta name="description" content="Four parallel read only test agents audited the app before the motion graphics screen work begins. All targeted suites passed; the findings below were fixed b" />
+<link rel="canonical" href="https://your-domain/docs-html/docs/QA_AGENT_PASS.html" />
+<meta property="og:title" content="QA agent pass — 2026-11-21 · Sakhi docs" />
+<meta property="og:description" content="Four parallel read only test agents audited the app before the motion graphics screen work begins. All targeted suites passed; the findings below were fixed b" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://your-domain/docs-html/docs/QA_AGENT_PASS.html" />
+<meta name="twitter:card" content="summary" />
+<meta name="robots" content="index,follow" />
+<link rel="stylesheet" href="../../site.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"QA agent pass — 2026-11-21","description":"Four parallel read only test agents audited the app before the motion graphics screen work begins. All targeted suites passed; the findings below were fixed b","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"},"publisher":{"@type":"Organization","name":"Sakhi (working title)"}}</script>
+<style>
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
+.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="../../index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="../../index.html">Home</a></li><li><a href="../../apk.html">Get the beta</a></li><li><a href="../../docs.html">Docs</a></li><li><a href="../../research.html">Research</a></li></ul></nav></header>
+<main id="main">
+<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="../../docs.html">Docs</a> / QA agent pass — 2026-11-21</p>
+<article class="doc">
+<h1>QA agent pass — 2026-11-21</h1>
+<p>Four parallel read-only test agents audited the app before the motion-graphics
+screen work begins. All targeted suites passed; the findings below were fixed
+by the lead and covered with regression tests where practical.</p>
+<table>
+<thead>
+<tr>
+<th>Agent</th>
+<th>Scope</th>
+<th>Tests run</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A</td>
+<td>Cycle math, flags, logging, doctor PDF, hormones, Health Connect, supplies</td>
+<td>cycle_math, cycle_phase, irregularity_flags, doctor_report, hormone_curves, phase_hormone, health_connect, supplies, daily_log_dao</td>
+<td>all pass (4 PDF-text tests skip without <code>pdftotext</code>)</td>
+</tr>
+<tr>
+<td>B</td>
+<td>Partner crypto, transport, consent, key lifecycle, UI</td>
+<td>pairing_crypto, partner_summary, partner_repository, partner_transport, partner_sync, partner_ui</td>
+<td>69 pass</td>
+</tr>
+<tr>
+<td>C</td>
+<td>App lock, notifications, routing/roles, onboarding, settings</td>
+<td>app_lock, lockout_persistence, pin_pad, widget, reminder_schedule, user_role, supporter_launch_scenarios, onboarding_age_range</td>
+<td>51 pass</td>
+</tr>
+<tr>
+<td>D</td>
+<td>Architecture, encrypted DB, platform config, CI, test integrity</td>
+<td>database_encryption, daily_log_dao, screenshots</td>
+<td>all pass</td>
+</tr>
+</tbody></table>
+<h2>Fixed after the agent reports</h2>
+<ul>
+<li><strong>Partner summary value-shape validation</strong> — whitelisted fields with wrong-typed values are dropped; partner view falls back to the empty state on corrupt JSON (B NEW-1).</li>
+<li><strong>Ephemeral pairing key cleanup</strong> — deleted on <code>dispose()</code>/quick-exit; duplicate-session guard; promotes this session&#39;s in-memory key instead of the shared slot (B NEW-2/3).</li>
+<li><strong>Partner-expiry reminder no longer suppressed by a log check-in</strong> — log-nudge ID range is now bounded below ID 300 (C N1).</li>
+<li><strong>Suppressed log nudges survive a restart</strong> — persisted in SharedPreferences (C N2).</li>
+<li><strong>Onboarding refreshes the full reminder set</strong> — cycle + partner-expiry (C N3).</li>
+<li><strong>&quot;Forgot PIN?&quot; cannot deadlock on a degraded keystore</strong> — <code>clearLock()</code> is best-effort and still unlocks after device-credential auth (C N4).</li>
+<li><strong>Brute-force counters reset when the PIN changes or lock is removed</strong> (C N5).</li>
+<li><strong>Daily-log notes/mood/energy/sleep can actually be cleared</strong> — repository writes null instead of preserving stale values (A #1).</li>
+<li><strong>Future-dated check-ins and period ends are clamped/rejected</strong> (A #2).</li>
+<li><strong>Insights history uses the shared 14-day bleed cap and non-positive-gap filter</strong> (A #3).</li>
+<li><strong>Predictions use UTC calendar arithmetic (DST-safe)</strong> (A #4).</li>
+<li><strong>Home regularity drops non-positive gaps</strong> (A #5).</li>
+<li><strong>Injected clock used by Calendar, Insights flags and phase screens; deep-link phase parsing is case-insensitive</strong> (A #6/7).</li>
+<li><strong>Bootstrap &quot;Try again&quot; now closes and invalidates the failed DB provider</strong> — a transient open failure can actually recover (D MEDIUM).</li>
+<li><strong>Encryption test sentinel</strong> — replaced the 2-character <code>&#39;42&#39;</code> probe with a long distinctive sentinel; the old assertion could fail on random ciphertext bytes (test flake).</li>
+</ul>
+<h2>Verification after fixes</h2>
+<ul>
+<li><code>flutter test --no-pub</code> → <strong>246 passed / 4 skipped / 0 failed, exit 0</strong></li>
+<li><code>flutter analyze --no-pub</code> → <strong>No issues found!</strong></li>
+<li>Release APK built locally: <code>app/build/app/outputs/flutter-apk/app-release.apk</code> (arm64)</li>
+</ul>
+<h2>Still open (not bugs)</h2>
+<ul>
+<li>Rename + trademark search before any store submission.</li>
+<li>Two-phone partner-mode QA and real-device reminder delivery.</li>
+<li>Motion graphics / screen changes are pending the owner&#39;s assets; no asset wiring was changed in this pass.</li>
+</ul>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="../../docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="../../index.html">Home</a> · <a href="../../docs.html">Docs</a> · <a href="../../research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body>
+</html>

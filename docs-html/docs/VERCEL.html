@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Deploy on Vercel (not deployed here) · Sakhi docs</title>
+<meta name="description" content="Honest status. We have not deployed, created a Vercel account/project, or set any domain. You will change the domain. No secrets are in repo; none should be a" />
+<link rel="canonical" href="https://your-domain/docs-html/docs/VERCEL.html" />
+<meta property="og:title" content="Deploy on Vercel (not deployed here) · Sakhi docs" />
+<meta property="og:description" content="Honest status. We have not deployed, created a Vercel account/project, or set any domain. You will change the domain. No secrets are in repo; none should be a" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://your-domain/docs-html/docs/VERCEL.html" />
+<meta name="twitter:card" content="summary" />
+<meta name="robots" content="index,follow" />
+<link rel="stylesheet" href="../../site.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Deploy on Vercel (not deployed here)","description":"Honest status. We have not deployed, created a Vercel account/project, or set any domain. You will change the domain. No secrets are in repo; none should be a","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"},"publisher":{"@type":"Organization","name":"Sakhi (working title)"}}</script>
+<style>
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
+.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="../../index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="../../index.html">Home</a></li><li><a href="../../apk.html">Get the beta</a></li><li><a href="../../docs.html">Docs</a></li><li><a href="../../research.html">Research</a></li></ul></nav></header>
+<main id="main">
+<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="../../docs.html">Docs</a> / Deploy on Vercel (not deployed here)</p>
+<article class="doc">
+<h1>Deploy on Vercel (not deployed here)</h1>
+<p>Honest status. We have <strong>not</strong> deployed, created a Vercel account/project, or
+set any domain. You will change the domain. No secrets are in repo; none should
+be added in chat.</p>
+<h2>What this repo ships</h2>
+<p>A <strong>static, multi-page site</strong> at repo root (not a single-page app, not a server):</p>
+<ul>
+<li><code>index.html</code> (home; <code>landing.html</code> redirects here)</li>
+<li><code>apk.html</code> — separate, conscious APK download page (limited access, version,
+SHA-256, features + next-version, not Play, not medical, responsive)</li>
+<li><code>docs.html</code>, <code>architecture.html</code>, <code>research.html</code>, <code>changelog.html</code></li>
+<li><code>site.css</code>; <code>vercel.json</code></li>
+<li>content also lives as Markdown in <code>docs/</code>, <code>research/</code>; APK at repo root
+<code>Sakhi-release-arm64.apk</code> (gitignored; <strong>upload it as a static asset</strong> on
+Vercel or link a GitHub Release; not committed)</li>
+</ul>
+<p><strong>Platforms: Android + iOS app; the website itself is static HTML/CSS.</strong></p>
+<h2>Deploy via Vercel CLI (human runs this; needs your Vercel login)</h2>
+<pre><code class="language-sh">npm i -g vercel@latest        # or use npx vercel
+vercel login                  # opens browser; you authenticate
+cd &lt;repo-root&gt;
+vercel                        # preview deploy
+vercel --prod                 # production deploy
+# re-deploy after rebuilding + uploading Sakhi-release-arm64.apk
+</code></pre>
+<ul>
+<li><strong>No build step.</strong> Static files served as-is. <code>cleanUrls</code> on.</li>
+<li><strong>No environment variables required</strong> for a purely static site. Do not paste
+any secret into chat or commit <code>.env</code>. <code>docs/CLOUD_SETUP.md</code> lists what a
+future cloud mode would need (kept in Vercel env / secret manager).</li>
+<li><strong>Custom domain (you will change it):</strong> <code>vercel domains add &lt;your-domain&gt;</code>
+(or Vercel dashboard → Domains), then set the registrar CNAME/A per Vercel
+instructions; add TLS (managed). No domain is hard-coded in the site, but
+fix any absolute links (e.g. GitHub) if you fork. Update <code>docs/CLOUD_SETUP.md</code>
+honesty if you later add a cloud backend.</li>
+</ul>
+<h2>Version tracking</h2>
+<p>App version in <code>app/pubspec.yaml</code> (<code>0.1.0+1</code>); commit recorded on <code>apk.html</code>
+(<code>5cfc369</code>); SHA-256 in <code>Sakhi-release-arm64.apk.sha256</code>, <code>apk.html</code>, home.
+Mirror releases on GitHub + <code>changelog.html</code>. Rebuilding the app → re-upload
+APK → redeploy → <strong>update landing + download page together</strong> (don&#39;t claim a
+version you didn&#39;t build/test). Nothing claims Play/store approval.</p>
+<h2>Not done / blocked</h2>
+<p>No Vercel account, no production deploy, no domain, no secrets provisioned, no
+CI auto-deploy (see <code>docs/CLOUD_SETUP.md</code>, <code>.github/</code>). No server-side AI or
+cloud backend is part of this static site. Partner mode is <strong>not</strong> part of the
+site&#39;s claims and is not internet-enabled (see <code>docs/PARTNER_MODE.md</code>).</p>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="../../docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="../../index.html">Home</a> · <a href="../../docs.html">Docs</a> · <a href="../../research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body>
+</html>

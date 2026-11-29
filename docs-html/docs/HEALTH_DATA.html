@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Imported health data — what Sakhi actually reads, and where it's shown · Sakhi docs</title>
+<meta name="description" content="You were confused; this is the honest map. Not medical. Imported data is read only context, never a diagnosis, never a guarantee, and not “everything.” Sakhi " />
+<link rel="canonical" href="https://your-domain/docs-html/docs/HEALTH_DATA.html" />
+<meta property="og:title" content="Imported health data — what Sakhi actually reads, and where it's shown · Sakhi docs" />
+<meta property="og:description" content="You were confused; this is the honest map. Not medical. Imported data is read only context, never a diagnosis, never a guarantee, and not “everything.” Sakhi " />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://your-domain/docs-html/docs/HEALTH_DATA.html" />
+<meta name="twitter:card" content="summary" />
+<meta name="robots" content="index,follow" />
+<link rel="stylesheet" href="../../site.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Imported health data — what Sakhi actually reads, and where it's shown","description":"You were confused; this is the honest map. Not medical. Imported data is read only context, never a diagnosis, never a guarantee, and not “everything.” Sakhi ","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"},"publisher":{"@type":"Organization","name":"Sakhi (working title)"}}</script>
+<style>
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
+.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="../../index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="../../index.html">Home</a></li><li><a href="../../apk.html">Get the beta</a></li><li><a href="../../docs.html">Docs</a></li><li><a href="../../research.html">Research</a></li></ul></nav></header>
+<main id="main">
+<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="../../docs.html">Docs</a> / Imported health data — what Sakhi actually reads, and where it's shown</p>
+<article class="doc">
+<h1>Imported health data — what Sakhi actually reads, and where it&#39;s shown</h1>
+<p>You were confused; this is the honest map. <strong>Not medical.</strong> Imported data is
+read-only context, never a diagnosis, never a guarantee, and not “everything.”</p>
+<h2>What is actually imported today</h2>
+<h3>Android — Health Connect (read-only, per-type opt-in)</h3>
+<p>Sakhi reads <strong>exactly four types</strong>, read-only, only with explicit permission,
+into the on-device encrypted DB. <code>app/lib/features/health_connect/</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>steps</strong></td>
+<td>count</td>
+<td>daily step total</td>
+</tr>
+<tr>
+<td><strong>sleep</strong></td>
+<td>hours</td>
+<td>last night&#39;s sleep (sessions that ended that day, summed)</td>
+</tr>
+<tr>
+<td><strong>hydration</strong></td>
+<td>liters</td>
+<td>water intake logged in the source app</td>
+</tr>
+<tr>
+<td><strong>exercise</strong></td>
+<td>minutes</td>
+<td>workout sessions that day</td>
+</tr>
+</tbody></table>
+<p><strong>Not imported:</strong> calories burned, heart rate, weight, body temperature,
+resting heart rate, distance, nutrition, SpO2, or “everything.” A request to
+show calories/water/everything is <strong>not built</strong>. “Water count” = hydration
+liters from the source; Sakhi does not invent water.</p>
+<p>Honesty: Android <strong>Activity Recognition</strong> is requested for steps (Health
+Connect silently denies steps otherwise); revocation deletes imported data;
+read-only; nothing is written back to Health Connect; not medical.</p>
+<h3>iOS — HealthKit</h3>
+<p><strong>Not implemented.</strong> iOS builds exist, but <strong>no HealthKit import</strong> ships.
+“iOS users will get it” is <strong>not a current claim</strong>. Apple Health import is a
+<strong>roadmap target</strong>, not built.</p>
+<h2>Which screen?</h2>
+<p>Pick one primary, don&#39;t scatter it.</p>
+<ul>
+<li><strong>Today:</strong> imported data lives on a <strong>dedicated Health Connect screen</strong> +
+a small context card. It is <strong>not</strong> mixed into cycle predictions and <strong>not</strong>
+a medical dashboard. That is honest but it&#39;s “hidden” for casual viewing.</li>
+<li><strong>Recommended (not built here):</strong> keep the <strong>dedicated screen as source of
+truth</strong>, and add a <strong>single read-only “Imported (read-only)” card on
+Insights</strong> (and/or Home) showing only the <strong>4 real fields</strong> + “from Health
+Connect, read-only, not medical.” <strong>Do not</strong> add calories/water we don&#39;t
+import. <strong>Do not</strong> put it behind PIN by default, but offer <strong>discreet /
+hide-on-shared-screen</strong> since it can be sensitive.</li>
+<li><strong>“Inside screen or password/insights are dashboard?”</strong> Clarifying: there is
+no required PIN to <em>see</em> imported data, but app lock can hide everything;
+don&#39;t claim a separate medical dashboard. Keep <strong>one</strong> choice, don&#39;t
+duplicate on many screens.</li>
+</ul>
+<h2>Honesty</h2>
+<ul>
+<li>No “everything that kind of stuff will be getting back.” Only the 4 fields.</li>
+<li>No calories unless a real source field is added + verified.</li>
+<li>No medical interpretation; no diagnosis; not used to guarantee anything.</li>
+<li>Local-first; imported copy is on-device; optional cloud would be separate +
+off by default + not medical.</li>
+</ul>
+<h2>Not done / blocked</h2>
+<p>iOS HealthKit; calorie/heart-rate/weight import; a new dashboard screen;
+verification on a real device + a real source app. User-driven testing.</p>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="../../docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="../../index.html">Home</a> · <a href="../../docs.html">Docs</a> · <a href="../../research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body>
+</html>

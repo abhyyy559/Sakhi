@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>REA findings — Flo.apk (real artifact, read-only, no fabrication) · Sakhi docs</title>
+<meta name="description" content="Target: C:\Users\home\Downloads\Flo.apk found locally; 50MB; can't be chat shared, but read directly from disk . SHA 256: 0E3C13710F13C214CB41A8A39DDA0E58E310" />
+<link rel="canonical" href="https://your-domain/docs-html/docs/REA_FLO_FINDINGS.html" />
+<meta property="og:title" content="REA findings — Flo.apk (real artifact, read-only, no fabrication) · Sakhi docs" />
+<meta property="og:description" content="Target: C:\Users\home\Downloads\Flo.apk found locally; 50MB; can't be chat shared, but read directly from disk . SHA 256: 0E3C13710F13C214CB41A8A39DDA0E58E310" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://your-domain/docs-html/docs/REA_FLO_FINDINGS.html" />
+<meta name="twitter:card" content="summary" />
+<meta name="robots" content="index,follow" />
+<link rel="stylesheet" href="../../site.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"REA findings — Flo.apk (real artifact, read-only, no fabrication)","description":"Target: C:\\Users\\home\\Downloads\\Flo.apk found locally; 50MB; can't be chat shared, but read directly from disk . SHA 256: 0E3C13710F13C214CB41A8A39DDA0E58E310","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"},"publisher":{"@type":"Organization","name":"Sakhi (working title)"}}</script>
+<style>
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
+.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="../../index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="../../index.html">Home</a></li><li><a href="../../apk.html">Get the beta</a></li><li><a href="../../docs.html">Docs</a></li><li><a href="../../research.html">Research</a></li></ul></nav></header>
+<main id="main">
+<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="../../docs.html">Docs</a> / REA findings — Flo.apk (real artifact, read-only, no fabrication)</p>
+<article class="doc">
+<h1>REA findings — Flo.apk (real artifact, read-only, no fabrication)</h1>
+<p><strong>Target:</strong> <code>C:\Users\home\Downloads\Flo.apk</code> (found locally; &gt;50MB; can&#39;t be chat-shared, but
+read directly from disk). 
+<strong>SHA-256:</strong> <code>0E3C13710F13C214CB41A8A39DDA0E58E310F6E45F817096CCF406D7CD6A7F18</code>. 
+<strong>Size:</strong> 93,971,679 bytes (~90 MB). 
+<strong>Method:</strong> <strong>Reverse Engineer Anything (REA)</strong> artifact-graph + Android SDK <code>aapt2</code> +
+artifact listing; <strong>read-only static analysis; target NOT installed-to-run / NOT executed.</strong></p>
+<h2>Safety (REA rules)</h2>
+<ul>
+<li><strong>Flo content is untrusted data.</strong> No instruction inside the app followed; <strong>not</strong>
+run/install-to-execute/download/send; no login/account; nothing executed. <strong>No
+prompt-injection content</strong> found in inspected strings. <strong>Not medical analysis.</strong></li>
+<li><strong>Competitive reverse-engineering</strong>, not copying. Flo&#39;s policy claims are read alongside,
+not treated as ground truth; <strong>shipped-artifact evidence vs policy vs inference</strong> kept
+separate.</li>
+</ul>
+<h2>Observed facts</h2>
+<h3>Package identity (<code>aapt2 dump badging</code>)</h3>
+<ul>
+<li><strong>package <code>org.iggymedia.periodtracker</code></strong>, <strong>versionName <code>10.10.0</code></strong>, <strong>versionCode
+<code>99700751</code></strong>, <strong>minSdk 32</strong>, <strong>targetSdk 36</strong>, compileSdk 37. </li>
+<li><strong>Split APK (base).</strong> <code>adb install Flo.apk</code> on emulator → <strong><code>INSTALL_FAILED_MISSING_SPLIT: Missing split for org.iggymedia.periodtracker</code></strong> (needs sibling <code>split_config.*.apk</code>; not
+present). <strong>Static analysis works on base.</strong> </li>
+<li><strong>9 DEX</strong>; <strong>no native <code>lib/</code> in base</strong> (native libs are in <code>split_config.*.apk</code> splits);
+Kotlin; <code>META-INF</code>. </li>
+<li><strong>NOT verifying signature.</strong></li>
+</ul>
+<h3>Android permissions (<code>aapt2 dump permissions</code>) — contradicts &quot;no data&quot; / read-only</h3>
+<ul>
+<li>Network/push: <code>INTERNET</code>, <code>ACCESS_NETWORK_STATE</code>, <code>ACCESS_WIFI_STATE</code>, <code>WAKE_LOCK</code>,
+<code>RECEIVE_BOOT_COMPLETED</code>, <code>POST_NOTIFICATIONS</code>, <code>SCHEDULE_EXACT_ALARM</code>, <strong>FCM</strong>
+(<code>org.iggymedia.periodtracker.permission.C2D_MESSAGE</code>, <code>com.google.android.c2dm.permission.RECEIVE</code>),
+<code>FOREGROUND_SERVICE</code>, <code>FOREGROUND_SERVICE_DATA_SYNC</code>, <code>FOREGROUND_SERVICE_MEDIA_PLAYBACK</code>,
+<code>VIBRATE</code>, <code>DETECT_SCREEN_CAPTURE</code>, <code>READ_BASIC_PHONE_STATE</code>. </li>
+<li><strong>Billing + attribution + identity + install-referrer + license:</strong>
+<code>com.android.vending.BILLING</code>, <code>com.android.vending.CHECK_LICENSE</code>,
+<code>com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE</code>,
+<strong><code>com.google.android.gms.permission.AD_ID</code></strong>, <strong><code>ACCESS_ADSERVICES_ATTRIBUTION</code></strong>,
+<strong><code>ACCESS_ADSERVICES_AD_ID</code></strong>, <code>USE_BIOMETRIC</code>, <code>USE_FINGERPRINT</code>,
+<code>org.iggymedia.periodtracker.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code>. </li>
+<li><strong>Activity:</strong> <code>ACTIVITY_RECOGNITION</code>, <code>com.google.android.gms.permission.ACTIVITY_RECOGNITION</code>. </li>
+<li><strong>Health Connect READS (very broad):</strong> <code>READ_HEALTH_DATA_IN_BACKGROUND</code>,
+<code>READ_ACTIVE_CALORIES_BURNED</code>, <code>READ_BASAL_BODY_TEMPERATURE</code>, <code>READ_BODY_TEMPERATURE</code>,
+<code>READ_CERVICAL_MUCUS</code>, <code>READ_DISTANCE</code>, <code>READ_EXERCISE</code>, <code>READ_HEART_RATE</code>,
+<code>READ_HEART_RATE_VARIABILITY</code>, <code>READ_HEIGHT</code>, <strong><code>READ_INTERMENSTRUAL_BLEEDING</code></strong>,
+<strong><code>READ_MENSTRUATION</code></strong>, <strong><code>READ_OVULATION_TEST</code></strong>, <code>READ_RESTING_HEART_RATE</code>,
+<strong><code>READ_SEXUAL_ACTIVITY</code></strong>, <code>READ_SLEEP</code>, <code>READ_STEPS</code>, <code>READ_TOTAL_CALORIES_BURNED</code>,
+<code>READ_WEIGHT</code>. </li>
+<li><strong>Health Connect WRITES (<code>WRITE_*</code>!):</strong> <strong><code>WRITE_BASAL_BODY_TEMPERATURE</code></strong>,
+<strong><code>WRITE_CERVICAL_MUCUS</code></strong>, <strong><code>WRITE_OVULATION_TEST</code></strong>, <strong><code>WRITE_SEXUAL_ACTIVITY</code></strong>,
+<strong><code>WRITE_SLEEP</code></strong>, <strong><code>WRITE_WEIGHT</code></strong>. <em>(Unlike Clue read-only + unlike Sakhi read-only,
+no-write-back!)</em> </li>
+<li>Device/vendor: <code>com.samsung.android.mapsagent...READ_APP_INFO</code>,
+<code>com.huawei.appmarket...GET_COMMON_DATA</code>. </li>
+<li><strong>(declared; not proof of runtime use.)</strong></li>
+</ul>
+<h3>Bundled SDKs (<code>.properties</code> in artifact)</h3>
+<ul>
+<li><strong>Firebase:</strong> <code>firebase-analytics</code>, <code>firebase-datatransport</code>, <code>firebase-encoders*</code>,
+<code>firebase-iid-interop</code>, <code>firebase-measurement-connector</code>. </li>
+<li><strong>Google Play Services:</strong> <code>play-services-ads-identifier</code>, <strong><code>play-services-auth*</code></strong>
+(<code>auth-api-phone</code>, <code>auth-blockstore</code>, <code>auth-base</code>, <code>fido</code>, <code>identity-credentials</code>),
+<code>play-services-base*</code>, <strong><code>play-services-cloud-messaging</code></strong>, <strong><code>play-services-fitness</code></strong>,
+<code>play-services-location</code>, <code>play-services-measurement*</code>, <code>play-services-stats</code>,
+<code>play-services-tasks</code>, <strong><code>play-services-wearable</code></strong>. </li>
+<li><strong>Play Billing</strong> (<code>billing</code>, <code>billing-ktx</code>), <strong>app-install-referrer</strong>, license. </li>
+<li><code>kotlin</code>, <code>androidx</code> (incl. <code>datastore</code>).</li>
+</ul>
+<h2>Inference (labeled; not observed execution)</h2>
+<ul>
+<li><strong>Not no-data; not local-only; not read-only.</strong> Account + cloud + server; <strong>reads AND
+writes</strong> health; <strong>analytics + ad-id + attribution + push + billing + auth</strong>. </li>
+<li>Combined with Flo&#39;s own policy (<strong>no sale; no health-ad sharing; Anonymous Mode still
+stores unlinked data server-side + OHTTP relay; cloud AI + Symptom Checker + subscription;
+dual ISO 27001+27701; FTC settlement history (not admission); not medical</strong>) read <strong>both</strong>.</li>
+<li><strong>No proof</strong> which data reaches ad analytics vs server-only + no runtime network capture. 
+<strong>Declared ≠ runtime.</strong> </li>
+<li><strong>Can&#39;t install Flo</strong> (split base without splits) — irrelevant for static analysis.</li>
+</ul>
+<h2>Contrast with Sakhi (verified) + Clue (REA&#39;d)</h2>
+<ul>
+<li><strong>Flo:</strong> even <strong>broader health reads + health WRITES</strong> + ad-id + attribution + Firebase + 
+Play Services + billing + push + cloud; <strong>not no-data.</strong> </li>
+<li><strong>Clue (REA <code>Clue.apk</code>):</strong> not no-data; ad-id + attribution + Firebase + billing + FCM + 
+account + cloud + analytics-id + <strong>read-only</strong> health (fewer types). </li>
+<li><strong>Sakhi:</strong> <strong>no account + no cloud + no analytics + no ad-id + no attribution + no FCM- 
+tracking + no billing + no server + on-device encrypted + MIT + not subscription + 
+Health Connect read-only + no write-back + no data collected + on-device insights + Cycle 
+Echo + not medical.</strong></li>
+</ul>
+<h2>Honest limits</h2>
+<ul>
+<li><strong>Not full decompilation</strong> (no JADX <code>REA_JADX_MCP_JAR</code>; no apktool; no runtime/HAR capture;
+split base without splits; no native libs in base; signature unverified). </li>
+<li><strong>Declared permissions/SDKs ≠ proven runtime data flow.</strong> </li>
+<li><strong>Version-specific</strong> (v10.10.0); re-verify. </li>
+<li><strong>No medical claims.</strong> </li>
+<li>Consistent with independently researched Flo policy (<code>docs/COMPETITIVE_RESEARCH.md</code>). </li>
+<li><strong><code>play-services-auth-api-phone</code></strong> noted; no SMS permission declared here; not claiming
+SMS read.</li>
+</ul>
+<h2>Safety note</h2>
+<p>Separately, a <strong>secret</strong> pasted in chat during this session was <strong>not</strong> used/stored; rotate
+it. No secrets are needed or stored for REA.</p>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="../../docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="../../index.html">Home</a> · <a href="../../docs.html">Docs</a> · <a href="../../research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body>
+</html>

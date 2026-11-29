@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Architecture — Sakhi (working title) · Sakhi docs</title>
+<meta name="description" content="Status: public beta, Android first, not a store release. This document describes what the code does today and marks future work explicitly. It is not a produc" />
+<link rel="canonical" href="https://your-domain/docs-html/docs/ARCHITECTURE.html" />
+<meta property="og:title" content="Architecture — Sakhi (working title) · Sakhi docs" />
+<meta property="og:description" content="Status: public beta, Android first, not a store release. This document describes what the code does today and marks future work explicitly. It is not a produc" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://your-domain/docs-html/docs/ARCHITECTURE.html" />
+<meta name="twitter:card" content="summary" />
+<meta name="robots" content="index,follow" />
+<link rel="stylesheet" href="../../site.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Architecture — Sakhi (working title)","description":"Status: public beta, Android first, not a store release. This document describes what the code does today and marks future work explicitly. It is not a produc","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"},"publisher":{"@type":"Organization","name":"Sakhi (working title)"}}</script>
+<style>
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
+.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="../../index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="../../index.html">Home</a></li><li><a href="../../apk.html">Get the beta</a></li><li><a href="../../docs.html">Docs</a></li><li><a href="../../research.html">Research</a></li></ul></nav></header>
+<main id="main">
+<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="../../docs.html">Docs</a> / Architecture — Sakhi (working title)</p>
+<article class="doc">
+<h1>Architecture — Sakhi (working title)</h1>
+<p><strong>Status:</strong> public beta, Android-first, not a store release. This document describes
+what the code does <strong>today</strong> and marks future work explicitly. It is not a product
+pitch and it does not claim medical accuracy, clinical validity, or Clue/Flo parity.</p>
+<blockquote>
+<p><strong>Working title.</strong> &quot;Sakhi&quot; collides with an existing App Store menstrual-health app
+and several GitHub projects. No rename, trademark search, or store listing has been
+done. See the README&#39;s naming section before changing package IDs or store metadata.</p>
+</blockquote>
+<blockquote>
+<p><strong>Not medical advice. Not a diagnostic tool.</strong> Predictions are estimates from logged
+dates. Cycle Echo and the irregularity flags are explainable observations, not
+diagnoses or risk scores.</p>
+</blockquote>
+<hr>
+<h2>1. What the system is</h2>
+<p>Sakhi is a Flutter app with a <strong>local-first, single-device architecture</strong>:</p>
+<ul>
+<li><strong>No account.</strong> Nothing to sign up for; no email, phone, or identity provider.</li>
+<li><strong>No cloud.</strong> There is no Sakhi server, no sync backend, and no remote database.</li>
+<li><strong>No analytics, ads, telemetry, crash-reporting SDK, or ad SDK.</strong></li>
+<li><strong>Core tracking makes zero network calls.</strong></li>
+<li><strong>All logs live in an encrypted SQLite database on the device.</strong></li>
+<li><strong>One outbound exception, off by default:</strong> optional <strong>Partner mode</strong> sends a
+five-field <em>derived</em> summary to one paired device over the local network. It never
+sends raw logs, symptoms, moods, or notes. See §8.</li>
+</ul>
+<p>The app is <strong>Android-first</strong>. An iOS simulator build exists in CI, but HealthKit is not
+wired and there is no device-signed iOS release. The stale Expo/React Native
+predecessor in <code>C:\Users\home\StudioProjects\sakhi-final</code> is a different stack and is
+<strong>not merged</strong> into this repo.</p>
+<h3>Stack (verified in <code>app/pubspec.yaml</code> and source)</h3>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Choice</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Framework</td>
+<td>Flutter 3.47.6 in CI; Dart <code>^3.13.4</code></td>
+</tr>
+<tr>
+<td>State</td>
+<td>Riverpod 3.x; <code>@riverpod</code> codegen for most providers, hand-written providers for Drift-typed/stream/clock/bootstrap cases</td>
+</tr>
+<tr>
+<td>Navigation</td>
+<td><code>go_router</code> 14.8.1</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>Drift 2.35 over SQLite</td>
+</tr>
+<tr>
+<td>Encryption at rest</td>
+<td>SQLite3MultipleCiphers, SQLCipher-v4-compatible mode, selected through the <code>sqlite3</code> build hook (<code>source: sqlite3mc</code>)</td>
+</tr>
+<tr>
+<td>Key storage</td>
+<td><code>flutter_secure_storage</code> → Android Keystore / iOS Keychain</td>
+</tr>
+<tr>
+<td>Partner crypto</td>
+<td><code>cryptography</code> (X25519, HKDF-SHA256, AES-256-GCM) + <code>crypto</code> (SHA-256)</td>
+</tr>
+<tr>
+<td>QR</td>
+<td><code>qr_flutter</code> / <code>mobile_scanner</code></td>
+</tr>
+<tr>
+<td>Reminders</td>
+<td><code>flutter_local_notifications</code> (local scheduling only)</td>
+</tr>
+<tr>
+<td>Health data</td>
+<td><code>health: 13.3.1</code>, read-only Health Connect on Android</td>
+</tr>
+<tr>
+<td>PDF</td>
+<td><code>pdf</code> + <code>share_plus</code>, generated on-device</td>
+</tr>
+<tr>
+<td>Lock</td>
+<td><code>local_auth</code> + salted PIN hash in secure storage</td>
+</tr>
+<tr>
+<td>Links</td>
+<td><code>url_launcher</code> to the external browser; no WebView, no in-app checkout</td>
+</tr>
+</tbody></table>
+<p><strong>Explicitly not present:</strong> Firebase, FCM, Google Play Services, billing, ad IDs,
+analytics, crash reporting, HTTP client, WebSocket client, cloud AI, LLM calls, or a
+Sakhi API. The Android <code>INTERNET</code> permission exists <strong>only</strong> for the LAN partner
+socket.</p>
+<hr>
+<h2>2. Layers and dependency rule</h2>
+<pre><code>┌──────────────────────────────────────────────────────────────┐
+│ Presentation                                                 │
+│ screens · widgets · Riverpod providers · theme · motion      │
+└───────────────────────────────┬──────────────────────────────┘
+                                │ reads/watches
+┌───────────────────────────────▼──────────────────────────────┐
+│ Domain                                                       │
+│ pure Dart rules: cycle math, phase, stats, Echo, flags,      │
+│ hormone education, reminders, partner summary, insight rules │
+└───────────────────────────────▲──────────────────────────────┘
+                                │ uses
+┌───────────────────────────────┴──────────────────────────────┐
+│ Data                                                         │
+│ repositories · DAOs · Drift tables · gateways                │
+└───────────────────────────────┬──────────────────────────────┘
+                                │ SQL
+┌───────────────────────────────▼──────────────────────────────┐
+│ Platform / OS                                                │
+│ encrypted SQLite file · Keystore/Keychain · notifications ·  │
+│ Health Connect · LAN socket · share sheet · browser          │
+└──────────────────────────────────────────────────────────────┘
+</code></pre>
+<p><strong>The rule:</strong> dependencies point <strong>inward</strong>. Presentation may depend on domain and
+data; data may depend on domain; domain depends on neither Flutter nor Drift nor the
+network. Platform access is behind a narrow interface (gateway, repository, or service)
+so tests can substitute a fake.</p>
+<p><strong>One known exception:</strong> <code>features/cycle_tracking/domain/cycle_stats.dart</code> imports the
+Drift-generated <code>Cycle</code> type from <code>core/database/app_database.dart</code>. It is the only
+domain file with a database import. Treat this as documented debt: new domain code
+should accept plain view types (as <code>cycle_phase.dart</code> does with <code>PeriodCycle</code>) rather
+than Drift rows. Do not spread the exception.</p>
+<hr>
+<h2>3. Module boundaries</h2>
+<table>
+<thead>
+<tr>
+<th>Module / path</th>
+<th>Responsibility</th>
+<th>May depend on</th>
+<th>Must not do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>core/database/</code></td>
+<td>Open/verify/migrate the encrypted DB; DAOs; schema assembly</td>
+<td>Drift, <code>sqlite3</code>, secure storage, table definitions</td>
+<td>Contain UI, network calls, or feature copy</td>
+</tr>
+<tr>
+<td><code>core/database/daos/</code></td>
+<td>Typed queries for one aggregate</td>
+<td>Drift, tables</td>
+<td>Be called directly from widgets</td>
+</tr>
+<tr>
+<td><code>core/routing/</code></td>
+<td>Route table, onboarding/role redirects, boot screen</td>
+<td>Screens, role/onboarding providers</td>
+<td>Query the database or make decisions from health data</td>
+</tr>
+<tr>
+<td><code>core/notifications/</code></td>
+<td>Local notification channel + scheduling</td>
+<td>Plugin, <code>reminder_schedule.dart</code></td>
+<td>Send push, contact a server, or put cycle detail on a lock screen by default</td>
+</tr>
+<tr>
+<td><code>core/lock/</code></td>
+<td>PIN, biometrics, lock gate, lock timeout</td>
+<td><code>local_auth</code>, secure storage, prefs</td>
+<td>Read or store cycle content</td>
+</tr>
+<tr>
+<td><code>core/theme/</code>, <code>motion/</code></td>
+<td>Visual system, phase colors, motion tokens</td>
+<td>Flutter</td>
+<td>Own business rules</td>
+</tr>
+<tr>
+<td><code>features/cycle_tracking/domain/</code></td>
+<td>Cycle arithmetic, phase, stats, Echo, flags, hormone curves, reminder times, doctor report, insight ranking</td>
+<td>Dart, <code>cycle_math.dart</code>, pure packages (<code>intl</code>, <code>pdf</code>)</td>
+<td>Import Flutter widgets, Drift (except <code>cycle_stats.dart</code> debt), network, or platform channels</td>
+</tr>
+<tr>
+<td><code>features/cycle_tracking/data/</code></td>
+<td>Tables, DAOs, repositories</td>
+<td>Drift, domain</td>
+<td>Contain UI or raw SQL in widgets</td>
+</tr>
+<tr>
+<td><code>features/cycle_tracking/presentation/</code></td>
+<td>Screens, widgets, providers</td>
+<td>Domain, data, core, motion</td>
+<td>Run SQL or duplicate arithmetic</td>
+</tr>
+<tr>
+<td><code>features/partner_mode/domain/</code></td>
+<td>Pairing crypto, summary whitelist, consent presets</td>
+<td><code>cryptography</code>, Dart</td>
+<td>Touch the DB, UI, or internet</td>
+</tr>
+<tr>
+<td><code>features/partner_mode/data/</code></td>
+<td>Key store, frame transport, LAN sync, partner repository</td>
+<td><code>dart:io</code> sockets, secure storage, domain</td>
+<td>Contact an internet host or persist raw health logs in a share</td>
+</tr>
+<tr>
+<td><code>features/health_connect/</code></td>
+<td>Read-only gateway, repository, cache, foreground sync</td>
+<td><code>health</code> plugin, Drift, domain</td>
+<td>Request write permissions or write back to Health Connect</td>
+</tr>
+<tr>
+<td><code>features/settings/</code></td>
+<td>Settings, local profile model, self-reported health context</td>
+<td>Prefs, domain, Riverpod</td>
+<td>Upload anything or infer a condition</td>
+</tr>
+<tr>
+<td><code>features/mcp_bridge/</code></td>
+<td>Reserved <code>mcp_actions</code> schema/audit table</td>
+<td>Drift</td>
+<td>Run an MCP bridge, agent control, or checkout (none exists)</td>
+</tr>
+</tbody></table>
+<h3>Why this shape</h3>
+<ul>
+<li><strong>Testability.</strong> Domain rules run in plain Dart tests without a device, database, or
+widget tree.</li>
+<li><strong>One arithmetic home.</strong> <code>cycle_math.dart</code> holds the formulas and thresholds used by
+stats, flags, the calendar, and the doctor PDF, so those surfaces cannot silently
+disagree.</li>
+<li><strong>Consent is enforceable.</strong> Partner sharing goes through a closed whitelist
+(<code>PartnerFields.all</code>), not a generic “serialize everything” path.</li>
+<li><strong>Local mode cannot accidentally depend on cloud.</strong> There is no cloud client to
+inject, and no startup path that waits for a network.</li>
+</ul>
+<hr>
+<h2>4. Data flow</h2>
+<h3>4.1 Read/write path</h3>
+<pre class="mermaid">flowchart TB
+  subgraph P["Presentation"]
+    UI["Screens / widgets"]
+    PR["Riverpod providers"]
+  end
+
+  subgraph D["Domain (pure Dart)"]
+    MATH["cycle_math"]
+    PHASE["cycle_phase"]
+    STATS["cycle_stats"]
+    ECHO["cycle_echo"]
+    FLAGS["irregularity_flags"]
+    HORM["hormone_curves"]
+  end
+
+  subgraph DA["Data"]
+    REPO["Repositories"]
+    DAO["DAOs"]
+    DB[("Drift + SQLite3MC\nsakhi.sqlite")]
+  end
+
+  subgraph OS["Platform / OS"]
+    KEY["Keystore / Keychain"]
+    NOTIF["Local notifications"]
+    HC["Health Connect\n(read-only)"]
+    SOCK["LAN TCP socket"]
+    SHARE["OS share sheet"]
+  end
+
+  UI --> PR
+  PR --> REPO
+  PR --> D
+  REPO --> DAO
+  DAO --> DB
+  DB -. "encrypted with per-install key" .-> KEY
+  PR --> NOTIF
+  REPO --> HC
+  PR --> SOCK
+  PR --> SHARE
+  D -. "no I/O, no clock reads" .-> D
+  REPO -. "future, opt-in only" .-> CLOUD["Cloud sync\n(not implemented)"]
+</pre>
+<h3>4.2 Logging a period</h3>
+<pre class="mermaid">sequenceDiagram
+  actor U as User
+  participant S as Log screen
+  participant P as Riverpod provider
+  participant R as CycleRepository
+  participant D as CycleDao
+  participant DB as Encrypted Drift DB
+
+  U->>S: enter period dates, flow, mood, symptoms
+  S->>P: save(...)
+  P->>R: upsert cycle / daily log
+  R->>D: insert or update
+  D->>DB: SQL over encrypted pages
+  DB-->>D: row
+  D-->>R: result
+  R-->>P: result
+  P-->>S: stream update
+  S-->>U: confirmation
+</pre>
+<p>The screen never runs SQL. The repository is the only place that composes multiple DAO
+calls (for example, saving a daily log and reconciling its symptom set). Drift streams
+drive the UI after a write, so Home, Calendar, and Insights read the same rows.</p>
+<h3>4.3 Predictions and insights</h3>
+<pre class="mermaid">sequenceDiagram
+  participant DB as Encrypted DB
+  participant R as Repository
+  participant P as Provider
+  participant M as cycle_math / cycle_phase
+  participant E as cycle_echo / irregularity_flags
+  participant UI as Screen
+
+  DB-->>R: cycles + daily logs + symptoms
+  R-->>P: typed rows
+  P->>M: cleaned starts, intervals, spans
+  M-->>P: averages, range, phase
+  P->>E: logs + starts + now
+  E-->>P: evidence-backed observations
+  P-->>UI: render
+</pre>
+<p>Predictions and Echo are recomputed at read time. <strong>Derived values are not stored</strong> —
+no phase column, no “partner weather” column, no cached insight text. That is deliberate:
+revoking a partner scope or changing a log takes effect immediately, and stale derived
+data cannot contradict the source logs.</p>
+<hr>
+<h2>5. Persistence and encryption</h2>
+<h3>5.1 Database</h3>
+<p><code>app/lib/core/database/app_database.dart</code> defines <strong>nine tables</strong> at <strong>schema version 3</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Purpose</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>cycles</code></td>
+<td>One row per recorded period</td>
+<td><code>startDate</code>, nullable <code>endDate</code>, flow, notes</td>
+</tr>
+<tr>
+<td><code>daily_logs</code></td>
+<td>One row per calendar day</td>
+<td>mood 1–5, energy 1–5, sleep hours, notes</td>
+</tr>
+<tr>
+<td><code>symptoms</code></td>
+<td>One row per (day, symptom)</td>
+<td>12 canonical symptom keys, severity 1–4</td>
+</tr>
+<tr>
+<td><code>partner_connections</code></td>
+<td>Owner-side pairing + consent grant</td>
+<td>one active connection at a time, expiry, status, peer key</td>
+</tr>
+<tr>
+<td><code>shared_scopes</code></td>
+<td>Per-field consent toggles</td>
+<td>all default off; closed five-field set</td>
+</tr>
+<tr>
+<td><code>partner_audit_log</code></td>
+<td>Append-only local audit trail</td>
+<td>stores SHA-256 of sent payloads, not the payload</td>
+</tr>
+<tr>
+<td><code>received_shares</code></td>
+<td>Partner-side last received summary</td>
+<td>read-only derived JSON, expiry mirror</td>
+</tr>
+<tr>
+<td><code>mcp_actions</code></td>
+<td>Reserved care-action audit table</td>
+<td><strong>no writers</strong>; schema stub only</td>
+</tr>
+<tr>
+<td><code>health_connect_records</code></td>
+<td>Read-only Health Connect cache</td>
+<td>dedup key, source package/app, UTC timestamps</td>
+</tr>
+</tbody></table>
+<p>Four indexes are created explicitly in <code>onCreate</code> and repeated in the v1→v2 upgrade:
+<code>daily_logs(date)</code>, <code>symptoms(daily_log_id)</code>, <code>shared_scopes(connection_id)</code>,
+<code>mcp_actions(connection_id)</code>. Foreign keys are enabled on every connection
+(<code>PRAGMA foreign_keys = ON</code>); without that, the schema&#39;s cascade/set-null actions would
+be silently inert.</p>
+<p><strong>Migrations are additive.</strong> Each schema change gets an explicit <code>onUpgrade</code> step.
+There is no destructive recreate of health data. The v1→v2 step also deletes legacy
+partner scopes (<code>phase</code>, <code>symptoms</code>, <code>mood_energy</code>) that were never shareable under the
+safety model. The v2→v3 step adds the Health Connect cache.</p>
+<h3>5.2 Encryption</h3>
+<p><code>app/lib/core/database/encrypted_database.dart</code> is the only open path for the app DB.</p>
+<ul>
+<li>A <strong>256-bit random key</strong> is generated on first launch and stored in secure storage
+under <code>sakhi_db_key_v1</code> (Android Keystore / iOS Keychain).</li>
+<li>The key is converted to hex and applied with:<pre><code class="language-sql">PRAGMA cipher = &#39;sqlcipher&#39;;
+PRAGMA legacy = 4;
+PRAGMA hexkey = &#39;&lt;hex&gt;&#39;;
+</code></pre>
+This is <strong>SQLite3MultipleCiphers in SQLCipher-v4-compatible mode</strong>, not the licensed
+Zetetic SQLCipher binary. Do not describe it as Zetetic SQLCipher.</li>
+<li><strong>Fail closed.</strong> If the bundled SQLite reports no cipher (<code>PRAGMA cipher</code> is empty),
+the app refuses to use the file rather than silently writing plaintext.</li>
+<li><strong>Verify on open.</strong> The app runs <code>SELECT count(*) FROM sqlite_master</code> with the key.
+A wrong key or damaged file raises <code>DatabaseKeyMismatchException</code>; a plaintext file
+raises <code>DatabaseNotEncryptedException</code>.</li>
+<li><strong>Crash-safe plaintext migration.</strong> If an older plaintext database is found, the app
+copies it to <code>.migrating</code>, applies <code>PRAGMA hexrekey</code> to the copy, verifies every user
+table&#39;s row count, then atomically renames the original to <code>.plaintext-bak</code>, promotes
+the copy, and deletes the backup. A crash between renames is repaired on next launch.</li>
+<li><strong>Key loss is unrecoverable by design.</strong> There is no key escrow, no recovery server,
+and no “reset password” path. The bootstrap error screen offers retry or a verified
+start-fresh.</li>
+<li><strong>Start fresh</strong> deletes the main DB, migration temp/backup files, all
+<code>SharedPreferences</code>, and <strong>all</strong> secure-storage keys (including the PIN), then verifies
+nothing survived. A start-fresh that silently keeps the PIN is treated as a defect.</li>
+<li><strong>No OS cloud backup.</strong> <code>android:allowBackup=&quot;false&quot;</code> keeps the DB and preferences out
+of Google Drive auto-backup. The key would not be restorable anyway.</li>
+</ul>
+<p>The database file is <code>sakhi.sqlite</code> in the app documents directory. The key value is
+never logged.</p>
+<hr>
+<h2>6. Navigation, startup, and app lock</h2>
+<p><code>core/routing/app_router.dart</code> uses <code>go_router</code> with these routes:</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Screen</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>/boot</code></td>
+<td>Neutral spinner</td>
+<td>shown while onboarding/role state resolves; never flashes the wrong home</td>
+</tr>
+<tr>
+<td><code>/onboarding</code></td>
+<td>Onboarding</td>
+<td>welcome → role → identity → privacy → permissions → last period</td>
+</tr>
+<tr>
+<td><code>/home</code></td>
+<td>Home</td>
+<td>cycle ring, next period, fertile window, stats strip</td>
+</tr>
+<tr>
+<td><code>/log</code></td>
+<td>Log period/daily log</td>
+<td>optional <code>?date=YYYY-MM-DD</code>; <code>ValueKey</code> resets form state</td>
+</tr>
+<tr>
+<td><code>/calendar</code></td>
+<td>Calendar</td>
+<td>phase-aware month view</td>
+</tr>
+<tr>
+<td><code>/insights</code></td>
+<td>Insights</td>
+<td>stats, Echo teaser, flags, hormone strip, history, symptoms, PDF</td>
+</tr>
+<tr>
+<td><code>/echo</code></td>
+<td>Cycle Echo</td>
+<td>evidence-backed patterns from the user&#39;s own logs</td>
+</tr>
+<tr>
+<td><code>/hormones</code></td>
+<td>Hormone education</td>
+<td>optional `?phase=menstrual</td>
+</tr>
+<tr>
+<td><code>/partner</code></td>
+<td>Partner dashboard</td>
+<td>nested setup/pair/view/scan/manual/join routes</td>
+</tr>
+<tr>
+<td><code>/settings</code></td>
+<td>Settings</td>
+<td>lock, discreet notifications, Health Connect, role</td>
+</tr>
+<tr>
+<td><code>/settings/health-connect</code></td>
+<td>Health Connect</td>
+<td>read-only import controls</td>
+</tr>
+</tbody></table>
+<p><strong>Redirects are state-driven.</strong> Onboarding completion is a persisted
+<code>SharedPreferences</code> flag. The role (<code>tracker</code>, <code>supporter</code>, <code>explorer</code>) is persisted
+locally. While either async value is unresolved, the router parks on <code>/boot</code> instead of
+guessing. A <code>supporter</code> is fenced to <code>/partner</code> and <code>/settings</code>; every tracking route
+redirects to the partner dashboard. Supporters never create cycles.</p>
+<p><strong>Startup</strong> (<code>app/lib/main.dart</code>):</p>
+<ol>
+<li>Optional dev seed (no-op in shipped builds unless a <code>--dart-define</code> enables it).</li>
+<li>Optional brand film (release builds only; debug/tests go straight to the app).</li>
+<li><code>appBootstrapProvider</code> opens the DB with <code>SELECT 1</code>, sweeps expired partner grants,
+and sweeps stale doctor-report PDFs.</li>
+<li>The router is created, notification sync is watched, and the app renders inside
+<code>AppLockGate</code> and <code>HealthConnectForegroundSync</code>.</li>
+</ol>
+<p>If bootstrap fails, <code>BootstrapError</code> shows a retry path and, for key mismatch, the
+“erase &amp; start fresh” path. The database is closed before its file is deleted so Android
+cannot leave a ghost inode writing to the old handle.</p>
+<p><strong>App lock</strong> is a screen lock, not encryption and not MFA:</p>
+<ul>
+<li>4-digit PIN stored as a salted SHA-256 hash in secure storage; the raw PIN is never
+stored.</li>
+<li>Optional biometrics via <code>local_auth</code>, falling back to the device credential.</li>
+<li>“Forgot PIN?” requires the device credential and then removes the app lock; it does
+not recover the PIN.</li>
+<li>Disabling the lock removes the lock only; logged data stays.</li>
+<li>Secure-storage failure fails closed (locks) rather than showing data.</li>
+</ul>
+<hr>
+<h2>7. Notifications</h2>
+<p>All reminders are <strong>local</strong>. There is no push server, no device token, and no network.</p>
+<p><code>features/cycle_tracking/domain/reminder_schedule.dart</code> is pure Dart: given cycle
+predictions, <code>now</code>, and a discreet flag, it returns the reminders that should be
+scheduled. <code>core/notifications/notification_service.dart</code> hands that list to
+<code>flutter_local_notifications</code>; <code>reminder_providers.dart</code> keeps the schedule in sync on
+launch and when predictions change.</p>
+<ul>
+<li>Kinds: period due, fertile window, daily log nudges (up to 7 evenings), partner consent
+expiry.</li>
+<li>Stable notification IDs replace rather than duplicate.</li>
+<li><strong>Discreet notifications are the default.</strong> Lock-screen previews say a gentle reminder
+is waiting; cycle details are opt-in.</li>
+<li>Scheduling uses <code>AndroidScheduleMode.inexactAllowWhileIdle</code>. The app does <strong>not</strong>
+request <code>SCHEDULE_EXACT_ALARM</code>; reminders can drift under Doze.</li>
+<li>A stale prediction is dropped rather than buzzing late.</li>
+<li>Irregularity flags never leak into notifications, lock-screen previews, widgets, or
+partner auto-share.</li>
+</ul>
+<hr>
+<h2>8. Partner mode (the only outbound data path)</h2>
+<p>Partner mode is <strong>off by default</strong>, <strong>LAN-only</strong>, <strong>one snapshot at a time</strong>, and
+<strong>derived-only</strong>. It is not cloud sync, not continuous sync, and not remote access.</p>
+<h3>8.1 What can be shared</h3>
+<p>The closed set is defined in <code>features/partner_mode/domain/partner_summary.dart</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>period_dates</code></td>
+<td>Period days of the <strong>current</strong> cycle only, never history</td>
+</tr>
+<tr>
+<td><code>fertile_window</code></td>
+<td>Estimated fertile-window start/end</td>
+</tr>
+<tr>
+<td><code>ovulation_day</code></td>
+<td>Estimated ovulation date</td>
+</tr>
+<tr>
+<td><code>pms_window</code></td>
+<td>The few days before the expected period</td>
+</tr>
+<tr>
+<td><code>next_period_eta</code></td>
+<td>Expected next-period date + days away</td>
+</tr>
+</tbody></table>
+<p>Raw cycle logs, symptoms, mood, energy, pain, notes, sexual activity, and full history
+are <strong>never</strong> shareable. <code>PartnerFields.neverShared</code> pins the forbidden vocabulary in
+tests. The builder accepts only pre-derived <code>PartnerSummaryInput</code>; it cannot reach the
+raw tables. Received JSON is filtered against the whitelist and malformed values are
+dropped, so a hostile sender cannot widen the schema.</p>
+<h3>8.2 Pairing and transport</h3>
+<pre class="mermaid">sequenceDiagram
+  participant O as Owner phone
+  participant P as Partner phone
+
+  O->>O: derive the five-field summary
+  O-->>P: QR payload or 6-char code (in person)
+  P->>O: HELLO — ephemeral X25519 public key + session code
+  O->>O: verify the live session code
+  O->>P: WELCOME — owner ephemeral public key
+  Note over O,P: both derive the same key<br/>and show an 8-char confirmation code
+  O->>P: SUMMARY — AES-256-GCM box
+  P->>O: ACK
+</pre>
+<ul>
+<li><strong>Transport:</strong> direct TCP socket on the local network, bound to all IPv4 interfaces on
+an ephemeral port. Frame format is <code>1-byte type + 4-byte big-endian length + payload</code>.</li>
+<li><strong>Crypto:</strong> ephemeral X25519 ECDH → HKDF-SHA256 (32-byte key, info
+<code>sakhi-pairing-v1|</code> + lexicographically ordered public keys) → AES-256-GCM with a fresh
+96-bit nonce per message. Low-order peer keys and all-zero shared secrets are rejected.</li>
+<li><strong>Authentication:</strong> the 6-char session code comes from the QR/manual bootstrap. The
+8-char confirmation code is computed independently on both phones from the two public
+keys and is <strong>never transmitted</strong>; the humans compare it. A man-in-the-middle produces
+mismatched codes.</li>
+<li><strong>Private keys</strong> live in secure storage, never in the database or preferences.
+Revocation deletes the connection key and the pairing key.</li>
+<li><strong>One active connection</strong> per device, enforced in <code>PartnerRepository</code>, not just the UI.</li>
+<li><strong>Expiry</strong> is explicit; <code>sweepExpired</code> runs at launch. There is no auto-renewal. The
+owner gets a discreet renewal prompt.</li>
+<li><strong>Audit</strong> is append-only and local. For sent summaries the log stores a SHA-256 hash,
+not the payload. The row is written before the bytes leave the device.</li>
+<li><strong>Revocation is local.</strong> It stops future sharing on the owner&#39;s device and deletes the
+key. It <strong>cannot recall</strong> a summary the partner already saw. Re-sharing is manual.</li>
+</ul>
+<p><strong>Beta limitation:</strong> LAN-only is enforced by authentication, not by a strict subnet
+filter. The socket binds all IPv4 interfaces. Treat this as a limitation to fix before
+claiming “same-Wi-Fi only” as a network guarantee.</p>
+<hr>
+<h2>9. Health Connect (read-only)</h2>
+<p><code>features/health_connect/data/health_connect_gateway.dart</code> is a thin, total interface
+over the <code>health</code> plugin. Every method catches platform failures and returns a benign
+value; a hostile OS state cannot crash or block the app.</p>
+<ul>
+<li><strong>Android only.</strong> <code>isAvailable()</code> returns false on non-Android platforms.</li>
+<li><strong>Four read types only:</strong> steps, sleep, hydration, exercise.</li>
+<li><strong>No write permissions and no write API calls.</strong> Manual logs remain the source of
+truth; imports are display-only context.</li>
+<li>Permission state is per type (<code>granted</code>, <code>denied</code>, <code>unavailable</code>, <code>unknown</code>). Queries
+are skipped for ungranted types because Android throws on them.</li>
+<li>Android requires <code>ACTIVITY_RECOGNITION</code> for fitness data; the gateway requests it for
+steps.</li>
+<li>Imported records are normalized to UTC, carry their source package/app name, and are
+deduplicated on <code>(data_type, source_package, start_time, end_time)</code>.</li>
+<li><code>HealthConnectForegroundSync</code> reconciles imports on launch and foreground resume,
+best-effort and silent.</li>
+</ul>
+<p>HealthKit on iOS is <strong>not wired</strong>. Do not claim iOS health integration.</p>
+<hr>
+<h2>10. Privacy boundaries</h2>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What leaves the app</th>
+<th>Control</th>
+<th>Server involved?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Partner mode</td>
+<td>Five derived fields (or fewer, per consent)</td>
+<td>Off by default; per-field toggles; expiry; revoke</td>
+<td><strong>No</strong> — direct LAN socket</td>
+</tr>
+<tr>
+<td>Doctor PDF</td>
+<td>The PDF file, only when the user shares it</td>
+<td>User-initiated OS share sheet</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td>Supplies links</td>
+<td>A static retailer URL</td>
+<td>User taps; opens external browser/app</td>
+<td><strong>No Sakhi server</strong>; the retailer sees a normal web request</td>
+</tr>
+<tr>
+<td>Health Connect</td>
+<td>Nothing leaves the app; data is read <strong>from</strong> the OS</td>
+<td>Per-type OS permission; read-only</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td>Local notifications</td>
+<td>Nothing leaves the device</td>
+<td>Local scheduling only</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td>App lock</td>
+<td>Nothing leaves the device</td>
+<td>PIN/biometrics local</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td>Future cloud mode</td>
+<td>Would be ciphertext + minimal metadata</td>
+<td>Opt-in, E2EE, explicit fields</td>
+<td><strong>Yes, if ever built</strong> (not implemented)</td>
+</tr>
+</tbody></table>
+<p>There is no analytics endpoint, no crash reporter, no ad SDK, and no Sakhi API to send
+to. The precise privacy statement is: <em>nothing is sent to us; nothing is stored for us;
+only optional partner sharing sends a derived summary to a device you paired.</em> Do not
+shorten that to “nothing ever leaves your phone.”</p>
+<hr>
+<h2>11. Future optional cloud seam (not implemented)</h2>
+<p>Sakhi has <strong>no cloud code today</strong>. If an optional cloud mode is ever built, it must be a
+seam that leaves local mode complete and default. The design constraints:</p>
+<ol>
+<li><strong>Local mode is the product.</strong> No account, no network, no server. Every existing
+feature must work with the cloud module absent or disabled.</li>
+<li><strong>Opt-in, per install, explicit.</strong> No silent upload, no “sync by default,” no
+background network on first launch. The consent screen lists exactly what would be
+uploaded and what the server would see.</li>
+<li><strong>Client-side E2EE.</strong> The server stores ciphertext and minimal metadata; it never
+receives plaintext health logs, symptoms, notes, or keys. Keys are generated and held
+on the client.</li>
+<li><strong>No server-side reading.</strong> If the server cannot read the data, it cannot run
+server-side AI, content moderation, search, or “readable community” features on it.
+That is a feature constraint, not an implementation detail.</li>
+<li><strong>Export and delete always work.</strong> The user can export a local encrypted archive and
+delete remote ciphertext without needing support.</li>
+<li><strong>No account required for local use.</strong> If cloud auth uses Google Sign-In, that account
+is only for the optional cloud service; it must not become the app&#39;s identity.</li>
+</ol>
+<h3>11.1 Proposed seam</h3>
+<pre class="mermaid">flowchart LR
+  A["Local mode\n(default, complete)"] --> B["Repositories"]
+  B --> C[("Encrypted local DB")]
+  B -. "only if the user enables cloud" .-> D["SyncGateway\n(interface)"]
+  D --> E["Client-side E2EE"]
+  E --> F[("Server: ciphertext +\nminimal metadata")]
+  F -. "never plaintext" .-> G["No server-side reading,\nAI, or community"]
+</pre>
+<ul>
+<li>Add a <code>SyncGateway</code> interface in a future <code>core/sync/</code> module with <code>push</code>, <code>pull</code>,
+<code>delete</code>, and <code>status</code>.</li>
+<li>Ship a <code>LocalOnlySyncGateway</code> as the default. It is a no-op/throws “not enabled”;
+nothing in the current app calls it.</li>
+<li>A cloud implementation is a separate adapter, behind a feature flag and an explicit
+consent screen.</li>
+<li>The sync payload is an encrypted record or snapshot. The server sees an opaque user
+ID, device ID, blob version, size, and timestamps — not cycle content.</li>
+<li>Conflict handling is explicit (last-write-wins with tombstones, or record-level
+versioning). Do not pretend multi-device merge is free.</li>
+<li>Key recovery is a product decision with a hard tradeoff: a server-held recovery key
+means the server can read data; a user-held recovery kit means losing it loses the
+cloud copy. There is no third option that preserves both E2EE and server-side recovery.</li>
+</ul>
+<p><strong>What this seam must not do:</strong> add a network call to the local read/write path, make
+startup depend on connectivity, add an analytics/telemetry hook, or turn partner mode
+into a relay. Partner mode remains LAN-only.</p>
+<hr>
+<h2>12. Scalability and maintainability rules</h2>
+<p>These are review rules, not aspirations. A change that breaks one needs an explicit
+decision recorded in the PR.</p>
+<ol>
+<li><strong>Keep domain pure.</strong> No Flutter, Drift, network, platform channels, or ambient clock
+reads in domain code. Pass <code>now</code> in. The <code>cycle_stats.dart</code> Drift import is the only
+allowed exception and should be removed over time.</li>
+<li><strong>One arithmetic home.</strong> Cycle intervals, period lengths, averages, ranges, and FIGO
+thresholds live in <code>cycle_math.dart</code>. Do not re-implement them in a screen, PDF, or
+flag engine.</li>
+<li><strong>Repositories gate DAOs; DAOs gate tables.</strong> No SQL in widgets. No direct table
+access from presentation.</li>
+<li><strong>Derived data is recomputed, not stored.</strong> No phase column, no cached insight copy,
+no partner “weather” column. This keeps revocation and edits honest.</li>
+<li><strong>Schema changes are additive and explicit.</strong> Bump <code>schemaVersion</code>, add an
+<code>onUpgrade</code> step, add a migration test, and never destructively recreate health data.</li>
+<li><strong>Closed whitelists stay closed.</strong> Partner fields and shareable scopes are enumerated
+sets with tests. Adding one requires consent copy, a privacy review, and a migration.</li>
+<li><strong>Generated code is committed.</strong> <code>*.g.dart</code> files for Riverpod and Drift are in the
+repo. Run <code>build_runner</code> after changing annotations or tables; never hand-edit
+generated files.</li>
+<li><strong>Feature-first layout.</strong> New work goes under <code>lib/features/&lt;feature&gt;/{domain,data,presentation}</code>.
+Shared infrastructure goes in <code>core/</code>.</li>
+<li><strong>No new network, permissions, analytics, ads, or crash reporting without explicit
+maintainer approval</strong> and a docs update. The default answer is no.</li>
+<li><strong>Tests scale with risk.</strong> Domain rules get unit tests; repositories get in-memory DB
+tests; UI changes get widget/golden tests; partner crypto and summary whitelists get
+dedicated tests.</li>
+<li><strong>Honest copy is part of the architecture.</strong> A feature that cannot be described
+without a medical or privacy overclaim is not ready. See <code>docs/CLAIM_AUDIT.md</code>.</li>
+<li><strong>Keep the local path fast.</strong> No cloud client, no remote config, no startup network
+wait. Cold start should remain a local DB open plus local reads.</li>
+</ol>
+<hr>
+<h2>13. Known gaps and stale material</h2>
+<p>These are real and should not be papered over:</p>
+<ul>
+<li><strong><code>docs/drift-schema.md</code> is stale.</strong> It describes “stock SQLite, not SQLCipher” and
+schema v2. The code is encrypted, schema v3. Use <code>app_database.dart</code> and
+<code>encrypted_database.dart</code> as the source of truth; fix the old doc in a separate pass.</li>
+<li><strong><code>mcp_bridge</code> is a stub.</strong> <code>mcp_actions</code> has no writers and there is no runtime MCP
+bridge, agent control, or checkout.</li>
+<li><strong>iOS HealthKit is not wired.</strong> The iOS CI job builds a simulator app only; there is no
+signed device build.</li>
+<li><strong>Insight ranking is work in progress.</strong> <code>insight_engine.dart</code> and
+<code>health_context.dart</code> exist in the working tree but are <strong>not wired into the UI</strong> and
+are not part of the shipped beta. Do not describe the ranked feed or pregnancy context
+as shipped until they are committed, wired, tested, and reviewed.</li>
+<li><strong>The local profile model is not surfaced.</strong> <code>user_profile.dart</code> defines a local
+display name/emoji/color, but Settings still renders the fixed “Sakhi” header. Treat
+profile editing as planned, not shipped.</li>
+<li><strong>No full backup/export.</strong> The only export is the on-device doctor PDF. There is no
+encrypted archive, import, or restore flow.</li>
+<li><strong>Partner LAN scope is authentication-based, not subnet-enforced.</strong> See §8.</li>
+<li><strong>Golden tests are rasterization-specific.</strong> They are regenerated with Flutter 3.47.6;
+a different font/color stack can produce pixel diffs.</li>
+<li><strong>The name is unresolved.</strong> Do not rename package IDs, the repo, or store metadata
+without owner approval and a trademark/store search.</li>
+</ul>
+<hr>
+<h2>14. Where to look</h2>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>File</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>App bootstrap, lock gate, error/start-fresh UI</td>
+<td><code>app/lib/main.dart</code></td>
+</tr>
+<tr>
+<td>Encrypted open/migration/key verification</td>
+<td><code>app/lib/core/database/encrypted_database.dart</code></td>
+</tr>
+<tr>
+<td>Schema, migrations, DAOs</td>
+<td><code>app/lib/core/database/app_database.dart</code></td>
+</tr>
+<tr>
+<td>Routes and role/onboarding redirects</td>
+<td><code>app/lib/core/routing/app_router.dart</code></td>
+</tr>
+<tr>
+<td>Cycle arithmetic</td>
+<td><code>app/lib/features/cycle_tracking/domain/cycle_math.dart</code></td>
+</tr>
+<tr>
+<td>Phase model and predictions</td>
+<td><code>app/lib/features/cycle_tracking/domain/cycle_phase.dart</code></td>
+</tr>
+<tr>
+<td>Stats and history</td>
+<td><code>app/lib/features/cycle_tracking/domain/cycle_stats.dart</code></td>
+</tr>
+<tr>
+<td>Cycle Echo</td>
+<td><code>app/lib/features/cycle_tracking/domain/cycle_echo.dart</code></td>
+</tr>
+<tr>
+<td>Irregularity flags</td>
+<td><code>app/lib/features/cycle_tracking/domain/irregularity_flags.dart</code></td>
+</tr>
+<tr>
+<td>Hormone education</td>
+<td><code>app/lib/features/cycle_tracking/domain/hormone_curves.dart</code></td>
+</tr>
+<tr>
+<td>Partner crypto</td>
+<td><code>app/lib/features/partner_mode/domain/pairing_crypto.dart</code></td>
+</tr>
+<tr>
+<td>Partner summary whitelist</td>
+<td><code>app/lib/features/partner_mode/domain/partner_summary.dart</code></td>
+</tr>
+<tr>
+<td>Partner LAN protocol</td>
+<td><code>app/lib/features/partner_mode/data/partner_sync.dart</code></td>
+</tr>
+<tr>
+<td>Health Connect gateway</td>
+<td><code>app/lib/features/health_connect/data/health_connect_gateway.dart</code></td>
+</tr>
+<tr>
+<td>Local reminders</td>
+<td><code>app/lib/core/notifications/notification_service.dart</code></td>
+</tr>
+<tr>
+<td>Doctor PDF</td>
+<td><code>app/lib/features/cycle_tracking/domain/doctor_report.dart</code></td>
+</tr>
+<tr>
+<td>Privacy claims</td>
+<td><code>docs/PRIVACY_ARCHITECTURE.md</code></td>
+</tr>
+<tr>
+<td>Claim rules</td>
+<td><code>docs/CLAIM_AUDIT.md</code></td>
+</tr>
+<tr>
+<td>Insight design</td>
+<td><code>docs/INSIGHTS_AND_ALGORITHM.md</code></td>
+</tr>
+</tbody></table>
+<hr>
+<p><em>Not medical advice. Not a diagnostic tool. Public beta, not a store release. No
+guarantee of prediction accuracy. The only outbound data path is optional partner
+sharing over the local network.</em></p>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="../../docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="../../index.html">Home</a> · <a href="../../docs.html">Docs</a> · <a href="../../research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body>
+</html>

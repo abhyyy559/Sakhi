@@ -1,0 +1,28 @@
+{
+  "name": "saakhi",
+  "version": "1.0.0",
+  "description": "**Your cycle. Your companion. Your control.**",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build-docs": "node tools/build-docs.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/abhyyy559/Sakhi.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/abhyyy559/Sakhi/issues"
+  },
+  "homepage": "https://github.com/abhyyy559/Sakhi#readme",
+  "dependencies": {
+    "marked": "^12.0.2"
+  }
+}

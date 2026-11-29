@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Redesign + motion notes (beta) · Sakhi docs</title>
+<meta name="description" content="25 artboard design language applied to every major surface: Welcome and onboarding steps, Home menstrual/follicular/luteal , Log, Calendar, Insights, Lock, Se" />
+<link rel="canonical" href="https://your-domain/docs-html/docs/REDESIGN_NOTES.html" />
+<meta property="og:title" content="Redesign + motion notes (beta) · Sakhi docs" />
+<meta property="og:description" content="25 artboard design language applied to every major surface: Welcome and onboarding steps, Home menstrual/follicular/luteal , Log, Calendar, Insights, Lock, Se" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://your-domain/docs-html/docs/REDESIGN_NOTES.html" />
+<meta name="twitter:card" content="summary" />
+<meta name="robots" content="index,follow" />
+<link rel="stylesheet" href="../../site.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Redesign + motion notes (beta)","description":"25 artboard design language applied to every major surface: Welcome and onboarding steps, Home menstrual/follicular/luteal , Log, Calendar, Insights, Lock, Se","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"},"publisher":{"@type":"Organization","name":"Sakhi (working title)"}}</script>
+<style>
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
+.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="../../index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="../../index.html">Home</a></li><li><a href="../../apk.html">Get the beta</a></li><li><a href="../../docs.html">Docs</a></li><li><a href="../../research.html">Research</a></li></ul></nav></header>
+<main id="main">
+<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="../../docs.html">Docs</a> / Redesign + motion notes (beta)</p>
+<article class="doc">
+<h1>Redesign + motion notes (beta)</h1>
+<h2>What shipped</h2>
+<ul>
+<li><strong>25-artboard design language</strong> applied to every major surface: Welcome and
+onboarding steps, Home (menstrual/follicular/luteal), Log, Calendar,
+Insights, Lock, Settings, Partner dashboard/consent/scope/pairing/view,
+Supporter views.</li>
+<li>One shared visual system: <code>app/lib/core/theme/sakhi_redesign.dart</code> —
+<code>Redesign</code> tokens, <code>SakhiDisplay</code>, <code>SakhiLabel</code>, <code>SakhiPrimaryButton</code>,
+<code>SakhiDatePill</code>, <code>SakhiUpcomingRow</code>, <code>phaseSurface()</code>.</li>
+<li>All business logic, providers, encryption, consent gates and health-copy
+rules were left intact. This was a presentation-layer rebuild, verified by
+the same 240-test suite.</li>
+</ul>
+<h2>Motion system</h2>
+<p><code>app/lib/motion/</code> (ported from the supplied kit and fixed for this Flutter
+version):</p>
+<ul>
+<li><code>motion_tokens.dart</code> — quick 150 ms, standard 400 ms, slow 700 ms, page
+500 ms, signature curve <code>cubic-bezier(0.4, 0, 0.2, 1)</code>. No bounce.</li>
+<li><code>cycle_ring.dart</code> — animated Home ring with the phase dot; jumps straight to
+the final value under reduce-motion.</li>
+<li><code>pop_on_tap.dart</code> — press-scale + light haptic for chips and buttons.</li>
+<li><code>sakhi_lottie.dart</code> — Lottie player that jumps to the end frame when the OS
+requests reduced motion.</li>
+<li><code>feedback.dart</code> — light haptics; SFX <strong>off by default</strong>, enabled only if the
+user turns sound on.</li>
+<li><code>rewards.dart</code> — onboarding step rewards, page tear, log-save stamp, bell,
+privacy lock and the four-phase &quot;all set&quot; ring. Overlay rewards run in
+<strong>release builds only</strong> so widget/golden tests stay deterministic.</li>
+</ul>
+<p>Signature motion: the <strong>tear-off page</strong> — one per screen change, never stacked.</p>
+<h2>Assets</h2>
+<ul>
+<li><code>app/assets/lottie/</code> — 10 Lottie JSON animations (no embedded text, so
+device fonts can&#39;t break them).</li>
+<li><code>app/assets/sfx/</code> — 10 WAV effects. Off by default.</li>
+<li><code>app/assets/video/</code> — the seasons film, used as the onboarding hero film
+reference and in the launch video.</li>
+</ul>
+<p>No remote fonts, no network calls, no analytics were added.</p>
+<h2>Brand launch layer</h2>
+<ul>
+<li>The supplied <code>app-icon-1024.png</code> is now the Android launcher icon at every
+mipmap density, and the in-app loading mark (<code>assets/brand/app_icon.png</code>).</li>
+<li><code>BootstrapSplash</code> shows the breathing icon + progress indicator instead of
+a bare spinner.</li>
+<li>The supplied vertical splash films play once at startup in release builds:
+light artboard in light mode, dark artboard in dark mode. They are skippable,
+muted, and bypassed under reduced motion. Debug/test builds skip the film so
+automation stays deterministic.</li>
+<li>Onboarding now has a visible step progress bar and a Back control on every
+step after Welcome. The supplied seasons film plays muted and skippable on
+the Welcome page in release builds; debug/tests keep the static orb so
+automation stays deterministic.</li>
+</ul>
+<h2>Honesty notes</h2>
+<ul>
+<li>The supplied &quot;still to build&quot; clips (mood faces, flow droplet, moon slider,
+calendar morph, pairing rings, hormone curve draw) are <strong>not</strong> shipped as raw
+video players. Only the onboarding film uses video; everything else uses
+Flutter/Lottie primitives. Do not claim those video effects are in the app.</li>
+<li>The launch video <code>Sakhi-beta-launch.mp4</code> is a motion teaser built from the
+supplied design artboards + supplied clips — it is <strong>not</strong> a screen recording
+of the beta.</li>
+<li>Sound is opt-in, reduce-motion is respected, and nothing blocks the user.</li>
+<li>See <code>docs/CLAIM_AUDIT.md</code> before writing any launch copy.</li>
+</ul>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="../../docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="../../index.html">Home</a> · <a href="../../docs.html">Docs</a> · <a href="../../research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body>
+</html>

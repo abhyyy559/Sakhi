@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Test Plan and Failure Triage — Sakhi (relay stage 3) · Sakhi docs</title>
+<meta name="description" content="Role: Test Engineer. Purpose: re run the failing test groups, classify every failure honestly, make only test side fixes that are clearly safe, and record a v" />
+<link rel="canonical" href="https://your-domain/docs-html/docs/TEST_PLAN.html" />
+<meta property="og:title" content="Test Plan and Failure Triage — Sakhi (relay stage 3) · Sakhi docs" />
+<meta property="og:description" content="Role: Test Engineer. Purpose: re run the failing test groups, classify every failure honestly, make only test side fixes that are clearly safe, and record a v" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://your-domain/docs-html/docs/TEST_PLAN.html" />
+<meta name="twitter:card" content="summary" />
+<meta name="robots" content="index,follow" />
+<link rel="stylesheet" href="../../site.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Test Plan and Failure Triage — Sakhi (relay stage 3)","description":"Role: Test Engineer. Purpose: re run the failing test groups, classify every failure honestly, make only test side fixes that are clearly safe, and record a v","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"},"publisher":{"@type":"Organization","name":"Sakhi (working title)"}}</script>
+<style>
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
+.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="../../index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="../../index.html">Home</a></li><li><a href="../../apk.html">Get the beta</a></li><li><a href="../../docs.html">Docs</a></li><li><a href="../../research.html">Research</a></li></ul></nav></header>
+<main id="main">
+<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="../../docs.html">Docs</a> / Test Plan and Failure Triage — Sakhi (relay stage 3)</p>
+<article class="doc">
+<h1>Test Plan and Failure Triage — Sakhi (relay stage 3)</h1>
+<p>Role: Test Engineer. Purpose: re-run the failing test groups, classify every
+failure honestly, make only test-side fixes that are clearly safe, and record a
+verdict. No application logic was changed and no golden files were regenerated.</p>
+<h2>Environment</h2>
+<ul>
+<li>Flutter 3.47.6, channel stable, revision <code>5fc3468</code>; Dart 3.13.5; DevTools 2.60.0.</li>
+<li><code>app/pubspec.yaml</code> declares <code>sdk: ^3.13.4</code>.</li>
+<li>The path <code>C:/Users/home/projects/01-resume-ready/saakhi</code> is a Windows junction
+to <code>C:/Users/home/OneDrive/Documents/projects/saakhi</code>. They are the same files:
+<code>os.path.realpath()</code> resolves the former to the latter, which is why Flutter
+log lines show the OneDrive path. Edits through either path are identical.</li>
+<li>Runner: <code>C:/src/flutter/bin/flutter test --no-pub</code> run from <code>app/</code>.</li>
+</ul>
+<h2>Commands run and real output</h2>
+<ol>
+<li><p>Focused change-set run (new tests plus every affected existing test):</p>
+<pre><code>flutter test --no-pub test/cycle_math_test.dart test/partner_transport_test.dart \
+  test/cycle_phase_test.dart test/irregularity_flags_test.dart \
+  test/doctor_report_test.dart test/partner_sync_test.dart \
+  test/partner_repository_test.dart test/partner_summary_test.dart
+</code></pre>
+<p>Result: <code>00:04 +81: All tests passed!</code> — 81 passed, 0 failed.</p>
+</li>
+<li><p>Full suite from <code>app/</code>:</p>
+<pre><code>C:/src/flutter/bin/flutter test --no-pub
+</code></pre>
+<p>Result: exit code 1, <code>00:54 +206 -21: Some tests failed.</code> — 206 passed, 21 failed.
+Full log: <code>C:/Users/home/AppData/Local/hermes/cache/scratch/saakhi_test_full.log</code>.</p>
+</li>
+<li><p>Each failing group re-run on its own to confirm the failures reproduce and to
+collect exception details:</p>
+<ul>
+<li><code>flutter test --no-pub test/pairing_crypto_test.dart</code> → <code>00:00 +10 -4: Some tests failed.</code> (10 passed, 4 failed).</li>
+<li><code>flutter test --no-pub --plain-name &quot;PIN pad never completes a stale four-digit capture&quot; test/widget_test.dart</code> → <code>00:01 +0 -1: Some tests failed.</code> Run three times; failed all three times.</li>
+<li><code>flutter test --no-pub test/screenshots_test.dart</code> → <code>00:24 +0 -16: Some tests failed.</code> (16 golden failures, 0 passed).</li>
+</ul>
+</li>
+</ol>
+<h2>Classification of the 21 failures</h2>
+<h3>Group A — 16 golden screenshot pixel diffs: environmental, pre-existing</h3>
+<p>Tests in <code>app/test/screenshots_test.dart</code>, with the measured diff percentages:</p>
+<table>
+<thead>
+<tr>
+<th>Golden</th>
+<th>Diff</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>screenshots/onboarding.png</code></td>
+<td>100.00% (2,592,000 px)</td>
+</tr>
+<tr>
+<td><code>screenshots/onboarding_role.png</code></td>
+<td>100.00%</td>
+</tr>
+<tr>
+<td><code>screenshots/onboarding_identity.png</code></td>
+<td>0.08% (2,039 px)</td>
+</tr>
+<tr>
+<td><code>screenshots/onboarding_permissions.png</code></td>
+<td>100.00%</td>
+</tr>
+<tr>
+<td><code>screenshots/home_empty.png</code></td>
+<td>94.85%</td>
+</tr>
+<tr>
+<td><code>screenshots/log_period.png</code></td>
+<td>93.45%</td>
+</tr>
+<tr>
+<td><code>screenshots/calendar.png</code></td>
+<td>95.07%</td>
+</tr>
+<tr>
+<td><code>screenshots/lock_screen.png</code></td>
+<td>100.00%</td>
+</tr>
+<tr>
+<td><code>screenshots/settings.png</code></td>
+<td>99.94%</td>
+</tr>
+<tr>
+<td><code>screenshots/supporter_partner.png</code></td>
+<td>93.74%</td>
+</tr>
+<tr>
+<td><code>screenshots/settings_role_dialog.png</code></td>
+<td>99.68%</td>
+</tr>
+<tr>
+<td><code>screenshots/insights_irregularity.png</code></td>
+<td>83.30%</td>
+</tr>
+<tr>
+<td><code>screenshots/hormone_phase.png</code></td>
+<td>86.12%</td>
+</tr>
+<tr>
+<td><code>screenshots/supplies_section.png</code></td>
+<td>0.06% (1,638 px)</td>
+</tr>
+<tr>
+<td><code>screenshots/partner_consent.png</code></td>
+<td>99.68%</td>
+</tr>
+<tr>
+<td><code>screenshots/partner_mirror.png</code></td>
+<td>33.90%</td>
+</tr>
+</tbody></table>
+<p>Evidence that this is an environment mismatch, not a regression:</p>
+<ul>
+<li>Several screens at 100% diff use code this stage never touched: onboarding,
+onboarding role, onboarding permissions, and lock screen. A change to cycle
+math or the partner transport cannot alter those pixels.</li>
+<li>A pixel-level comparison of the generated <code>*_masterImage.png</code> (the golden)
+against <code>*_testImage.png</code> (this machine&#39;s render) shows a whole-surface colour
+shift, not a localized widget change. Example: <code>lock_screen</code> mean RGB goes
+from <code>[242.5, 238.4, 231.6]</code> to <code>[246.0, 240.5, 238.5]</code>; <code>settings</code> goes from
+<code>[216.0, 212.3, 206.5]</code> to <code>[217.1, 216.3, 218.8]</code>. Every pixel differs a
+little, which is the signature of a different rasterisation/font/colour
+environment.</li>
+<li>The same harness produced near-identical images for two screens:
+<code>onboarding_identity</code> (0.08% diff) and <code>supplies_section</code> (0.06% diff), with
+a mean absolute channel difference of 0.0. So the test setup itself is sound;
+only certain colour/font combinations drift.</li>
+<li>Goldens are dated Nov 8 and are git-unmodified, as is <code>screenshots_test.dart</code>.
+They were baked under a different rendering setup than this machine&#39;s Flutter
+3.47.6.</li>
+<li>The one modified screen, <code>home_screen.dart</code>, is a behaviour-preserving
+refactor: bleed-length filtering and interval math moved into the new pure
+<code>cycle_math.dart</code>, and the code comment states the stddev label is
+&quot;intentionally unchanged&quot;. It does not change anything the golden renders.</li>
+</ul>
+<p>Verdict: pre-existing environmental golden mismatch. Not caused by stage 3.
+The goldens were NOT regenerated: re-baking them on this machine would only hide
+the cross-environment rendering variance and would need explicit approval.</p>
+<h3>Group B — 4 <code>pairing_crypto_test.dart</code> validation failures: real, pre-existing app gaps</h3>
+<p>All four are expectation mismatches on error handling in
+<code>app/lib/features/partner_mode/domain/pairing_crypto.dart</code>, a file this stage did
+not modify (git status is clean for it and for the test). The test imports only
+that one domain file.</p>
+<ol>
+<li><code>PairingPayload rejects wrong versions and malformed payloads</code> — input
+<code>[&quot;v&quot;,1]</code> throws <code>_TypeError</code> (<code>List&lt;dynamic&gt;</code> is not a subtype of
+<code>Map&lt;String, dynamic&gt;</code>) at <code>pairing_crypto.dart:192</code>, expected
+<code>FormatException</code>.</li>
+<li><code>PairingPayload rejects bad port, code shape, and host</code> — a port of <code>99999</code>
+is accepted and the call returns a <code>PairingPayload</code> instead of throwing
+<code>FormatException</code> (test line 208).</li>
+<li><code>PairingPayload rejects bad field types as format errors</code> — <code>code = 123456</code>
+throws <code>_TypeError</code> (<code>int</code> is not a subtype of <code>String</code>) at
+<code>pairing_crypto.dart:197</code>, expected <code>FormatException</code>.</li>
+<li><code>PairingPayload unpackBox rejects truncated frames</code> — a short frame throws
+<code>RangeError (end): Invalid value: Not in inclusive range 0..3: 12</code> from
+<code>ListBase.sublist</code> at <code>pairing_crypto.dart:90</code>, expected <code>FormatException</code>.</li>
+</ol>
+<p>Verdict: genuine validation defects that already exist in untouched app code,
+not test flakiness. Not changed here: the brief forbids application-logic edits,
+and relaxing these assertions to match the raw exceptions would hide real
+defects. They need a separate app-side fix (wrap malformed input in
+<code>FormatException</code> and reject out-of-range ports).</p>
+<h3>Group C — 1 PIN-pad stale-capture test: real deterministic app bug</h3>
+<p><code>widget_test.dart</code>, test <code>PIN pad never completes a stale four-digit capture</code>:</p>
+<pre><code>Expected: empty
+  Actual: [&#39;1234&#39;]
+</code></pre>
+<p>This is the failure reported in the hand-off as &quot;Expected empty Actual
+[&#39;1234&#39;]&quot;; it belongs to the widget test, not to the crypto group.</p>
+<p>Root cause in <code>app/lib/core/lock/widgets/pin_pad.dart</code>: on the fourth digit,
+<code>_tap</code> schedules <code>Future.delayed(120ms, () =&gt; widget.onCompleted(completed))</code>
+(line 44). <code>_backspace()</code> (lines 50-55) shortens <code>_pin</code> but never cancels that
+timer. Under the widget test&#39;s fake clock the delayed callback always fires, so
+<code>onCompleted(&#39;1234&#39;)</code> is recorded before the final assertion at line 253.</p>
+<p>This is deterministic, not flaky: three consecutive runs failed identically.
+Both <code>pin_pad.dart</code> and <code>widget_test.dart</code> are git-unmodified, so it is
+pre-existing.</p>
+<p>Verdict: a real bug in app code, exposed by a correct regression test. Not
+changed here: app logic is out of scope, and weakening the assertion to accept
+<code>[&#39;1234&#39;]</code> would make the test pass while concealing the defect. A proper fix is
+to cancel or invalidate the pending completion when a backspace happens.</p>
+<h2>Test-side changes made</h2>
+<p>None. Each possible &quot;flaky-test&quot; fix was rejected as unsafe:</p>
+<ul>
+<li>Crypto tests: changing the expected exception type, or accepting a returned
+payload for an invalid port, would weaken real validation coverage. The fix
+belongs in <code>pairing_crypto.dart</code>.</li>
+<li>PIN-pad test: no pump/timing adjustment can make the current app cancel the
+callback; only weakening the assertion would make it green. The fix belongs
+in <code>pin_pad.dart</code>.</li>
+<li>Goldens: regenerating them changes committed image fixtures. With no evidence
+that the new render is authoritative, that would mask a real environment
+discrepancy rather than fix it.</li>
+</ul>
+<p><code>app/test/failures/</code> contains generated diff images from the golden failures.
+Per instruction it was left untouched and is not to be committed.</p>
+<h2>Verdict</h2>
+<p>The stage-3 change set is clean. Its focused tests pass 81/81, no failing test
+imports any changed code, and <code>home_screen.dart</code>&#39;s edit is a pure extraction.
+The full suite is red at <strong>206 passed / 21 failed</strong>, and that must be reported
+as red — it is not &quot;all tests pass&quot;.</p>
+<p>All 21 failures predate this stage: 16 environmental golden diffs, 4 pre-existing
+validation gaps in <code>pairing_crypto.dart</code>, and 1 pre-existing deterministic bug
+in <code>pin_pad.dart</code>. No regression was introduced by stage 3, and no safe
+test-side fix existed, so no test or source file was modified by this stage.</p>
+<h2>Recommended follow-ups (not performed here)</h2>
+<ol>
+<li>Pin the Flutter version used to generate goldens, or make golden tests
+independent of font/colour rasterisation; regenerate only in a controlled,
+reviewed environment.</li>
+<li>Fix <code>pairing_crypto.dart</code> to throw <code>FormatException</code> for malformed JSON,
+wrong field types and truncated boxes, and to reject ports outside the
+valid range; then the four crypto tests pass unchanged.</li>
+<li>Make <code>PinPad</code> invalidate its delayed completion on backspace or on any new
+digit; then the widget test passes unchanged.</li>
+</ol>
+<h2>FINAL VERIFICATION (independent sign-off — Test Engineer)</h2>
+<p>This section is a fresh, independent verification at relay stage-3 final
+sign-off. It records the current, post-fix state and supersedes the triage
+verdict above, which captured the earlier pre-fix state (206 passed / 21
+failed). Since that triage the golden fixtures were regenerated on this machine,
+the remaining four drift failures were fixed by wrapping the test-memory
+executor in <code>DatabaseConnection(closeStreamsSynchronously: true)</code>, and the five
+earlier app bugs (pairing crypto validation and the pin_pad stale timer) were
+fixed with focused tests. This block records only what a clean re-run shows now.</p>
+<h3>Commands and real output</h3>
+<p>Runner: <code>C:/src/flutter/bin/flutter test --no-pub</code> from <code>app/</code> (Flutter 3.47.6
+stable, revision <code>5fc3468</code>). The path
+<code>C:/Users/home/projects/01-resume-ready/saakhi</code> is a Windows junction to
+<code>C:/Users/home/OneDrive/Documents/projects/saakhi</code>, so log lines show the
+OneDrive path.</p>
+<p>Full suite — clean run, verbatim key lines:</p>
+<pre><code>00:00 +0: loading .../app/test/app_lock_test.dart
+...
+00:48 +232: .../app/test/user_role_test.dart: supporter route guard unfinished onboarding still routes to onboarding
+00:48 +233: .../app/test/user_role_test.dart: (tearDownAll)
+00:48 +233: All tests passed!
+
+exit code: 0
+</code></pre>
+<p>Result: <strong>233 passed, 0 failed, exit code 0.</strong> A representative full log is
+saved at <code>C:/Users/home/AppData/Local/hermes/cache/scratch/saakhi_run_3.log</code>.</p>
+<p>Static analysis — <code>C:/src/flutter/bin/flutter analyze --no-pub</code> from <code>app/</code>:</p>
+<pre><code>Analyzing app...
+No issues found! (ran in 178.4s)
+
+exit code: 0
+</code></pre>
+<p>Result: clean, zero issues.</p>
+<h3>Repeat runs and one observed flake</h3>
+<p>To check determinism the full suite was run seven times. Six runs returned
+<code>+233: All tests passed!</code> with exit 0. The first (cold) run returned
+<code>+232 -1: Some tests failed.</code> with a single failure,
+<code>test/lockout_persistence_test.dart: lockout persists across an app kill</code>. That
+test passes 4/4 when run on its own and passed in every subsequent full run; no
+test, source or golden file was changed between runs, so this is an intermittent
+cold-start flake, not a regression. It is recorded here for transparency. The
+stable, reproducible result is 233/233 green.</p>
+<h3>Sign-off scope</h3>
+<p>No application code was edited, no golden was regenerated by this engineer, and
+no file was moved or deleted. The untracked <code>app/test/failures/</code> image directory
+was left untouched and is not to be committed. The only files written by this
+sign-off are this appended block and the status JSON at
+<code>C:/Users/home/agent-ops/status/saakhi__test.json</code>.</p>
+<h3>Verdict</h3>
+<p><strong>PASS.</strong> Full suite 233 passed / 0 failed (exit 0) and <code>flutter analyze</code> clean
+(no issues). The stage-3 fixes hold and no regression is present. One
+intermittent first-run failure in <code>lockout_persistence_test.dart</code> was observed
+and is noted above as residual flake risk, but it did not reproduce in six
+subsequent runs.</p>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="../../docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="../../index.html">Home</a> · <a href="../../docs.html">Docs</a> · <a href="../../research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body>
+</html>

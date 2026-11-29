@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Drift Database Schema — Sakhi (working title) · Sakhi docs</title>
+<meta name="description" content="Eight tables, schema version 2 . All health data lives in a local SQLite database; there is no account, no cloud sync, and no analytics. The runtime database " />
+<link rel="canonical" href="https://your-domain/docs-html/docs/drift-schema.html" />
+<meta property="og:title" content="Drift Database Schema — Sakhi (working title) · Sakhi docs" />
+<meta property="og:description" content="Eight tables, schema version 2 . All health data lives in a local SQLite database; there is no account, no cloud sync, and no analytics. The runtime database " />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://your-domain/docs-html/docs/drift-schema.html" />
+<meta name="twitter:card" content="summary" />
+<meta name="robots" content="index,follow" />
+<link rel="stylesheet" href="../../site.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Drift Database Schema — Sakhi (working title)","description":"Eight tables, schema version 2 . All health data lives in a local SQLite database; there is no account, no cloud sync, and no analytics. The runtime database ","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"},"publisher":{"@type":"Organization","name":"Sakhi (working title)"}}</script>
+<style>
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
+.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="../../index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="../../index.html">Home</a></li><li><a href="../../apk.html">Get the beta</a></li><li><a href="../../docs.html">Docs</a></li><li><a href="../../research.html">Research</a></li></ul></nav></header>
+<main id="main">
+<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="../../docs.html">Docs</a> / Drift Database Schema — Sakhi (working title)</p>
+<article class="doc">
+<h1>Drift Database Schema — Sakhi (working title)</h1>
+<p>Eight tables, schema version <strong>2</strong>. All health data lives in a local SQLite
+database; there is no account, no cloud sync, and no analytics.</p>
+<h2>Encryption status (read this first)</h2>
+<p>The runtime database is <strong>stock SQLite, not SQLCipher</strong>. A per-install key is
+generated and kept in <code>flutter_secure_storage</code> (iOS Keychain / Android
+Keystore), and the open path is isolated in <code>encrypted_database.dart</code> so
+SQLCipher can replace the driver later — but today the file is protected
+only by the OS app sandbox plus the optional app PIN/biometric lock.</p>
+<p><strong>Never claim the database is encrypted.</strong> SQLCipher is mandatory before any
+store submission.</p>
+<h2>Conventions</h2>
+<ul>
+<li>Dates are <strong>local date-normalized</strong> (<code>dateOnly</code>: midnight local, time
+stripped) — not UTC. Every <code>daily_logs.date</code> write and every date-equality
+query goes through <code>normalizeDate</code>.</li>
+<li><code>PRAGMA foreign_keys = ON</code> is set on every open via the
+<code>NativeDatabase.createInBackground(..., setup:)</code> callback in
+<code>encrypted_database.dart</code>. Cascades and <code>SET NULL</code> actions below are
+enforced, not decorative.</li>
+<li>Derived data (cycle phase, partner &quot;weather&quot; copy) is <strong>never stored</strong> —
+it is recomputed at read/render time so consent revocation takes effect
+instantly.</li>
+<li>Explicit indexes (created on fresh install AND in the v1→v2 migration):<ul>
+<li><code>idx_daily_logs_date</code> on <code>daily_logs (date)</code></li>
+<li><code>idx_symptoms_log</code> on <code>symptoms (daily_log_id)</code></li>
+<li><code>idx_scopes_conn</code> on <code>shared_scopes (connection_id)</code></li>
+<li><code>idx_actions_conn</code> on <code>mcp_actions (connection_id)</code></li>
+</ul>
+</li>
+</ul>
+<h2>Relationship map</h2>
+<pre><code>cycles 1───* daily_logs 1───* symptoms
+  │              (daily_logs.date unique: one log per day)
+  │              (symptoms cascade-delete with their daily log;
+  │               unique(daily_log_id, symptom_type))
+  │              (daily_logs.cycle_id: RESERVED, currently never written —
+  │               see note below)
+  │
+partner_connections 1───* shared_scopes   (cascade delete)
+  │                    (one row per field per connection;
+  │                     unique(connection_id, field_name))
+  │
+  └───* partner_audit_log  (append-only; connection nullable with
+                            SET NULL so history survives disconnect)
+  └───* mcp_actions        (RESERVED — no writers yet; see note below)
+
+received_shares (partner side: the last summary received from the owner;
+                 read-only, replaced — never merged — on each sync)
+</code></pre>
+<h2>Table definitions</h2>
+<pre><code class="language-dart">// lib/features/cycle_tracking/data/tables/cycles.dart
+class Cycles extends Table {
+  IntColumn get id =&gt; integer().autoIncrement()();
+  // Local date-normalized. Repository rejects future starts and duplicates.
+  DateTimeColumn get startDate =&gt; dateTime()();
+  // Null = cycle still ongoing (no end logged yet).
+  DateTimeColumn get endDate =&gt; dateTime().nullable()();
+  // 0 = spotting, 1 = light, 2 = medium, 3 = heavy. Null = not logged.
+  IntColumn get flowIntensity =&gt; integer().nullable()();
+  TextColumn get notes =&gt; text().nullable()();
+  DateTimeColumn get createdAt =&gt;
+      dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt =&gt;
+      dateTime().withDefault(currentDateAndTime)();
+}
+</code></pre>
+<pre><code class="language-dart">// lib/features/cycle_tracking/data/tables/daily_logs.dart
+class DailyLogs extends Table {
+  IntColumn get id =&gt; integer().autoIncrement()();
+  // One log per calendar day (unique). Local date-normalized.
+  DateTimeColumn get date =&gt; dateTime().unique()();
+  // RESERVED (v1 review): never written today. Which cycle a log belongs
+  // to is derived at read time from dates. Wire or drop before v1.
+  IntColumn get cycleId =&gt; integer().nullable().references(
+    Cycles, #id, onDelete: KeyAction.setNull)();
+  // 1–5 scales. Null = not logged.
+  IntColumn get mood =&gt; integer().nullable()();    // 1 awful … 5 great
+  IntColumn get energy =&gt; integer().nullable()();  // 1 drained … 5 wired
+  RealColumn get sleepHours =&gt; real().nullable()();
+  TextColumn get notes =&gt; text().nullable()();
+  DateTimeColumn get createdAt =&gt;
+      dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt =&gt;
+      dateTime().withDefault(currentDateAndTime)();
+}
+</code></pre>
+<pre><code class="language-dart">// lib/features/cycle_tracking/data/tables/symptoms.dart
+class Symptoms extends Table {
+  IntColumn get id =&gt; integer().autoIncrement()();
+  IntColumn get dailyLogId =&gt; integer().references(
+    DailyLogs, #id, onDelete: KeyAction.cascade)();
+  TextColumn get symptomType =&gt; text()();
+  // 1 = mild … 4 = severe. Defaults to 1.
+  IntColumn get severity =&gt; integer().withDefault(const Constant(1))();
+  // One row per symptom per day; upserts target this pair.
+  @override
+  List&lt;Set&lt;Column&gt;&gt; get uniqueKeys =&gt; [
+    {dailyLogId, symptomType},
+  ];
+}
+</code></pre>
+<pre><code class="language-dart">// lib/features/partner_mode/data/tables/partner_connections.dart
+class PartnerConnections extends Table {
+  IntColumn get id =&gt; integer().autoIncrement()();
+  TextColumn get displayName =&gt; text().withDefault(const Constant(&#39;&#39;))();
+  // Stable per-device UUID (NOT advertising ID), stored in secure storage.
+  TextColumn get partnerDeviceId =&gt; text()();
+  // 6-char manual fallback code for the CURRENT pairing session.
+  TextColumn get connectionCode =&gt; text().withLength(min: 6, max: 6)();
+  // &#39;period_timing&#39; | &#39;cycle_phases&#39; | &#39;custom&#39;. Default is the narrowest
+  // preset; per-field toggles live in shared_scopes. No scope is shared
+  // until the user opts in.
+  TextColumn get scopePreset =&gt;
+      text().withDefault(const Constant(&#39;period_timing&#39;))();
+  DateTimeColumn get createdAt =&gt;
+      dateTime().withDefault(currentDateAndTime)();
+  // Consent expiry. Null = until revoked. No auto-renewal, ever.
+  DateTimeColumn get expiresAt =&gt; dateTime().nullable()();
+  // &#39;active&#39; | &#39;revoked&#39; | &#39;expired&#39;.
+  TextColumn get status =&gt; text().withDefault(const Constant(&#39;active&#39;))();
+  // Null = active. Set on revoke; the row is kept for the audit trail.
+  DateTimeColumn get revokedAt =&gt; dateTime().nullable()();
+  // Peer&#39;s X25519 public key (base64url) for re-sync sessions.
+  TextColumn get peerPublicKey =&gt; text().nullable()();
+  // Last successful sync, for the &quot;updated 2h ago&quot; copy.
+  DateTimeColumn get lastSyncedAt =&gt; dateTime().nullable()();
+  // SHA-256 hex of the last sent summary JSON (content never stored).
+  TextColumn get lastSummaryHash =&gt; text().nullable()();
+}
+</code></pre>
+<pre><code class="language-dart">// lib/features/partner_mode/data/tables/shared_scopes.dart
+class SharedScopes extends Table {
+  IntColumn get id =&gt; integer().autoIncrement()();
+  IntColumn get connectionId =&gt; integer().references(
+    PartnerConnections, #id, onDelete: KeyAction.cascade)();
+  // Closed whitelist: period_dates, fertile_window, ovulation_day,
+  // pms_window, next_period_eta. Raw logs, symptoms, mood/energy, notes
+  // have no field name here, so no consent row can ever enable them.
+  TextColumn get fieldName =&gt; text()();
+  // ALL rows default OFF — the user opts in per field or via a preset.
+  BoolColumn get isEnabled =&gt;
+      bool().withDefault(const Constant(false))();
+  @override
+  List&lt;Set&lt;Column&gt;&gt; get uniqueKeys =&gt; [
+    {connectionId, fieldName},
+  ];
+}
+</code></pre>
+<pre><code class="language-dart">// lib/features/partner_mode/data/tables/partner_audit_log.dart
+class PartnerAuditLog extends Table {
+  IntColumn get id =&gt; integer().autoIncrement()();
+  // Nullable + SET NULL: the audit trail survives connection deletion.
+  IntColumn get connectionId =&gt; integer().nullable().references(
+    PartnerConnections, #id, onDelete: KeyAction.setNull)();
+  DateTimeColumn get createdAt =&gt;
+      dateTime().withDefault(currentDateAndTime)();
+  // grant | scope_change | renewal | revoked | expired | summary_sending |
+  // summary_sent | pairing_started | pairing_failed
+  TextColumn get eventType =&gt; text()();
+  // Plain-language detail, e.g. &quot;Scope changed: fertile_window turned on&quot;.
+  TextColumn get detail =&gt; text()();
+  // SHA-256 hex of a sent summary payload (summary_sent only).
+  TextColumn get summaryHash =&gt; text().nullable()();
+}
+</code></pre>
+<p>Append-only: rows are never updated or deleted by app code.</p>
+<pre><code class="language-dart">// lib/features/partner_mode/data/tables/received_shares.dart
+class ReceivedShares extends Table {
+  IntColumn get id =&gt; integer().autoIncrement()();
+  TextColumn get ownerDisplayName =&gt; text()();
+  TextColumn get ownerPublicKey =&gt; text()();
+  // The decrypted derived summary (PartnerSummary JSON, v: 1).
+  // Derived fields only; unknown keys are stripped on receipt.
+  TextColumn get summaryJson =&gt; text().withDefault(const Constant(&#39;{}&#39;))();
+  DateTimeColumn get receivedAt =&gt;
+      dateTime().withDefault(currentDateAndTime)();
+  // Mirror of the grant expiry. Past this, the UI shows the share as ended.
+  DateTimeColumn get grantExpiresAt =&gt; dateTime().nullable()();
+  // Set when the owner revokes or the share otherwise ends. Null = live.
+  DateTimeColumn get endedAt =&gt; dateTime().nullable()();
+}
+</code></pre>
+<pre><code class="language-dart">// lib/features/mcp_bridge/data/tables/mcp_actions.dart
+// RESERVED (v1 review): no writers yet — the partner care-action UI is not
+// built. Kept as reserved schema for that feature; wire or drop before v1.
+class McpActions extends Table {
+  IntColumn get id =&gt; integer().autoIncrement()();
+  IntColumn get connectionId =&gt; integer().nullable().references(
+    PartnerConnections, #id, onDelete: KeyAction.setNull)();
+  // Canonical tool ids: order_comfort_food, send_wellness_kit,
+  // plan_date_night, send_encouragement.
+  TextColumn get toolId =&gt; text()();
+  TextColumn get parametersJson =&gt; text().withDefault(const Constant(&#39;{}&#39;))();
+  // pending → confirmed → completed | failed | cancelled. Append-only:
+  // retries are new rows, never updates.
+  TextColumn get status =&gt; text().withDefault(const Constant(&#39;pending&#39;))();
+  DateTimeColumn get createdAt =&gt;
+      dateTime().withDefault(currentDateAndTime)();
+}
+</code></pre>
+<h2>Migrations</h2>
+<ul>
+<li><strong>v1 → v2</strong>: partner-mode consent model — new tables
+(<code>partner_audit_log</code>, <code>received_shares</code>) and new columns on
+<code>partner_connections</code>, plus the four explicit indexes above (v1 installs
+never got them from <code>onCreate</code>). The migration also deletes any
+<code>shared_scopes</code> rows outside the five-field whitelist (v1 seeded
+<code>phase</code>, <code>symptoms</code>, <code>mood_energy</code> — never shareable under the safety
+model — so no legacy row can ever enable raw health data sharing).</li>
+<li>Every future schema change gets an explicit <code>onUpgrade</code> step — never a
+destructive recreate of health data.</li>
+</ul>
+<h2>Data-access rules</h2>
+<ul>
+<li>Daily-log and symptom writes go through upserts with explicit conflict
+targets (<code>daily_logs.date</code>, <code>(symptoms.daily_log_id, symptoms.symptom_type)</code>)
+— concurrent saves converge instead of crashing.</li>
+<li>Partner share replacement (<code>replaceActiveShare</code>) and all multi-step
+partner mutations (create, preset/scope changes, expiry sweep, renewal,
+revocation, sync bookkeeping) run inside transactions with audit writes in
+the same transaction.</li>
+<li><code>deleteAppDatabase()</code> is only ever called after the open database is
+closed and invalidated, and the start-fresh path also clears the
+<code>age_range</code> preference (it drives the adolescent guard for
+irregular-cycle flags).</li>
+</ul>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="../../docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="../../index.html">Home</a> · <a href="../../docs.html">Docs</a> · <a href="../../research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body>
+</html>

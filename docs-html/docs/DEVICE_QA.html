@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Device QA (Android emulator) · Sakhi docs</title>
+<meta name="description" content="Android SDK: C:\Android\Sdk the earlier AppData\Local\Android\Sdk path was wrong . adb : C:\Android\Sdk\platform tools\adb.exe AVDs: sakhi , Pixel 8 Pro Andro" />
+<link rel="canonical" href="https://your-domain/docs-html/docs/DEVICE_QA.html" />
+<meta property="og:title" content="Device QA (Android emulator) · Sakhi docs" />
+<meta property="og:description" content="Android SDK: C:\Android\Sdk the earlier AppData\Local\Android\Sdk path was wrong . adb : C:\Android\Sdk\platform tools\adb.exe AVDs: sakhi , Pixel 8 Pro Andro" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://your-domain/docs-html/docs/DEVICE_QA.html" />
+<meta name="twitter:card" content="summary" />
+<meta name="robots" content="index,follow" />
+<link rel="stylesheet" href="../../site.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Device QA (Android emulator)","description":"Android SDK: C:\\Android\\Sdk the earlier AppData\\Local\\Android\\Sdk path was wrong . adb : C:\\Android\\Sdk\\platform tools\\adb.exe AVDs: sakhi , Pixel 8 Pro Andro","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"},"publisher":{"@type":"Organization","name":"Sakhi (working title)"}}</script>
+<style>
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
+.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="../../index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="../../index.html">Home</a></li><li><a href="../../apk.html">Get the beta</a></li><li><a href="../../docs.html">Docs</a></li><li><a href="../../research.html">Research</a></li></ul></nav></header>
+<main id="main">
+<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="../../docs.html">Docs</a> / Device QA (Android emulator)</p>
+<article class="doc">
+<h1>Device QA (Android emulator)</h1>
+<h2>Setup</h2>
+<ul>
+<li>Android SDK: <code>C:\Android\Sdk</code> (the earlier <code>AppData\Local\Android\Sdk</code> path was wrong).</li>
+<li><code>adb</code>: <code>C:\Android\Sdk\platform-tools\adb.exe</code></li>
+<li>AVDs: <code>sakhi</code>, <code>Pixel_8_Pro</code> (Android 36, x86_64).</li>
+<li>Start: <code>emulator.exe -avd sakhi -no-boot-anim -no-snapshot-load -gpu swiftshader_indirect</code></li>
+<li>The <strong>delivery APK is arm64</strong>; the emulator is x86_64, so emulator QA uses a
+separate <code>flutter build apk --release --target-platform android-x64</code> build.
+An arm64 APK on this emulator crashes with <code>UnsatisfiedLinkError ... libflutter.so is for EM_AARCH64 instead of EM_X86_64</code> — that is an ABI mismatch of the test
+harness, <strong>not</strong> an app defect.</li>
+</ul>
+<h2>Findings from the first real run</h2>
+<table>
+<thead>
+<tr>
+<th>Screen</th>
+<th>Finding</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Startup</td>
+<td>Light splash film + icon rendered correctly; no crash</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Home</td>
+<td>Rendered correctly with the redesigned ring and phase surface</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Log</td>
+<td>Rendered correctly</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Calendar</td>
+<td>Rendered correctly</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Partner</td>
+<td>Rendered correctly</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Insights</td>
+<td>With only one logged period, the hero showed a giant en-dash (black bar) and the 4-card stat row truncated &quot;Not enough data&quot; to &quot;Not en...&quot;</td>
+<td>Hero now reads &quot;Log 2+ periods&quot;; stats grid is 2 columns with full labels</td>
+</tr>
+<tr>
+<td>All screens</td>
+<td>Status-bar icons were white on cream surfaces, so clock/battery were invisible</td>
+<td><code>AnnotatedRegion&lt;SystemUiOverlayStyle&gt;</code> follows surface brightness</td>
+</tr>
+</tbody></table>
+<h2>Verification method</h2>
+<ul>
+<li><code>adb shell monkey -p com.sakhi.app.sakhi -c android.intent.category.LAUNCHER 1</code></li>
+<li><code>adb shell screencap -p /sdcard/x.png</code> then <code>adb pull /sdcard/x.png</code></li>
+<li><code>adb logcat -d -t 500</code> checked for <code>FATAL EXCEPTION</code> / <code>AndroidRuntime</code></li>
+</ul>
+<h2>Confirmed after the fixes</h2>
+<ul>
+<li>Insights hero now reads &quot;Log 2+ periods&quot; instead of a giant dash.</li>
+<li>Stat cards use a 2-column grid; no truncated &quot;Not en...&quot; labels.</li>
+<li>Status-bar icons are dark on cream and visible.</li>
+<li>No <code>FATAL EXCEPTION</code> in logcat during the navigation pass.</li>
+<li>Caveat: Android SystemUI on the emulator hung once with its own
+&quot;System UI isn&#39;t responding&quot; dialog; dismissing with &quot;Wait&quot; restored the
+session. That is an emulator/SystemUI issue, not app code.</li>
+</ul>
+<h2>Duplicate period starts (calendar smear)</h2>
+<p>The second seeded run logged Oct 31 during onboarding while the QA seed had a
+start on Nov 6. Six days apart, both rendered as day 1, so Nov 1–10 appeared
+menstrual with a one-day follicular gap. Fixed by collapsing starts less than
+ten days apart for display and rejecting such writes. Verified by installing
+the clean x64 build over the same database:</p>
+<ul>
+<li>November: Nov 1–4 menstrual, Nov 5–12 follicular, Nov 13–15 ovulatory.</li>
+<li>Home, Calendar and Log all report cycle day 30; Calendar reads &quot;1 day late&quot;
+instead of &quot;Day 30 of 29&quot;.</li>
+<li>The Log screen shows <strong>Delete this period log</strong>; the confirmation dialog
+names the Nov 6 row and states that daily check-ins stay.</li>
+</ul>
+<h2>Health Connect on the emulator</h2>
+<p><code>pm list packages</code> shows <strong>no</strong> <code>com.google.android.apps.healthdata</code> on this
+AVD, so the app correctly reports Health Connect as unavailable. This is an
+emulator limitation. The Android-side setup bugs found in code review
+(<code>FlutterActivity</code> instead of <code>FlutterFragmentActivity</code>, missing
+<code>ACTIVITY_RECOGNITION</code>, missing rationale intent/alias) were fixed; real
+validation still needs a phone with Health Connect installed.</p>
+<h2>Seeded-data Insights test</h2>
+<p>The emulator connection was too unstable for a long tap-driven seeded run, so
+seeded Insights is verified deterministically with <code>test/insights_seeded_test.dart</code>:
+a real in-memory Drift DB gets four cycles plus ~90 daily logs and symptoms,
+the real <code>InsightsScreen</code> renders, and a golden is written to
+<code>app/test/screenshots/insights_seeded.png</code>. It caught and fixed a 2.9 px
+overflow in the stat cards (the stat grid now uses a 1.9 aspect ratio).</p>
+<h2>Still to confirm on device</h2>
+<ul>
+<li>Biometric unlock and Health Connect need a phone with real hardware/provider;
+the emulator cannot validate those. Code paths are fixed and unit-tested.</li>
+<li>Two-phone partner transfer remains untested (needs two physical devices).</li>
+<li>Dark-mode appearance on device (goldens cover light; dark palette is code-reviewed).</li>
+</ul>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="../../docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="../../index.html">Home</a> · <a href="../../docs.html">Docs</a> · <a href="../../research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body>
+</html>

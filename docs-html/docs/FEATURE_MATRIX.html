@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Feature matrix — Sakhi vs Clue, Flo, and Euki/other · Sakhi docs</title>
+<meta name="description" content="Snapshot: 30 November 2026. Status of Sakhi: public beta, Android first, not a store release. This matrix is a honest capability comparison , not a parity cla" />
+<link rel="canonical" href="https://your-domain/docs-html/docs/FEATURE_MATRIX.html" />
+<meta property="og:title" content="Feature matrix — Sakhi vs Clue, Flo, and Euki/other · Sakhi docs" />
+<meta property="og:description" content="Snapshot: 30 November 2026. Status of Sakhi: public beta, Android first, not a store release. This matrix is a honest capability comparison , not a parity cla" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://your-domain/docs-html/docs/FEATURE_MATRIX.html" />
+<meta name="twitter:card" content="summary" />
+<meta name="robots" content="index,follow" />
+<link rel="stylesheet" href="../../site.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Feature matrix — Sakhi vs Clue, Flo, and Euki/other","description":"Snapshot: 30 November 2026. Status of Sakhi: public beta, Android first, not a store release. This matrix is a honest capability comparison , not a parity cla","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"},"publisher":{"@type":"Organization","name":"Sakhi (working title)"}}</script>
+<style>
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
+.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="../../index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="../../index.html">Home</a></li><li><a href="../../apk.html">Get the beta</a></li><li><a href="../../docs.html">Docs</a></li><li><a href="../../research.html">Research</a></li></ul></nav></header>
+<main id="main">
+<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="../../docs.html">Docs</a> / Feature matrix — Sakhi vs Clue, Flo, and Euki/other</p>
+<article class="doc">
+<h1>Feature matrix — Sakhi vs Clue, Flo, and Euki/other</h1>
+<p><strong>Snapshot:</strong> 30 November 2026. <strong>Status of Sakhi:</strong> public beta, Android-first, not a
+store release.</p>
+<p>This matrix is a <strong>honest capability comparison</strong>, not a parity claim. Competitor cells
+come only from the permitted research files:</p>
+<ul>
+<li><code>research/competitors/00-overview.md</code></li>
+<li><code>research/competitors/clue-REA.md</code> and <code>docs/REA_CLUE_FINDINGS.md</code></li>
+<li><code>research/competitors/flo-REA.md</code> and <code>docs/REA_FLO_FINDINGS.md</code></li>
+</ul>
+<p>Those sources mix <strong>public policy/listing claims</strong>, <strong>static artifact evidence</strong>, and
+<strong>inference</strong>. They do <strong>not</strong> include runtime network capture, and a declared permission
+is not proof of runtime use. Prices, features, and policies change; re-verify before
+using any comparison in marketing.</p>
+<blockquote>
+<p><strong>Do not say Sakhi is “like Clue/Flo” or has “Clue/Flo-level AI.”</strong> Clue and Flo are
+account + cloud products with subscription-gated advanced features. Sakhi&#39;s local-only
+model is a different architecture, not a feature-parity story.</p>
+</blockquote>
+<hr>
+<h2>How to read this</h2>
+<p><strong>Sakhi status</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Shipped</strong></td>
+<td>Present in the beta code and reachable in the app.</td>
+</tr>
+<tr>
+<td><strong>Partial</strong></td>
+<td>Some of the capability exists, but a key part is missing or unverified on real devices.</td>
+</tr>
+<tr>
+<td><strong>Planned</strong></td>
+<td>On the roadmap with no committed date.</td>
+</tr>
+<tr>
+<td><strong>Not planned</strong></td>
+<td>Deliberately excluded from the local-first product. It may be reconsidered only as a separate cloud product with its own privacy tradeoffs.</td>
+</tr>
+</tbody></table>
+<p><strong>Competitor cells</strong></p>
+<table>
+<thead>
+<tr>
+<th>Cell</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Yes</strong></td>
+<td>The permitted source states or shows the capability.</td>
+</tr>
+<tr>
+<td><strong>Partial</strong></td>
+<td>The source shows a limited/conditional version.</td>
+</tr>
+<tr>
+<td><strong>No</strong></td>
+<td>The source establishes the opposite (for example, “proprietary, not open source”).</td>
+</tr>
+<tr>
+<td><strong>Not verified</strong></td>
+<td>The permitted sources do not establish it. This does <strong>not</strong> mean “no.”</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>Top 10 table-stakes features</h2>
+<p>These are the capabilities a mainstream cycle tracker is generally expected to have.
+They are not all equally important to Sakhi&#39;s strategy; the point is to show the gaps
+plainly.</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Sakhi status</th>
+<th>Clue</th>
+<th>Flo</th>
+<th>Euki / other</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1. Period start/end logging and history</td>
+<td><strong>Shipped</strong> — cycles table, log screen, calendar, history card</td>
+<td><strong>Yes</strong> — core tracking; public listing/policy</td>
+<td><strong>Yes</strong> — core tracking; public listing/policy</td>
+<td><strong>Not verified</strong> in detail; Euki is local-only and no-account</td>
+</tr>
+<tr>
+<td>2. Cycle-length and period-length stats</td>
+<td><strong>Shipped</strong> — average, range, variation, regularity label</td>
+<td><strong>Yes</strong> — public listing</td>
+<td><strong>Yes</strong> — public listing</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>3. Next-period prediction</td>
+<td><strong>Shipped</strong> — estimate from logged dates; accuracy not guaranteed</td>
+<td><strong>Yes</strong> — advanced predictions up to 12 months (public listing)</td>
+<td><strong>Yes</strong> — “AI-powered predictions” (public listing)</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>4. Fertile window / ovulation estimate</td>
+<td><strong>Shipped</strong> — estimate only; <strong>not</strong> fertility or contraception</td>
+<td><strong>Yes</strong> — PMS/fertile features (public listing)</td>
+<td><strong>Yes</strong> — public listing</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>5. Calendar view</td>
+<td><strong>Shipped</strong> — phase-aware month view</td>
+<td><strong>Yes</strong> — public listing</td>
+<td><strong>Yes</strong> — public listing</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>6. Symptom / mood / energy / sleep logging</td>
+<td><strong>Shipped</strong> — 12 fixed symptoms with severity 1–4; mood/energy 1–5; sleep hours; notes</td>
+<td><strong>Yes</strong> — 200+ symptom vocabulary, unlimited custom tags (public listing)</td>
+<td><strong>Yes</strong> — 70–80+ symptoms (public listing)</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>7. Local reminders</td>
+<td><strong>Shipped</strong> — period, fertile window, log nudges, partner expiry; discreet by default; inexact scheduling</td>
+<td><strong>Partial / not verified</strong> — FCM push is present in the artifact; the reminder UX is not verified here</td>
+<td><strong>Partial / not verified</strong> — FCM and exact-alarm permissions are present; the reminder UX is not verified here</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>8. Insights / patterns</td>
+<td><strong>Shipped</strong> — Cycle Echo + FIGO-style flags + stats, deterministic and evidence-backed. <strong>Partial</strong> — ranked insight feed exists only as uncommitted work, not wired to UI</td>
+<td><strong>Yes</strong> — science-based predictions/insights; “Chat With Your Data” is a limited Plus beta (US/English; sourcing inconsistent)</td>
+<td><strong>Yes</strong> — daily insight stories, symptom patterns, cycle trends; 24/7 Health Assistant is Premium and informational</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>9. Cloud backup / cross-device sync</td>
+<td><strong>Planned</strong> — only as an optional E2EE mode; <strong>not built</strong>; local mode must remain complete</td>
+<td><strong>Yes</strong> — account + cloud (AWS Ireland/Germany per policy)</td>
+<td><strong>Yes</strong> — account + cloud; Anonymous Mode is unlinked but still server-side</td>
+<td><strong>No / not verified</strong> — Euki is described as local-only; backup/export not verified</td>
+</tr>
+<tr>
+<td>10. Pregnancy / TTC / perimenopause modes</td>
+<td><strong>Planned</strong> — not built; a self-reported health-context file is WIP and not wired</td>
+<td><strong>Yes</strong> — Period, Conceive, Pregnancy, Perimenopause modes (public listing)</td>
+<td><strong>Yes</strong> — pregnancy, TTC, perimenopause (public listing)</td>
+<td><strong>Not verified</strong></td>
+</tr>
+</tbody></table>
+<p><strong>Read the gaps honestly:</strong> Sakhi is missing three table-stakes expectations that Clue and
+Flo both meet — <strong>cloud backup/sync</strong>, <strong>pregnancy/TTC/perimenopause modes</strong>, and
+<strong>broad symptom vocabulary/custom tags</strong>. Those are real gaps, not marketing details.
+Sakhi&#39;s answer is not “we have parity”; it is “we do the local core well, and any cloud
+feature is optional and E2EE.”</p>
+<hr>
+<h2>Advanced and adjacent features</h2>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Sakhi status</th>
+<th>Clue</th>
+<th>Flo</th>
+<th>Euki / other</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Custom symptom tags</td>
+<td><strong>Planned</strong> — fixed 12-symptom set today</td>
+<td><strong>Yes</strong> — unlimited custom tags (public listing)</td>
+<td><strong>Not verified</strong> — broad symptom list, custom tags not established</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>Doctor-visit PDF</td>
+<td><strong>Shipped</strong> — on-device, user-initiated share; not a medical record</td>
+<td><strong>Yes</strong> — doctor PDF (public listing)</td>
+<td><strong>Yes</strong> — personalized doctor&#39;s report (Premium per public listing)</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>Partner sharing</td>
+<td><strong>Shipped</strong> — LAN only, five derived fields, X25519 + HKDF + AES-256-GCM, expiry/revoke</td>
+<td><strong>Yes</strong> — Clue Connect (public listing)</td>
+<td><strong>Yes</strong> — Flo for Partners (public listing)</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>Wearables</td>
+<td><strong>Partial</strong> — Health Connect read-only, four types, Android only; no direct Oura/WHOOP/Fitbit/Apple Watch integration</td>
+<td><strong>Yes</strong> — Oura/WHOOP/Fitbit/Withings/Apple Watch, Plus (public listing)</td>
+<td><strong>Yes</strong> — wearables and Wear OS (public listing)</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>Health platform integration</td>
+<td><strong>Partial</strong> — Health Connect read-only: steps, sleep, hydration, exercise; no HealthKit on iOS</td>
+<td><strong>Partial</strong> — read-only Health Connect: sleep, resting HR, HRV, skin temperature, weight, background (REA artifact)</td>
+<td><strong>Partial / broad</strong> — broad Health Connect reads <strong>and writes</strong> (REA artifact)</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>Community / social</td>
+<td><strong>Not planned</strong> — would require a server, identity, and moderation; incompatible with the current no-server model</td>
+<td><strong>Not verified</strong></td>
+<td><strong>Yes</strong> — Secret Chats, moderated; free/Premium status inconsistent in listings</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>AI assistant / LLM</td>
+<td><strong>Not planned</strong> — deterministic on-device rules only; no cloud AI</td>
+<td><strong>Partial</strong> — “Chat With Your Data,” limited Plus beta, US/English; AI sourcing inconsistent</td>
+<td><strong>Yes</strong> — AI-powered predictions and 24/7 Health Assistant (Premium; informational, not medical)</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>Account</td>
+<td><strong>Not planned for local mode</strong> — optional cloud account only if a cloud mode is approved</td>
+<td><strong>Yes</strong> — account required (policy + REA tokens/email)</td>
+<td><strong>Yes</strong> — account required; Anonymous Mode is unlinked but server-side</td>
+<td><strong>No</strong> — Euki is described as no-account</td>
+</tr>
+<tr>
+<td>Subscription</td>
+<td><strong>None in beta</strong> — no paid features</td>
+<td><strong>Yes</strong> — Clue Plus ~$9.99/mo or ~$39.99/yr (US; varies)</td>
+<td><strong>Yes</strong> — Flo Premium ~$39.99/yr or ~$11.49–$59.99/mo (varies)</td>
+<td><strong>Not verified</strong> — Euki is described as nonprofit</td>
+</tr>
+<tr>
+<td>Ads / analytics / tracking SDKs</td>
+<td><strong>None</strong> — no ad, analytics, or crash SDKs; no ad ID; no billing</td>
+<td><strong>No, not in the “no data” sense</strong> — ad-ID, attribution, Firebase, billing, FCM present in the artifact; policy says no health ad sharing</td>
+<td><strong>No, not in the “no data” sense</strong> — ad-ID, attribution, Firebase, billing, FCM present; policy says no data sale</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>Full data export / import</td>
+<td><strong>Partial</strong> — doctor PDF only; no full archive, import, or restore</td>
+<td><strong>Not verified</strong> — account deletion exists; export not established in the permitted sources</td>
+<td><strong>Yes</strong> — data export (public listing)</td>
+<td><strong>Not verified</strong> — optional scheduled deletion is noted; export not established</td>
+</tr>
+<tr>
+<td>Localization</td>
+<td><strong>Planned</strong> — English UI today</td>
+<td><strong>Not verified</strong></td>
+<td><strong>Not verified</strong></td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>Accessibility</td>
+<td><strong>Partial</strong> — some Semantics and large-type handling; no formal audit</td>
+<td><strong>Not verified</strong></td>
+<td><strong>Not verified</strong></td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>iOS support</td>
+<td><strong>Partial</strong> — simulator build in CI; HealthKit not wired; no signed device build</td>
+<td><strong>Yes</strong> — iOS + Android</td>
+<td><strong>Yes</strong> — iOS + Android + Wear OS</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>Open source</td>
+<td><strong>Shipped</strong> — MIT</td>
+<td><strong>No</strong> — proprietary</td>
+<td><strong>No</strong> — proprietary</td>
+<td><strong>Yes</strong> — Euki is described as open source</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>Business model and data posture</h2>
+<p>This table is not a feature count. It is the architectural difference that explains why
+the feature comparison looks the way it does.</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Sakhi</th>
+<th>Clue</th>
+<th>Flo</th>
+<th>Euki / other</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Account required?</td>
+<td><strong>No</strong> for local mode</td>
+<td><strong>Yes</strong></td>
+<td><strong>Yes</strong></td>
+<td><strong>No</strong> (Euki, per overview)</td>
+</tr>
+<tr>
+<td>Health data on a server?</td>
+<td><strong>No</strong> — no Sakhi server</td>
+<td><strong>Yes</strong> — policy: AWS Ireland/Germany; account + cloud</td>
+<td><strong>Yes</strong> — policy: Flo servers; Anonymous Mode is unlinked but still server-side</td>
+<td><strong>No / not verified</strong> — Euki is described as local-only</td>
+</tr>
+<tr>
+<td>Analytics / ad SDKs?</td>
+<td><strong>None</strong></td>
+<td><strong>Present</strong> — Firebase analytics, ad-ID, attribution (REA)</td>
+<td><strong>Present</strong> — Firebase analytics, ad-ID, attribution (REA)</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>Billing / subscription?</td>
+<td><strong>None in beta</strong></td>
+<td><strong>Yes</strong> — Play Billing + <code>is_subscribed</code> (REA); Clue Plus</td>
+<td><strong>Yes</strong> — Play Billing (REA); Flo Premium</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>Push / FCM?</td>
+<td><strong>None</strong> — local notifications only</td>
+<td><strong>Yes</strong> — FCM (REA)</td>
+<td><strong>Yes</strong> — FCM (REA)</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>Health Connect write-back?</td>
+<td><strong>No</strong> — read-only</td>
+<td><strong>No</strong> — read-only types in the artifact</td>
+<td><strong>Yes</strong> — <code>WRITE_*</code> types in the artifact</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>Data sale?</td>
+<td><strong>No data to sell</strong> — nothing reaches us</td>
+<td>Policy says <strong>no sale / no health ad sharing</strong>; independent findings note non-optional processors</td>
+<td>Policy says <strong>no sale / no health ad sharing</strong>; FTC history is not an admission</td>
+<td><strong>Not verified</strong></td>
+</tr>
+<tr>
+<td>Open source?</td>
+<td><strong>Yes</strong> — MIT</td>
+<td><strong>No</strong></td>
+<td><strong>No</strong></td>
+<td><strong>Yes</strong> — Euki</td>
+</tr>
+</tbody></table>
+<p><strong>Important nuance:</strong> “Clue/Flo are not no-data” is supported by their account + cloud
+architecture and the artifact evidence. It does <strong>not</strong> mean their security is bad. Clue
+and Flo have strong policies and certifications (Flo: ISO 27001/27701 per public
+sources). Sakhi does not claim ISO or an audit. The difference is architectural: they
+need server-side data for their cloud features; Sakhi&#39;s local mode does not.</p>
+<hr>
+<h2>Honest gap list</h2>
+<h3>Gaps that block mainstream parity</h3>
+<ol>
+<li><strong>No cloud backup, restore, or cross-device sync.</strong> A lost phone means lost logs
+unless the user has a separate export. The only export today is the doctor PDF. This
+is the biggest practical gap for real users.</li>
+<li><strong>No pregnancy, TTC, or perimenopause modes.</strong> Clue and Flo both have them. Sakhi has
+a WIP self-reported health-context file, but it is not wired, not reviewed, and not a
+mode.</li>
+<li><strong>Narrow symptom vocabulary.</strong> 12 fixed symptoms with severity, versus 70–200+ and
+custom tags in Clue/Flo. This limits Cycle Echo&#39;s pattern surface.</li>
+<li><strong>No direct wearable integrations.</strong> Health Connect gives steps/sleep/hydration/
+exercise context on Android, but not Oura/WHOOP/Fitbit/Apple Watch sync, and nothing on
+iOS.</li>
+<li><strong>No iOS HealthKit.</strong> The iOS build is a simulator artifact; there is no signed device
+build and no HealthKit bridge.</li>
+<li><strong>No full data export/import.</strong> The doctor PDF is a summary, not a portable backup.</li>
+</ol>
+<h3>Gaps in the beta experience</h3>
+<ol start="7">
+<li><strong>Ranked insight feed is not shipped.</strong> The scoring module exists in the working tree,
+but the Insights screen still shows static stat cards, Echo teaser, flags, hormone
+strip, history, and symptom counts. Do not describe the ranked feed as shipped.</li>
+<li><strong>Health context is not surfaced.</strong> Pregnancy/condition context is a WIP file with no
+UI wiring.</li>
+<li><strong>Real-device QA is incomplete.</strong> Two-phone partner transfer, reminder delivery across
+sleep/restart/timezone changes, and cold-start performance on a low-end phone are not
+personally verified.</li>
+<li><strong>No localization.</strong> English only; Hindi and other Indian languages are planned.</li>
+<li><strong>No accessibility audit.</strong> Some Semantics exist; a full large-type, TalkBack, and
+reduced-motion pass is pending.</li>
+<li><strong>No store release.</strong> “Sakhi” is a working title with a name collision; rename,
+trademark search, and store metadata are outstanding.</li>
+</ol>
+<h3>Deliberate exclusions (not gaps to “fix” by copying competitors)</h3>
+<ul>
+<li><strong>No ads or ad SDKs.</strong></li>
+<li><strong>No analytics, telemetry, or crash reporting.</strong></li>
+<li><strong>No account requirement for local use.</strong></li>
+<li><strong>No cloud by default.</strong></li>
+<li><strong>No server-side AI or LLM.</strong></li>
+<li><strong>No readable community.</strong> A moderated community needs a server, identity, and content
+review; that is incompatible with “no server, no data collection.”</li>
+<li><strong>No diagnosis, treatment, screening, risk score, or hormone measurement claims.</strong></li>
+</ul>
+<p>These exclusions are the product. If a future cloud mode adds any of them, it must be a
+separate, explicit product decision with its own privacy copy — not a quiet change to
+the local app.</p>
+<hr>
+<h2>What is genuinely different (without overclaiming)</h2>
+<p>These are verifiable in the code and docs, not a feature-parity claim:</p>
+<ul>
+<li><strong>No account, no cloud, no analytics, no ads, no tracking SDKs, no billing.</strong> The
+Android <code>INTERNET</code> permission is only for the LAN partner socket.</li>
+<li><strong>Encrypted on-device database.</strong> SQLite3MultipleCiphers in SQLCipher-v4-compatible
+mode; per-install 256-bit key in Keystore/Keychain; fail-closed on missing cipher;
+no OS cloud backup.</li>
+<li><strong>Optional partner sharing that is actually derived.</strong> Five fields, not raw logs;
+X25519 + HKDF-SHA256 + AES-256-GCM; QR/manual bootstrap; 8-char verbal confirmation;
+expiry; local revoke; no server.</li>
+<li><strong>Explainable on-device insights.</strong> Cycle Echo shows the exact logged days behind each
+observation; FIGO-style flags are gated at six complete cycles and skip adolescents;
+no probability, risk score, or diagnosis.</li>
+<li><strong>Read-only Health Connect.</strong> Four types, no write-back; manual logs remain the source
+of truth.</li>
+<li><strong>MIT open source.</strong> The privacy claims are inspectable, not just policy copy.</li>
+<li><strong>No subscription in the beta.</strong> No feature is paywalled today.</li>
+</ul>
+<p>Clue and Flo are excellent products with broader feature sets and cloud convenience.
+Sakhi&#39;s differentiator is not “more features”; it is <strong>a complete local core with a
+verifiable no-server architecture</strong>, plus an optional LAN share that sends a derived
+summary rather than raw health data.</p>
+<hr>
+<h2>Sources and confidence</h2>
+<table>
+<thead>
+<tr>
+<th>Claim area</th>
+<th>Source</th>
+<th>Confidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Clue features, modes, symptoms, wearables, pricing, policy, account/cloud</td>
+<td><code>research/competitors/00-overview.md</code> §2 (public privacy policy, terms, support, listings, reviews)</td>
+<td>Public-source summary; prices/features change</td>
+</tr>
+<tr>
+<td>Clue artifact permissions, SDKs, protos</td>
+<td><code>research/competitors/clue-REA.md</code>, <code>docs/REA_CLUE_FINDINGS.md</code> (Clue <code>279.0</code>, SHA-256 <code>B038677D…F38FD3</code>)</td>
+<td>Static artifact evidence; <strong>no runtime capture</strong>; declared ≠ runtime</td>
+</tr>
+<tr>
+<td>Flo features, modes, symptoms, community, pricing, policy, Anonymous Mode</td>
+<td><code>research/competitors/00-overview.md</code> §2 (public privacy policy, FAQ, listings, FTC records, reviews)</td>
+<td>Public-source summary; prices/features change</td>
+</tr>
+<tr>
+<td>Flo artifact permissions, SDKs, Health Connect reads/writes</td>
+<td><code>research/competitors/flo-REA.md</code>, <code>docs/REA_FLO_FINDINGS.md</code> (Flo <code>10.10.0</code>, SHA-256 <code>0E3C1371…A7F18</code>)</td>
+<td>Static artifact evidence; split base APK; <strong>no runtime capture</strong></td>
+</tr>
+<tr>
+<td>Euki no-account/local-only/open-source/optional deletion</td>
+<td><code>research/competitors/00-overview.md</code> §1, §2, §4</td>
+<td>Public-source summary; feature details not verified</td>
+</tr>
+<tr>
+<td>Sakhi status</td>
+<td>Actual source under <code>app/lib/</code>, <code>app/test/</code>, <code>app/pubspec.yaml</code>, <code>app/android/app/src/main/AndroidManifest.xml</code></td>
+<td>Verified in code; WIP files are labelled as WIP</td>
+</tr>
+</tbody></table>
+<p><strong>What this matrix does not prove</strong></p>
+<ul>
+<li>It does not prove what Clue or Flo do at runtime. The REA passes were static, read-only,
+and version-specific.</li>
+<li>It does not prove that a declared permission or bundled SDK is actually used on every
+device.</li>
+<li>It does not establish Euki&#39;s full feature set, pricing, or platform support.</li>
+<li>It does not establish Clue/Flo export, app-lock, or reminder UX where the permitted
+sources are silent. Those cells say “not verified,” not “no.”</li>
+<li>It is not legal, medical, or competitive-copy approval. Re-verify before publishing any
+comparison.</li>
+</ul>
+<hr>
+<p><em>Not medical advice. Not a diagnostic tool. Public beta, not a store release. Competitor
+details are public-source summaries, not reverse-engineered runtime behavior.</em></p>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="../../docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="../../index.html">Home</a> · <a href="../../docs.html">Docs</a> · <a href="../../research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body>
+</html>

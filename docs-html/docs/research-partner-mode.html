@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Partner Mode — Market Research Brief · Sakhi docs</title>
+<meta name="description" content="Date: 2026 09 26 Feature: Consent controlled partner mode for Sakhi privacy first, on device, free forever cycle tracker, India Status: Research only. No code" />
+<link rel="canonical" href="https://your-domain/docs-html/docs/research-partner-mode.html" />
+<meta property="og:title" content="Partner Mode — Market Research Brief · Sakhi docs" />
+<meta property="og:description" content="Date: 2026 09 26 Feature: Consent controlled partner mode for Sakhi privacy first, on device, free forever cycle tracker, India Status: Research only. No code" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://your-domain/docs-html/docs/research-partner-mode.html" />
+<meta name="twitter:card" content="summary" />
+<meta name="robots" content="index,follow" />
+<link rel="stylesheet" href="../../site.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Partner Mode — Market Research Brief","description":"Date: 2026 09 26 Feature: Consent controlled partner mode for Sakhi privacy first, on device, free forever cycle tracker, India Status: Research only. No code","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"},"publisher":{"@type":"Organization","name":"Sakhi (working title)"}}</script>
+<style>
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
+.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="../../index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="../../index.html">Home</a></li><li><a href="../../apk.html">Get the beta</a></li><li><a href="../../docs.html">Docs</a></li><li><a href="../../research.html">Research</a></li></ul></nav></header>
+<main id="main">
+<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="../../docs.html">Docs</a> / Partner Mode — Market Research Brief</p>
+<article class="doc">
+<h1>Partner Mode — Market Research Brief</h1>
+<p><strong>Date:</strong> 2026-09-26
+<strong>Feature:</strong> Consent-controlled partner mode for Sakhi (privacy-first, on-device, free-forever cycle tracker, India)
+<strong>Status:</strong> Research only. No code written. A fresh reviewer/tester gate and Abhiram&#39;s approval are required before any implementation.</p>
+<hr>
+<h2>1. Current market: how competitors do partner/sharing modes (2026)</h2>
+<h3>Flo — &quot;Flo for Partners&quot;</h3>
+<ul>
+<li>Partner links a Flo account to the user&#39;s via a <strong>unique invite code</strong>; the partner installs Flo and enters the code.</li>
+<li>Partner sees cycle/pregnancy predictions plus &quot;insights and actions they can take to support you&quot; (quizzes, polls, advice content).</li>
+<li>Flo&#39;s marketing claims &quot;full privacy controls&quot; and a <strong>&quot;stop sharing&quot; option that immediately revokes partner access to all data</strong> (PR Newswire launch announcement).</li>
+<li>Gated: partner features sit behind <strong>Flo Premium</strong> (~$49.99/yr per third-party comparisons). Requires Flo accounts on both sides and Flo&#39;s cloud.</li>
+<li>Trust context: 420M+ downloads (July 2026 figure), post-2021 privacy overhaul (Anonymous Mode via Oblivious HTTP), Mozilla&#39;s 2026 re-test found no cycle/symptom data reaching ad/analytics partners. Still: account-based, cloud-mediated, subscription-gated.</li>
+</ul>
+<h3>Clue — &quot;Clue Connect&quot;</h3>
+<ul>
+<li>Explicit consent checkbox: <em>&quot;I agree to sharing my cycle data with my Clue Connect connections.&quot;</em> Then a <strong>copyable invite code</strong> sent to the other person out-of-band.</li>
+<li><strong>Scope-limited by design:</strong> the connection sees basic phases — period days, fertile days, ovulation, PMS — in a simple calendar view. They <strong>cannot</strong> see mood, energy, pain, or any other tracked experiences.</li>
+<li><strong>One connection at a time; not bidirectional</strong> — you cannot share your cycle and view someone else&#39;s simultaneously.</li>
+<li>Not available in Clue Pregnancy mode. Works in Period Tracking, Conceive, Perimenopause.</li>
+<li>Gated: <strong>sharing requires Clue Plus</strong> (~$9.99/mo); merely <em>viewing</em> someone&#39;s shared cycle is free. Both sides need Clue accounts.</li>
+</ul>
+<h3>Others</h3>
+<ul>
+<li><strong>Cycles (iOS):</strong> &quot;Partner Connect&quot; — one of the first; shares predictions + fertile windows with a partner. iOS only, premium tier.</li>
+<li><strong>Glow:</strong> partner mode exists; <strong>Stardust:</strong> &quot;social sync&quot;; <strong>Ovia:</strong> family sharing (employer-channel product).</li>
+<li>Third-party roundups (2026) consistently note the same cons across all of them: <em>&quot;just shares data, no relationship advice&quot;</em>, <em>&quot;requires the partner to actively use the app&quot;</em>, <em>&quot;partner feature is secondary.&quot;</em></li>
+</ul>
+<h3>What&#39;s gated or missing everywhere</h3>
+<ol>
+<li><strong>Every competitor requires accounts + their cloud + a paid tier</strong> to share. There is no accountless, offline-first partner mode on the market.</li>
+<li><strong>No competitor offers scope granularity</strong> beyond their fixed data class (Clue&#39;s is the narrowest; Flo&#39;s is the broadest and vaguest — &quot;updates on your cycle and pregnancy&quot;).</li>
+<li><strong>No competitor publishes a coercion-safety design</strong> — no documented threat model for reproductive coercion, no panic/exit affordances, no consent-expiry.</li>
+<li>Partner UX is couple-normative (marketing assumes stable heterosexual couples trying to conceive).</li>
+</ol>
+<p><strong>Sakhi&#39;s opening:</strong> an accountless, offline-first, free partner mode with explicit scopes and hard safety guardrails would be a genuine first — and the safety story, not the sharing, is the differentiator.</p>
+<hr>
+<h2>2. Gaps and competitor drawbacks</h2>
+<table>
+<thead>
+<tr>
+<th>Drawback</th>
+<th>Who</th>
+<th>Why it matters for Sakhi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Paywalled sharing</td>
+<td>Flo (Premium), Clue (Plus)</td>
+<td>Sakhi is free-forever; partner mode must cost nothing, which is itself a competitive edge</td>
+</tr>
+<tr>
+<td>Account + cloud required</td>
+<td>All</td>
+<td>Sakhi has no accounts and makes zero network calls; competitors&#39; architecture can&#39;t do what Sakhi can (true offline pairing)</td>
+</tr>
+<tr>
+<td>Vague or broad scope</td>
+<td>Flo (&quot;updates on your cycle&quot;)</td>
+<td>Users can&#39;t tell what&#39;s shared; Sakhi should name exact fields</td>
+</tr>
+<tr>
+<td>One-size scope, no per-field control</td>
+<td>All</td>
+<td>No app lets the user share &quot;period dates but not fertile window&quot;</td>
+</tr>
+<tr>
+<td>No consent expiry</td>
+<td>All</td>
+<td>Sharing is indefinite until manually revoked</td>
+</tr>
+<tr>
+<td>No coercion threat model</td>
+<td>All</td>
+<td>Documented nowhere in competitor UX or privacy copy</td>
+</tr>
+<tr>
+<td>Partner must use the same app, actively</td>
+<td>All</td>
+<td>Sakhi can do better: partner gets a read-only view, no account, no tracking app install required beyond Sakhi itself</td>
+</tr>
+<tr>
+<td>Couple-normative framing</td>
+<td>Flo especially</td>
+<td>Sakhi&#39;s framing should be neutral: &quot;someone you trust&quot; (Clue&#39;s wording is the better model), not &quot;your husband&quot;</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>3. SAFETY — reproductive-coercion risks and mitigations (critical section)</h2>
+<h3>The risk, plainly</h3>
+<p>A partner mode is a surveillance API for intimate partners. Reproductive coercion — controlling someone&#39;s sexual/reproductive choices through threats, monitoring, and control — is a recognized form of intimate partner violence (NNEDV/TA2TA, &quot;Reproductive Coercion and Technology,&quot; 2022). Technology-facilitated abuse is common: abusers use a victim&#39;s phone, shared accounts, and health apps to track status and restrict choices. Period data is specifically called out as a privacy risk vector.</p>
+<p>India-specific context (NFHS-5, 2019–21): <strong>32% of ever-married women aged 18–49 have experienced physical, sexual, or emotional spousal violence</strong>; only <strong>14%</strong> of women who experienced physical/sexual violence ever sought help. A newer 2023–24 survey puts ever-married women&#39;s experience of spousal physical/sexual violence at 22.3%. This is not an edge case for an India-first app — it is the operating environment.</p>
+<p>Critics have made the specific argument against partner-tracking features: one widely-cited feminist critique calls them <em>&quot;patriarchal surveillance of the female body&quot;</em> that &quot;reinstates the very thing [these apps] set out to undo,&quot; noting apps assume stable relationships and a desire for pregnancy (Smashboard). Whether or not one agrees with the framing, the design lesson is real: <strong>a partner mode must be built so that it cannot be switched on by anyone but the data owner, cannot share more than the owner chose, and can be killed instantly and deniably.</strong></p>
+<h3>How apps and experts mitigate — the pattern library</h3>
+<p><strong>A. Consent must be explicit, informed, and separate from setup</strong></p>
+<ul>
+<li>Clue&#39;s model is the baseline: a standalone checkbox with plain-language scope text, <em>before</em> any invite code is generated. Consent is a distinct screen, not a toggle buried in settings.</li>
+<li>Health-UX best practice (2026): &quot;make consent granular and reversible… a short, plain-language line at the point of collection beats a privacy policy nobody opens.&quot; Name the category, state the purpose, identify what happens next.</li>
+</ul>
+<p><strong>B. Default OFF, always</strong></p>
+<ul>
+<li>Partner mode must never be suggested during onboarding or enabled by default. The user discovers it; nothing prompts the partner.</li>
+</ul>
+<p><strong>C. Hard scope limits — some data is NEVER shared</strong></p>
+<ul>
+<li>Clue&#39;s precedent: phases yes; mood/energy/pain never. Sakhi should go further: <strong>never share raw logs, symptoms, notes, sexual-activity data, or exact history.</strong> Share only derived summaries (e.g. &quot;period expected in 3 days&quot;), never the underlying dataset. Rationale: a derived summary is useful to a supportive partner and useless to a forensic one.</li>
+</ul>
+<p><strong>D. One-tap, immediate, local revocation</strong></p>
+<ul>
+<li>Flo&#39;s &quot;stop sharing&quot; is the right promise: immediate effect. In Sakhi&#39;s offline architecture this is <em>stronger</em> than Flo&#39;s — revocation deletes the local pairing keys, so no further data can flow, with no server round-trip to trust.</li>
+<li>Honest limitation to state in-app: revocation stops <em>future</em> sharing; it cannot delete what the partner already saw or screenshotted. Design around this (see C).</li>
+</ul>
+<p><strong>E. Expiry by default</strong></p>
+<ul>
+<li>No competitor does this. Sakhi should: shares expire (default 30 days, user-adjustable), with a quiet re-confirmation prompt to the owner only. Expiry converts &quot;set and forget surveillance&quot; into &quot;ongoing affirmative consent.&quot;</li>
+</ul>
+<p><strong>F. One connection, owner-visible</strong></p>
+<ul>
+<li>Clue&#39;s &quot;one person at a time&quot; is a safety feature: it prevents silent multi-party surveillance and keeps the mental model simple (&quot;who can see my data right now: one named person&quot;).</li>
+</ul>
+<p><strong>G. Deniability and quick exit</strong></p>
+<ul>
+<li>Standard pattern on intimate-partner-violence resource sites (NNEDV Safety Net guidance): a <strong>quick-exit control</strong> that instantly leaves the sensitive screen. Sakhi already has discreet notifications and app lock; partner settings should live behind the app lock and offer an innocuous-screen escape.</li>
+<li>Pairing flow should be deniable: no SMS/email invite that leaves a paper trail on a shared family plan — QR/manual codes shown on-screen only, nothing sent.</li>
+</ul>
+<p><strong>H. Co-design and expert review</strong></p>
+<ul>
+<li>Euki (nonprofit, open-source, privacy-first reproductive health app) is the model: co-designed with users with lived experience, legal experts on privacy/reproductive rights, and technical security experts; no data collection at all; PIN protection; offline-friendly. Before shipping partner mode, Sakhi should seek review from an Indian women&#39;s-rights or digital-safety org, not just ship on internal judgment.</li>
+</ul>
+<p><strong>I. In-app safety copy (not a lecture, a lifeline)</strong></p>
+<ul>
+<li>On the partner-mode setup screen, one plain-language block: what sharing does, that it can be stopped anytime, and where to get help (e.g. a national helpline number — 181 Women Helpline in India). This is standard in safety-critical health UX and costs one screen.</li>
+</ul>
+<h3>Threats Sakhi&#39;s design must explicitly handle</h3>
+<ol>
+<li><strong>Coerced consent</strong> (&quot;turn it on or else&quot;) → mitigations: expiry forces re-consent; derived-only data limits damage; quick exit; no remote re-enable possible without physical access to her phone.</li>
+<li><strong>Partner keeps watching after breakup</strong> → mitigations: expiry + one-tap revoke; no cloud copy to linger.</li>
+<li><strong>Partner shares her data onward</strong> → mitigations: partner view is read-only with no export; honest copy that screenshots can&#39;t be prevented.</li>
+<li><strong>Family/shared-device snooping</strong> → mitigations: partner settings behind app lock; discreet notifications already cover previews.</li>
+</ol>
+<hr>
+<h2>4. Technical: pairing two phones with no accounts and no cloud</h2>
+<p>Sakhi&#39;s constraints: zero network calls today, no accounts, offline-first, Flutter, Android-first (India). The partner&#39;s phone also runs Sakhi (no separate app).</p>
+<h3>Option A — QR-code pairing (recommended)</h3>
+<ul>
+<li>Owner&#39;s phone displays a QR encoding a pairing payload: an X25519 public key + a short human-readable confirmation code.</li>
+<li>Partner scans it with their Sakhi app (camera permission, already a normal pattern).</li>
+<li>Both derive a shared secret (ECDH); all subsequent transfers are end-to-end encrypted.</li>
+<li><strong>Pros:</strong> works fully offline; no extra permissions; no paper trail (nothing sent via SMS/email); proven in Flutter (Wisp, an MIT-licensed Flutter P2P app, uses exactly QR + 6-char codes for offline pairing).</li>
+<li><strong>Cons:</strong> requires the two people to be physically together at pairing time. For this feature, that is a <em>safety property</em>, not a bug — remote pairing is precisely what enables coercive setup.</li>
+</ul>
+<h3>Option B — Google Nearby Connections API</h3>
+<ul>
+<li>Android&#39;s Nearby Connections (BT/WiFi, encrypted) via <code>nearby_connections</code> Flutter plugins.</li>
+<li><strong>Cons:</strong> Android-only (no iOS path — Sakhi is Flutter cross-platform); the Flutter plugins are a graveyard of stale forks (several unmaintained since 2022–2024); <strong>requires location permission on Android</strong>, which is privacy-hostile for a privacy-first app and will scare exactly the users Sakhi serves. <strong>Not recommended.</strong></li>
+</ul>
+<h3>Option C — Local-WiFi socket (embedded HTTP/WebSocket server)</h3>
+<ul>
+<li>One phone hosts a tiny local server (<code>shelf</code>/<code>dart:io</code>), the other connects; QR encodes the IP:port to skip typing.</li>
+<li><strong>Pros:</strong> pure Dart, no extra permissions, no internet.</li>
+<li><strong>Cons:</strong> both phones must be on the same Wi-Fi; Indian household Wi-Fi is common but not universal; more failure modes (AP isolation on some routers).</li>
+<li><strong>Verdict:</strong> viable as the <em>transport under</em> Option A — i.e., QR carries both the key exchange and the connection address. Pair once via QR; sync opportunistically over local socket when together.</li>
+</ul>
+<h3>Option D — Manual 6-character codes</h3>
+<ul>
+<li>Fallback when the camera is unavailable: owner reads a short code aloud, partner types it.</li>
+<li>Same crypto underneath (code authenticates the key exchange, SAS-style). Keep as fallback, not primary.</li>
+</ul>
+<h3>The honest architectural constraint</h3>
+<p>Without any relay server, <strong>there is no real-time remote sync</strong> — and Sakhi must not build one (a relay server would break the zero-network, no-account promise and create a surveillance honeypot). The partner&#39;s view updates when the phones are near each other, or the owner explicitly re-shares. Frame this as the design: <em>&quot;Your partner only sees updates when you&#39;re together — or when you choose to send them.&quot;</em> Intermittent sync is a safety feature.</p>
+<h3>Recommended stack</h3>
+<p>QR pairing (X25519 ECDH, <code>cryptography</code> package) → E2E-encrypted local socket sync (<code>dart:io</code>, same Wi-Fi or hotspot) → manual 6-char code fallback. No new network permissions beyond camera (for QR scan) — and camera use is one-shot, user-initiated.</p>
+<hr>
+<h2>5. Privacy: consent scopes, expiry, per-field controls, audit</h2>
+<h3>Scope presets (owner picks one; default = narrowest)</h3>
+<ol>
+<li><strong>&quot;Period timing only&quot;</strong> (default): next expected period date + &quot;due in N days.&quot; Nothing else.</li>
+<li><strong>&quot;Cycle phases&quot;</strong>: period dates + fertile window + ovulation prediction. (Mirrors Clue Connect&#39;s scope — the market-validated middle ground.)</li>
+<li><strong>Custom</strong>: per-field toggles for: period dates, fertile window, ovulation day, PMS window. Each toggle names exactly what the partner will see, in plain language.</li>
+</ol>
+<h3>Never shared, under any scope</h3>
+<p>Raw cycle logs, symptom logs, mood/energy/pain entries, notes, sexual-activity data, full history, anything beyond the current + next cycle. Only derived summaries leave the device.</p>
+<h3>Expiry and renewal</h3>
+<ul>
+<li>Default 30-day expiry, adjustable (7 / 30 / 90 days / until revoked).</li>
+<li>On expiry, sharing stops silently; the owner gets a discreet notification offering renewal. No auto-renewal.</li>
+<li>Renewal re-shows the scope summary — consent is re-affirmed against the <em>current</em> scope, not the original one.</li>
+</ul>
+<h3>Revocation</h3>
+<ul>
+<li>One tap, &quot;Stop sharing,&quot; immediate local effect: pairing keys deleted, partner&#39;s app shows &quot;sharing ended&quot; on next contact.</li>
+<li>Honest in-app copy: <em>&quot;This stops future updates. Anything already shown can&#39;t be taken back.&quot;</em></li>
+</ul>
+<h3>Audit trail (local only)</h3>
+<ul>
+<li>Append-only on-device log: when sharing started/stopped, scope changes, expiry renewals, and what summary was last sent (store a hash + timestamp, not the content — the content is visible in the app anyway).</li>
+<li>The owner can open &quot;What does my partner see?&quot; at any time and see the exact current shared view — a mirror preview. This is the single most trust-building UI in the feature.</li>
+</ul>
+<h3>Partner-side privacy</h3>
+<ul>
+<li>Partner view is read-only, inside their Sakhi app, behind their own app lock if enabled.</li>
+<li>No export, no share, no screenshots-prevention theater (can&#39;t be enforced) — but no forward button either.</li>
+<li>Partner sees a persistent banner: <em>&quot;Shared by [owner&#39;s chosen display name]. They can stop sharing anytime.&quot;</em> — makes the consent asymmetry visible to both sides.</li>
+</ul>
+<hr>
+<h2>6. Business-model fit: free-forever, no ads</h2>
+<ul>
+<li>Partner mode has <strong>zero marginal server cost</strong> (no relay, no accounts, no push infra) — it is pure on-device engineering. It fits free-forever perfectly.</li>
+<li>Competitors gate sharing behind Premium/Plus. Sakhi offering it free is a sharp, marketable contrast: <em>&quot;Sharing shouldn&#39;t be a subscription.&quot;</em></li>
+<li>No ads, no data sale, no &quot;partner insights&quot; upsell. The feature must never become a funnel — no prompts to &quot;invite your partner&quot; in onboarding or paywalls around scopes.</li>
+<li>Cost is one-time engineering + a safety review. There is no ongoing infra to fund, which is exactly why this feature suits Sakhi&#39;s model better than it suits Flo&#39;s.</li>
+</ul>
+<hr>
+<h2>7. Concrete recommendation</h2>
+<h3>Build this</h3>
+<ol>
+<li><strong>Pairing:</strong> QR-code pairing with X25519 ECDH key exchange; 6-char manual code fallback. Physical-proximity pairing only — no remote invites, no SMS/email trail.</li>
+<li><strong>Transport:</strong> E2E-encrypted local sync over same-Wi-Fi socket when phones are near; explicit re-share otherwise. No relay server, ever.</li>
+<li><strong>Consent flow (exact):</strong><ul>
+<li>a. Owner opens Partner settings (behind app lock) → screen explains in plain language what sharing does + safety note + helpline (181).</li>
+<li>b. Owner picks scope preset or custom toggles → sees a <strong>mirror preview</strong> (&quot;This is exactly what they&#39;ll see&quot;).</li>
+<li>c. Owner picks expiry (default 30 days).</li>
+<li>d. Owner taps &quot;Generate pairing code&quot; → QR + 6-char code shown on-screen only.</li>
+<li>e. Partner scans/enters in their Sakhi → partner sees read-only shared view with consent banner.</li>
+<li>f. Owner&#39;s settings show: who (display name), scope summary, expiry countdown, &quot;What they see&quot; mirror, &quot;Stop sharing&quot; button, audit log.</li>
+</ul>
+</li>
+<li><strong>Safety guardrails:</strong> default OFF; never suggested in onboarding; one connection at a time; derived summaries only (never raw logs/symptoms/notes); 30-day default expiry with re-consent; one-tap local revocation; quick-exit from partner screens; discreet notifications cover all partner-related alerts; safety copy + helpline on the setup screen; external review by an Indian digital-safety/women&#39;s-rights org before launch.</li>
+<li><strong>Audit:</strong> local append-only log of grants, scope changes, renewals, revocations + mirror preview.</li>
+</ol>
+<h3>Do NOT build</h3>
+<ul>
+<li>❌ Remote/cloud pairing or invite links (creates a paper trail and enables coercive remote setup).</li>
+<li>❌ Any relay or sync server (breaks zero-network promise; becomes a data honeypot).</li>
+<li>❌ Real-time always-on sync (that&#39;s surveillance infrastructure; intermittent sync is the point).</li>
+<li>❌ Sharing raw logs, symptoms, moods, notes, or full history under any scope.</li>
+<li>❌ Partner-side export/forward of shared data.</li>
+<li>❌ Auto-renewal, indefinite sharing, or multi-partner connections.</li>
+<li>❌ &quot;Invite your partner&quot; prompts, onboarding nudges, or any growth-loop mechanics around this feature.</li>
+<li>❌ Pregnancy/abortion-related sharing modes (Clue disables Connect in pregnancy mode for good reason — the stakes and legal risks are highest there; revisit only with legal review).</li>
+<li>❌ Do not ship without the external safety review (section 3H).</li>
+</ul>
+<h3>Suggested build order (for the implementation agent)</h3>
+<ol>
+<li>Crypto/pairing module (X25519 via <code>cryptography</code>, QR payload format) + unit tests.</li>
+<li>Consent + scope + expiry data model (Drift tables) + audit log.</li>
+<li>Owner-side UI: setup flow, mirror preview, settings, revoke.</li>
+<li>Partner-side read-only view.</li>
+<li>Local sync transport (QR bootstrap → socket sync).</li>
+<li>Safety copy, quick exit, discreet-notification coverage.</li>
+<li>External safety review → address findings → reviewer/tester gates → commit.</li>
+</ol>
+<hr>
+<h2>Sources</h2>
+<ul>
+<li>Flo App Store listing (Flo for Partners description) — <a href="https://apps.apple.com/us/app/flo-cycle-period-tracker/id1038369065">https://apps.apple.com/us/app/flo-cycle-period-tracker/id1038369065</a></li>
+<li>Flo for Partners launch (PR Newswire) — <a href="https://www.prnewswire.co.uk/news-releases/flo-for-partners-now-available-unlocking-better-sex-conception-and-communication-among-couples-301961797.html">https://www.prnewswire.co.uk/news-releases/flo-for-partners-now-available-unlocking-better-sex-conception-and-communication-among-couples-301961797.html</a></li>
+<li>Clue Connect support docs — <a href="https://support.helloclue.com/hc/en-us/articles/29049992708509-How-to-share-cycle-data-with-a-partner-friend-or-family-member">https://support.helloclue.com/hc/en-us/articles/29049992708509-How-to-share-cycle-data-with-a-partner-friend-or-family-member</a> and <a href="https://support.helloclue.com/hc/en-us/articles/14582034397597-How-can-I-share-my-cycle-with-someone-using-Clue-Connect">https://support.helloclue.com/hc/en-us/articles/14582034397597-How-can-I-share-my-cycle-with-someone-using-Clue-Connect</a></li>
+<li>Clue Plus features (Clue Connect gating) — <a href="https://support.helloclue.com/hc/en-us/articles/15007319214493-What-premium-features-are-part-of-Clue-Period-Tracking">https://support.helloclue.com/hc/en-us/articles/15007319214493-What-premium-features-are-part-of-Clue-Period-Tracking</a></li>
+<li>Third-party partner-app comparison (2026) — <a href="https://thevibecheck.app/compare/best-period-trackers-for-men">https://thevibecheck.app/compare/best-period-trackers-for-men</a></li>
+<li>NNEDV/TA2TA, &quot;Reproductive Coercion and Technology&quot; (2022) — <a href="https://ta2ta.org/wp-content/uploads/2025/10/1144-nnedv-repro-coercion-tech-2022.pdf">https://ta2ta.org/wp-content/uploads/2025/10/1144-nnedv-repro-coercion-tech-2022.pdf</a></li>
+<li>SheThePeople/King&#39;s College study on period-app data risks — <a href="https://www.shethepeople.tv/us/privacy-violation-by-period-tracking-apps-kings-college-study-4584376">https://www.shethepeople.tv/us/privacy-violation-by-period-tracking-apps-kings-college-study-4584376</a></li>
+<li>Tactical Tech, &quot;Cycles of Control&quot; — <a href="https://tacticaltech.org/news/latest/cycles-of-control/">https://tacticaltech.org/news/latest/cycles-of-control/</a></li>
+<li>Smashboard feminist critique of partner tracking — <a href="https://smashboard.org/what-lies-behind-the-feminist-facade-of-period-tracking-apps/">https://smashboard.org/what-lies-behind-the-feminist-facade-of-period-tracking-apps/</a></li>
+<li>Euki (privacy-first, co-designed reproductive health app) — <a href="https://eukiapp.org/euki-blog/new-release-care-navigator">https://eukiapp.org/euki-blog/new-release-care-navigator</a> and <a href="https://github.com/euki-inc/euki-android/blob/HEAD/README.md">https://github.com/euki-inc/euki-android/blob/HEAD/README.md</a></li>
+<li>NFHS-5 spousal-violence data — <a href="https://www.newindianexpress.com/amp/story/nation/2022/Aug/19/women-have-more-sex-partners-than-men-in-11-states-and-union-territories-in-india-nfhs-5-survey-2489246.html">https://www.newindianexpress.com/amp/story/nation/2022/Aug/19/women-have-more-sex-partners-than-men-in-11-states-and-union-territories-in-india-nfhs-5-survey-2489246.html</a> and <a href="https://scroll.in/article/1093586/indias-decline-in-domestic-abuse-masks-regressive-attitude-towards-gender-equality">https://scroll.in/article/1093586/indias-decline-in-domestic-abuse-masks-regressive-attitude-towards-gender-equality</a></li>
+<li>Wisp (Flutter, MIT, offline QR pairing) — <a href="https://github.com/vigov5/wisp">https://github.com/vigov5/wisp</a></li>
+<li>nearby_connections Flutter plugin family — <a href="https://github.com/ammarj23/nearby_connections">https://github.com/ammarj23/nearby_connections</a></li>
+<li>Mozilla/Flo privacy re-test (2026) — <a href="https://thefutureofthings.com/29857-the-real-trade-off-behind-flo-healths-personalized-period-tracking/">https://thefutureofthings.com/29857-the-real-trade-off-behind-flo-healths-personalized-period-tracking/</a></li>
+</ul>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="../../docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="../../index.html">Home</a> · <a href="../../docs.html">Docs</a> · <a href="../../research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body>
+</html>

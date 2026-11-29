@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Widgets · Sakhi docs</title>
+<meta name="description" content="Honest status. There are two senses of &amp;quot;widget&amp;quot; here; this doc separates them. Sakhi targets Android and iOS only . The Flutter app/windows , app/linu" />
+<link rel="canonical" href="https://your-domain/docs-html/docs/WIDGETS.html" />
+<meta property="og:title" content="Widgets · Sakhi docs" />
+<meta property="og:description" content="Honest status. There are two senses of &amp;quot;widget&amp;quot; here; this doc separates them. Sakhi targets Android and iOS only . The Flutter app/windows , app/linu" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://your-domain/docs-html/docs/WIDGETS.html" />
+<meta name="twitter:card" content="summary" />
+<meta name="robots" content="index,follow" />
+<link rel="stylesheet" href="../../site.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Widgets","description":"Honest status. There are two senses of &quot;widget&quot; here; this doc separates them. Sakhi targets Android and iOS only . The Flutter app/windows , app/linu","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"},"publisher":{"@type":"Organization","name":"Sakhi (working title)"}}</script>
+<style>
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
+.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="../../index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="../../index.html">Home</a></li><li><a href="../../apk.html">Get the beta</a></li><li><a href="../../docs.html">Docs</a></li><li><a href="../../research.html">Research</a></li></ul></nav></header>
+<main id="main">
+<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="../../docs.html">Docs</a> / Widgets</p>
+<article class="doc">
+<h1>Widgets</h1>
+<p>Honest status. There are two senses of &quot;widget&quot; here; this doc separates them.</p>
+<h2>Platform scope</h2>
+<p>Sakhi targets <strong>Android and iOS only</strong>. The Flutter <code>app/windows</code>, <code>app/linux</code>,
+<code>app/macos</code> scaffolding exists in the repo but is <strong>not a shipped target</strong>; this
+round does not build, test, or promise those platforms. (Removing the scaffolding
+is a separate, explicitly-confirmed change.)</p>
+<h2>1. Home-screen widgets (Android App Widget / iOS WidgetKit)</h2>
+<p><strong>Not built yet. Not claimed.</strong> A real home-screen widget needs native code +
+the <code>home_widget</code> plugin + on-device testing that cannot be verified in CI or on
+this Windows build host. We attempted <code>home_widget</code>, it requires Windows
+<strong>Developer Mode / symlinks</strong>, and it was removed again to keep the APK
+buildable. The roadmap lists home-screen widgets as a <strong>Beta-1 target</strong>, not a
+shipped feature.</p>
+<h3>Gap analysis</h3>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Status</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Widget data contract</td>
+<td><strong>Done (pure Dart, tested)</strong></td>
+<td><code>app/lib/features/widgets/domain/widget_snapshot.dart</code> + <code>app/test/widget_snapshot_test.dart</code>. Discreet-by-default, no medical claims, pregnancy pauses predictions, honest staleness, no invented values.</td>
+</tr>
+<tr>
+<td><code>home_widget</code> plugin</td>
+<td><strong>Not added</strong></td>
+<td>Needs Developer Mode/symlink + device test.</td>
+</tr>
+<tr>
+<td>Android <code>AppWidgetProvider</code> + layout + <code>widget_info.xml</code> + manifest</td>
+<td><strong>Not added</strong></td>
+<td>Native Android work; unverified.</td>
+</tr>
+<tr>
+<td>iOS WidgetKit extension</td>
+<td><strong>Not added</strong></td>
+<td>Native iOS work; unverified.</td>
+</tr>
+<tr>
+<td>Privacy</td>
+<td><strong>Designed</strong></td>
+<td>Discreet default; no health detail unless user opts in; <strong>never</strong> on lock screen unless user chooses.</td>
+</tr>
+<tr>
+<td>Predictions on widget</td>
+<td><strong>Not wired</strong></td>
+<td>Would read the same on-device <code>cycle_math</code>; <strong>no server</strong>; pregnancy pauses.</td>
+</tr>
+<tr>
+<td>Update cadence</td>
+<td><strong>Not wired</strong></td>
+<td>Refresh on app change + periodic; stale label.</td>
+</tr>
+</tbody></table>
+<h3>Honest constraints</h3>
+<ul>
+<li>A home-screen widget is <strong>visible on a shared screen</strong>; discreet mode exists.</li>
+<li>Widgets are <strong>not medical</strong>; no diagnosis; phase/day are estimates; hormones
+are never measured.</li>
+<li>No network in the widget; data comes from the encrypted on-device DB.</li>
+<li><strong>Not implemented/verified here.</strong> Do not claim it ships.</li>
+</ul>
+<h2>2. In-app Flutter widgets (UI components)</h2>
+<p>The rebuilt UI is built from Flutter widgets. Specific component polish (e.g.
+<strong>bottom navigation</strong>) is intentionally <strong>left for your screen shares</strong> — the
+user said they will share screens and adjust UI; nothing here claims those
+changes are done. Analyzer + tests must stay green after your edits.</p>
+<h2>Suggested next step (needs you)</h2>
+<p>Confirm home-screen widgets (vs UI components); enable Windows Developer Mode;
+provide/authorize a real Android test device; then wire <code>home_widget</code> + native
+scaffolding behind the tested <code>WidgetSnapshot</code> contract.</p>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="../../docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="../../index.html">Home</a> · <a href="../../docs.html">Docs</a> · <a href="../../research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body>
+</html>

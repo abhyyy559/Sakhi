@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Privacy architecture — how we are not getting your information · Sakhi docs</title>
+<meta name="description" content="Sakhi is local first and minimal data . This page is the complete, honest picture: what is collected nothing , what is stored on device, encrypted , what can " />
+<link rel="canonical" href="https://your-domain/docs-html/docs/PRIVACY_ARCHITECTURE.html" />
+<meta property="og:title" content="Privacy architecture — how we are not getting your information · Sakhi docs" />
+<meta property="og:description" content="Sakhi is local first and minimal data . This page is the complete, honest picture: what is collected nothing , what is stored on device, encrypted , what can " />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://your-domain/docs-html/docs/PRIVACY_ARCHITECTURE.html" />
+<meta name="twitter:card" content="summary" />
+<meta name="robots" content="index,follow" />
+<link rel="stylesheet" href="../../site.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Privacy architecture — how we are not getting your information","description":"Sakhi is local first and minimal data . This page is the complete, honest picture: what is collected nothing , what is stored on device, encrypted , what can ","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"},"publisher":{"@type":"Organization","name":"Sakhi (working title)"}}</script>
+<style>
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
+.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="../../index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="../../index.html">Home</a></li><li><a href="../../apk.html">Get the beta</a></li><li><a href="../../docs.html">Docs</a></li><li><a href="../../research.html">Research</a></li></ul></nav></header>
+<main id="main">
+<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="../../docs.html">Docs</a> / Privacy architecture — how we are not getting your information</p>
+<article class="doc">
+<h1>Privacy architecture — how we are <em>not</em> getting your information</h1>
+<p>Sakhi is <strong>local-first and minimal-data</strong>. This page is the complete, honest picture:
+<strong>what is collected (nothing), what is stored (on-device, encrypted), what can leave
+(only optional partner sharing), and how you can verify it.</strong> Pair with
+<a href="CLAIM_AUDIT.html">CLAIM_AUDIT.md</a> and <a href="PRODUCT_EXPLAINER.html">PRODUCT_EXPLAINER.md</a>.</p>
+<blockquote>
+<p><strong>Not medical advice. Not a diagnostic tool. Public beta. Not a store release.</strong></p>
+</blockquote>
+<h2>1. The short version</h2>
+<ul>
+<li><strong>No account.</strong> Nothing to sign up for. No email, no name, no phone.</li>
+<li><strong>No cloud.</strong> Sakhi has <strong>no server.</strong> Nothing is uploaded.</li>
+<li><strong>No analytics. No ads. No tracking. No telemetry. No crash-reporting SDK. No ad SDK.</strong></li>
+<li><strong>No network calls</strong> for tracking, predictions, or insights. Core app = <strong>zero internet.</strong></li>
+<li><strong>Everything you log is stored only on your device</strong>, in an <strong>encrypted</strong> database.</li>
+<li><strong>No data is collected from you.</strong> We receive <strong>nothing</strong>. There is <strong>nothing for us to
+retain, sell, share, or subpoena.</strong></li>
+<li><strong>No subscription. No paid features.</strong> (Public beta; not a store release.)</li>
+<li><strong>Open source (MIT).</strong> You can read every line + reproduce the checks below.</li>
+</ul>
+<p><strong>One exception, off by default:</strong> optional <strong>Partner mode</strong> sends a <strong>derived summary (not
+raw logs) to one paired device over your local network.</strong> It is opt-in, revocable, and
+<strong>no server sees anything.</strong> (§4.)</p>
+<p><strong>Honest corrections to stronger wording:</strong> we do <strong>not</strong> say &quot;zero data retention,&quot;
+&quot;nothing ever leaves,&quot; or &quot;nothing is sent.&quot; The precise statement is *&quot;nothing is sent
+<strong>to us</strong>; nothing is stored <strong>for us</strong>; only optional partner sharing sends a derived
+summary <strong>to a device you paired.</strong>&quot;*</p>
+<h2>2. What is collected: <strong>nothing</strong></h2>
+<table>
+<thead>
+<tr>
+<th>Thing</th>
+<th>Collected?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Account / email / name / phone</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td>Cycle data, symptoms, moods, notes</td>
+<td><strong>On-device only, encrypted; never sent to us</strong></td>
+</tr>
+<tr>
+<td>Location</td>
+<td><strong>No</strong> (no permission)</td>
+</tr>
+<tr>
+<td>Contacts</td>
+<td><strong>No</strong> (no permission)</td>
+</tr>
+<tr>
+<td>Camera</td>
+<td><strong>Only</strong> one-shot QR for partner pairing; no photos stored; no internet</td>
+</tr>
+<tr>
+<td>Device identifiers / IP</td>
+<td><strong>Not collected by us; no analytics</strong></td>
+</tr>
+<tr>
+<td>Usage analytics / event tracking</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td>Crash reporting</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td>Advertising ID</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td>Health data (Health Connect / HealthKit)</td>
+<td><strong>Read-only; stays inside app; never written back; never sent</strong></td>
+</tr>
+<tr>
+<td>Purchase receipts</td>
+<td><strong>No paid features; none</strong></td>
+</tr>
+</tbody></table>
+<p>No <code>INTERNET</code> use for any tracking. No third-party network SDKs. (<code>android.permission.INTERNET</code>
+exists <strong>only</strong> for <strong>local LAN</strong> partner pairing; <strong>no internet host is ever contacted.</strong>)</p>
+<h2>3. Android permissions (from <code>AndroidManifest.xml</code>, verified)</h2>
+<table>
+<thead>
+<tr>
+<th>Permission</th>
+<th>Why</th>
+<th>Data leaves?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>POST_NOTIFICATIONS</code></td>
+<td>local cycle reminders</td>
+<td>No (on-device)</td>
+</tr>
+<tr>
+<td><code>CAMERA</code></td>
+<td>one-shot QR scan for partner pairing</td>
+<td>No photos stored; no internet</td>
+</tr>
+<tr>
+<td><code>INTERNET</code></td>
+<td><strong>LAN-only</strong> partner pairing socket</td>
+<td><strong>No internet hosts; no cloud</strong></td>
+</tr>
+<tr>
+<td><code>health.READ_STEPS</code> / <code>READ_SLEEP</code> / <code>READ_HYDRATION</code> / <code>READ_EXERCISE</code></td>
+<td><strong>read-only</strong> display context (Health Connect)</td>
+<td>No; never written back</td>
+</tr>
+<tr>
+<td><code>ACTIVITY_RECOGNITION</code></td>
+<td>required by Health Connect for steps</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>START_VIEW_PERMISSION_USAGE</code> / <code>ACTION_SHOW_PERMISSIONS_RATIONALE</code></td>
+<td>Health Connect rationale linking</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>PROCESS_TEXT</code> query</td>
+<td>Android text handling</td>
+<td>No</td>
+</tr>
+</tbody></table>
+<p><strong>Not requested:</strong> location, contacts, SMS, storage/media, phone, accounts, <code>WRITE_*</code> health.
+<strong><code>android:allowBackup=&quot;false&quot;</code></strong> → <strong>no Google/OS cloud backup</strong> of app data.</p>
+<h2>4. The one exception: optional Partner mode</h2>
+<ul>
+<li><strong>Off by default.</strong> You choose to enable it.</li>
+<li><strong>Local network only.</strong> Owner + one partner exchange over a <strong>direct LAN socket</strong>; <strong>no
+internet, no server.</strong></li>
+<li><strong>Derived, not raw.</strong> Shares a <strong>small derived summary (5 fields, no raw health logs, no
+symptoms, no notes)</strong>; raw data never leaves. <code>shared_scopes</code> keeps raw data on-device.</li>
+<li><strong>Secure.</strong> <strong>X25519 + HKDF-SHA256 + AES-256-GCM</strong>; <strong>verbal/QR code confirmation</strong>;
+nothing is sent until both confirm the code matches.</li>
+<li><strong>Revocable.</strong> One tap revokes + deletes keys <strong>locally</strong>; <strong>cannot recall what a partner
+already saw.</strong> Re-share is manual.</li>
+<li><strong>Partner sharing doesn&#39;t touch our servers (we have none).</strong></li>
+</ul>
+<h2>5. On-device storage + encryption</h2>
+<ul>
+<li><strong>Local database:</strong> <strong>SQLite3MultipleCiphers (SQLCipher-v4-compatible)</strong>, <strong>encrypted at
+rest.</strong> (Not claiming Zetetic SQLCipher.)</li>
+<li><strong>Encryption key</strong> is generated on-device and stored in <strong>OS Keystore (Android) /
+Keychain (iOS)</strong>; <strong>never leaves the device; never sent to us.</strong></li>
+<li><strong>No cloud backup.</strong> <code>allowBackup=false</code>. <strong>Export your data</strong> yourself (local). 
+<strong>Delete</strong> any time; deletion is on-device.</li>
+<li><strong>Only the lock is removed</strong> when you disable app lock; <strong>your logged data stays.</strong></li>
+</ul>
+<h2>6. Optional app lock (local)</h2>
+<ul>
+<li><strong>PIN</strong> (4-digit, pad resets after entry; <strong>no default; you set it</strong>) + <strong>biometrics</strong>
+(local <code>local_auth</code>; falls back to device credential; <strong>lock is local-only; no biometric
+data is read by us or sent anywhere</strong>). Lock removal <strong>doesn&#39;t delete data.</strong></li>
+</ul>
+<h2>7. &quot;AI insights&quot; — honest</h2>
+<ul>
+<li><strong>Sakhi has no cloud AI and no ML model today.</strong> Insights are <strong>deterministic,
+explainable, on-device</strong>. </li>
+<li><strong>Cycle Echo:</strong> patterns from <strong>your own past days</strong>; <strong>not a guess; not a population
+average; every insight shows evidence; not medical; not diagnosis; not hormone testing.</strong></li>
+<li><strong>FIGO-<em>style</em> flags:</strong> insights only; <strong>not a diagnosis; not screening; not
+contraception; adolescent guard; not a medical device.</strong></li>
+<li><strong>Predictions:</strong> estimates from your logged dates; <strong>accuracy not guaranteed;</strong> not
+fertility/contraception; not medical. </li>
+<li><strong>If we ever label anything &quot;AI,&quot; it will run on-device + be labeled beta + not medical +
+not guaranteed.</strong> <strong>We will not send your data to a cloud LLM.</strong> (Clue/Flo-style cloud AI
+<strong>is incompatible</strong> with no-data; see <code>docs/COMPETITIVE_RESEARCH.md</code>.)</li>
+<li><strong>Cannot reverse-engineer or claim parity with Clue/Flo.</strong></li>
+</ul>
+<h2>8. Other external touchpoints (no data leak)</h2>
+<ul>
+<li><strong>Doctor PDF:</strong> generated <strong>on-device</strong>; sharing it is <strong>your choice</strong>; not a medical
+record/diagnosis. </li>
+<li><strong>Supplies links (&quot;need supplies?&quot;):</strong> open <strong>external browser/retailer</strong>; <strong>no health
+data attached.</strong> Never in-app checkout/WebView. </li>
+<li><strong>On-device reminders:</strong> local notifications; no network. </li>
+<li><strong>Health Connect:</strong> read-only; no data written back; nothing sent.</li>
+</ul>
+<h2>9. Open source + transparency</h2>
+<ul>
+<li><strong>MIT licensed.</strong> Public repo <code>github.com/abhyyy559/Sakhi</code>. (Making the repo publicly
+visible is your GitHub setting; not verified from here.) </li>
+<li><strong>No hidden telemetry.</strong> No analytics/ads SDKs in <code>pubspec</code>/<code>lib</code>. </li>
+<li><strong><code>docs/CLAIM_AUDIT.md</code></strong> = what we can/can&#39;t say. <strong><code>docs/PRIVACY_ARCHITECTURE.md</code></strong> =
+this. <strong><code>docs/PRODUCT_EXPLAINER.md</code></strong>, <strong><code>docs/COMPETITIVE_RESEARCH.md</code>.</strong></li>
+</ul>
+<h2>10. How to verify it yourself (no trust required)</h2>
+<pre><code class="language-bash"># permissions + manifest
+cat app/android/app/src/main/AndroidManifest.xml
+# no network / analytics / ads SDKs
+grep -RniE &#39;https?://|Dio\(|HttpClient|WebSocket|Socket\(|firebase|Firebase|analytics|crashlytics|Sentry|posthog|amplitude|appsflyer&#39; app/lib
+# no analytics/ads deps
+cat app/pubspec.yaml
+# reverse-engineer our own shipped APK with Reverse Engineer Anything:
+#   inspect_android_package / inspect_artifact   (needs REA_JADX_MCP_JAR + apktool)
+# rebuild + test
+cd app &amp;&amp; flutter analyze --no-pub &amp;&amp; flutter test --no-pub
+</code></pre>
+<p><strong>Evidence gathered here:</strong> REA artifact inventory on <code>Sakhi-release-arm64.apk</code>
+(SHA-256 <code>284041c5…1e00590</code>); manifest read; network/analytics grep; <code>pubspec</code> read;
+<code>CLAIM_AUDIT</code> cross-check. <strong>Full app logic is readable source.</strong></p>
+<h2>11. Honest limits (don&#39;t over-claim)</h2>
+<ul>
+<li><strong>Not &quot;unbreakable&quot; / &quot;military-grade&quot; / &quot;bank-grade&quot;; no security audit certification</strong>
+claimed. (Flo/Clue have ISO; <strong>Sakhi does not claim ISO.</strong>)</li>
+<li><strong>Encrypted at rest ≠ protection if your device is compromised.</strong></li>
+<li><strong>Partner mode</strong> sends a derived summary to a paired device; <strong>can&#39;t recall what a
+partner saw.</strong></li>
+<li><strong>Revocation is local.</strong></li>
+<li><strong>Not medical; not diagnosis; not a clinical record; not a substitute for professional
+care.</strong> </li>
+<li><strong>No guarantee of accuracy.</strong></li>
+<li><strong>Public beta; not a store release.</strong> </li>
+<li><strong>&quot;No data collection&quot; = nothing reaches us; we can&#39;t show server-side telemetry because
+there is no server.</strong></li>
+</ul>
+<p><em>Compare honestly: Clue + Flo are great but <strong>not</strong> no-data; they require account + server +
+not local-only (Flo Anonymous Mode still stores unlinked data server-side; Clue stores on
+EU servers + account). See <code>docs/COMPETITIVE_RESEARCH.md</code>.</em></p>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="../../docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="../../index.html">Home</a> · <a href="../../docs.html">Docs</a> · <a href="../../research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body>
+</html>

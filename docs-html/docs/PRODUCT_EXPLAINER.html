@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sakhi — how it actually works (plain language) · Sakhi docs</title>
+<meta name="description" content="Status: public beta. Built and tested, not store released. Read this before repeating any claim about the app. No medical advice, no diagnosis, no magic. Sakh" />
+<link rel="canonical" href="https://your-domain/docs-html/docs/PRODUCT_EXPLAINER.html" />
+<meta property="og:title" content="Sakhi — how it actually works (plain language) · Sakhi docs" />
+<meta property="og:description" content="Status: public beta. Built and tested, not store released. Read this before repeating any claim about the app. No medical advice, no diagnosis, no magic. Sakh" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://your-domain/docs-html/docs/PRODUCT_EXPLAINER.html" />
+<meta name="twitter:card" content="summary" />
+<meta name="robots" content="index,follow" />
+<link rel="stylesheet" href="../../site.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Sakhi — how it actually works (plain language)","description":"Status: public beta. Built and tested, not store released. Read this before repeating any claim about the app. No medical advice, no diagnosis, no magic. Sakh","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"},"publisher":{"@type":"Organization","name":"Sakhi (working title)"}}</script>
+<style>
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
+.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="../../index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="../../index.html">Home</a></li><li><a href="../../apk.html">Get the beta</a></li><li><a href="../../docs.html">Docs</a></li><li><a href="../../research.html">Research</a></li></ul></nav></header>
+<main id="main">
+<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="../../docs.html">Docs</a> / Sakhi — how it actually works (plain language)</p>
+<article class="doc">
+<h1>Sakhi — how it actually works (plain language)</h1>
+<p><strong>Status: public beta.</strong> Built and tested, not store-released. Read this before
+repeating any claim about the app. No medical advice, no diagnosis, no magic.</p>
+<h2>The one-sentence version</h2>
+<p>Sakhi is a period tracker that keeps your logs in an encrypted database on your
+phone, computes predictions locally, and has <strong>no account, no server, no
+analytics and no ads</strong>.</p>
+<h2>&quot;Database&quot; — where your data lives</h2>
+<ul>
+<li>The app uses <strong>Drift over SQLite</strong> — a normal database, stored inside the app
+on your device, not in a cloud.</li>
+<li>The file is encrypted at rest with <strong>SQLite3MultipleCiphers in SQLCipher-v4
+compatible mode</strong> (not the licensed Zetetic SQLCipher binary). The 256-bit
+key is generated once and kept in the phone&#39;s <strong>Keystore/Keychain</strong> via
+<code>flutter_secure_storage</code>.</li>
+<li>On startup the app opens the database with the key, checks that it can really
+read encrypted data, and refuses to run if encryption is unavailable.</li>
+<li>Tables: <code>cycles</code> (period starts/ends), <code>daily_logs</code> (mood, energy, sleep,
+notes), <code>symptoms</code>, <code>health_connect_records</code> (read-only import cache),
+partner consent tables, and a reserved <code>mcp_actions</code> table that has <strong>no
+runtime code</strong> yet.</li>
+<li><strong>Data retention is deliberate, not zero:</strong> your logs stay on the device
+until you delete them. We have no server and keep no copy. &quot;Zero data
+retention&quot; would be false — we don&#39;t make that claim.</li>
+</ul>
+<h2>&quot;Authentication&quot; — there is no login</h2>
+<ul>
+<li>Sakhi has <strong>no accounts, passwords or sign-in</strong>. Nothing is sent anywhere to
+identify you.</li>
+<li>The <strong>app lock</strong> is a screen lock: a 4-digit PIN stored as a salted SHA-256
+hash (never the raw PIN), plus optional biometrics. &quot;Forgot PIN?&quot; requires
+your <strong>device</strong> credential (phone PIN/pattern/biometric) and then removes the
+app lock; it does not recover the PIN.</li>
+<li>An app lock is not encryption and not multi-factor authentication. It stops
+casual glances; the database encryption is the separate protection for data
+at rest.</li>
+<li>If secure storage fails, the app <strong>fails closed</strong> (locks) rather than showing
+your data. That can lock out a user with a degraded keystore; the
+device-credential recovery path is the escape hatch.</li>
+</ul>
+<h2>Notifications</h2>
+<ul>
+<li>All reminders are scheduled <strong>locally</strong> with <code>flutter_local_notifications</code>;
+there is no push server and no device token.</li>
+<li>Types: period-due, fertile-window, daily check-in nudges, and partner-expiry
+reminders. You can turn categories off.</li>
+<li><strong>Discreet notifications are on by default</strong>: lock-screen previews say
+&quot;Sakhi — a gentle reminder is waiting&quot;, not cycle details. Revealing copy is
+opt-in.</li>
+<li>Reminders use your phone&#39;s local timezone. If timezone detection fails, the
+app falls back to a fixed-offset zone derived from the device clock.</li>
+</ul>
+<h2>Partner mode (the only outbound data path)</h2>
+<ul>
+<li>You explicitly choose up to <strong>five derived fields</strong> (period dates, fertile
+window, ovulation day, PMS window, next-period estimate). Raw logs, symptoms,
+moods and notes are <strong>never</strong> in the payload.</li>
+<li>Pairing uses X25519 key exchange, HKDF-SHA256 key derivation and AES-256-GCM
+encryption, a QR bootstrap and a verbally confirmed code.</li>
+<li>Transfer is <strong>opportunistic same-Wi-Fi LAN TCP</strong>, one snapshot at a time.
+There is no continuous sync, no relay and no cloud. The partner&#39;s view is
+read-only and the summary must be re-shared to update.</li>
+<li>Revoking access deletes the stored key and closes any in-memory session on
+this device. It cannot recall a summary already seen on the partner&#39;s phone.</li>
+<li>LAN-only is enforced by authentication, not by a strict subnet filter — the
+socket binds all IPv4 interfaces. Treat this as a beta limitation.</li>
+</ul>
+<h2>Health Connect (Android)</h2>
+<ul>
+<li>Read-only import of steps, sleep, hydration and exercise for display context.
+The app never writes back to the OS health store.</li>
+<li>Only granted types are queried; data is cached locally in the encrypted DB
+and marked fresh/stale. Manual entries remain the source of truth.</li>
+</ul>
+<h2>Doctor PDF</h2>
+<ul>
+<li>Generated on-device from your logged history and shared through the OS share
+sheet. <strong>Once you hand it to an app or person, it is outside Sakhi</strong> — we
+keep no copy and cannot take it back.</li>
+</ul>
+<h2>Cycle Echo (the differentiating feature)</h2>
+<p>On-device, explainable pattern engine at <code>/echo</code>, reachable from Insights.
+It looks only at days <strong>you</strong> logged and reports things like &quot;in your
+follicular days, your mood rating averaged X of 5&quot;, together with the exact
+dates and values used. It has rules, not a black box: plausible cycle lengths
+only, a median instead of a mean, and a minimum number of logged days before
+it says anything. No cloud, no diagnosis, no risk score, no probability and no
+hormone claim — every card says where the observation came from.</p>
+<h2>Health claims (deliberately narrow)</h2>
+<ul>
+<li>Cycle flags are <strong>insights</strong>, not diagnoses. They need at least six complete
+cycles, are skipped for adolescents/undisclosed age, and carry no risk score
+or probability.</li>
+<li>Hormone screens show <strong>typical textbook patterns</strong>, not your measured hormone
+levels. Sakhi does not test hormones.</li>
+<li>Predictions are estimates from your logged dates and can be wrong. Never use
+this app as contraception or medical advice.</li>
+</ul>
+<h2>mcp_bridge</h2>
+<p>A reserved schema/audit table only. There is <strong>no runtime MCP bridge</strong>, no
+agent control and no commerce integration. The old &quot;deep-link commerce&quot; idea is
+not implemented.</p>
+<h2>What beta means here</h2>
+<ul>
+<li>The logic is covered by automated tests and the release APK builds, but
+<strong>two-phone partner transfer and real-device reminder delivery have not been
+personally verified yet</strong>.</li>
+<li>&quot;Sakhi&quot; is a working title with a name collision; rename/trademark work is
+outstanding, so there is no store listing.</li>
+<li>Feedback and bugs are expected. Do not rely on this beta as your only copy of
+important health information.</li>
+</ul>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="../../docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="../../index.html">Home</a> · <a href="../../docs.html">Docs</a> · <a href="../../research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body>
+</html>

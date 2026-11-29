@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Claim audit — what we can and cannot say · Sakhi docs</title>
+<meta name="description" content="Applies to README, landing page, in app copy and the beta launch video. Verdicts are about current code , not marketing ambition. Claim Verdict Say instead &amp;quo" />
+<link rel="canonical" href="https://your-domain/docs-html/docs/CLAIM_AUDIT.html" />
+<meta property="og:title" content="Claim audit — what we can and cannot say · Sakhi docs" />
+<meta property="og:description" content="Applies to README, landing page, in app copy and the beta launch video. Verdicts are about current code , not marketing ambition. Claim Verdict Say instead &amp;quo" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://your-domain/docs-html/docs/CLAIM_AUDIT.html" />
+<meta name="twitter:card" content="summary" />
+<meta name="robots" content="index,follow" />
+<link rel="stylesheet" href="../../site.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Claim audit — what we can and cannot say","description":"Applies to README, landing page, in app copy and the beta launch video. Verdicts are about current code , not marketing ambition. Claim Verdict Say instead &quo","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"},"publisher":{"@type":"Organization","name":"Sakhi (working title)"}}</script>
+<style>
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
+.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="../../index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="../../index.html">Home</a></li><li><a href="../../apk.html">Get the beta</a></li><li><a href="../../docs.html">Docs</a></li><li><a href="../../research.html">Research</a></li></ul></nav></header>
+<main id="main">
+<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="../../docs.html">Docs</a> / Claim audit — what we can and cannot say</p>
+<article class="doc">
+<h1>Claim audit — what we can and cannot say</h1>
+<p>Applies to README, landing page, in-app copy and the beta launch video.
+Verdicts are about <strong>current code</strong>, not marketing ambition.</p>
+<table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Verdict</th>
+<th>Say instead</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;No account, no cloud, no analytics, no ads&quot;</td>
+<td>TRUE</td>
+<td>Keep. No analytics/ad SDKs exist in <code>pubspec.yaml</code> or <code>lib/</code>.</td>
+</tr>
+<tr>
+<td>&quot;Your data never leaves your phone&quot;</td>
+<td>FALSE as written</td>
+<td>&quot;Your data stays on your phone <strong>unless you explicitly use partner mode</strong> to share a 5-field derived summary over Wi-Fi.&quot; Fix all occurrences, including Settings and Insights PDF copy.</td>
+</tr>
+<tr>
+<td>&quot;Zero data retention&quot;</td>
+<td>FALSE</td>
+<td>&quot;We retain no copy on any server. Your logs are kept on your device until you delete them.&quot;</td>
+</tr>
+<tr>
+<td>&quot;100% on-device&quot;</td>
+<td>MOSTLY TRUE</td>
+<td>&quot;All tracking and prediction is on-device. The only outbound path is the optional partner summary.&quot;</td>
+</tr>
+<tr>
+<td>&quot;Encrypted at rest&quot;</td>
+<td>TRUE, with precision</td>
+<td>&quot;SQLCipher-v4-compatible SQLite3MultipleCiphers, key in OS Keystore/Keychain.&quot; Do not say Zetetic SQLCipher.</td>
+</tr>
+<tr>
+<td>&quot;Bank-grade / military-grade / unbreakable&quot;</td>
+<td>FALSE</td>
+<td>Remove. No security certification or audit exists.</td>
+</tr>
+<tr>
+<td>&quot;Nothing leaves&quot; / &quot;Nothing synced&quot;</td>
+<td>OVERSTATED</td>
+<td>Add the partner-mode exception.</td>
+</tr>
+<tr>
+<td>&quot;Your PDF never leaves the phone&quot;</td>
+<td>FALSE as written</td>
+<td>&quot;The PDF is made on-device; once you share it, you control where it goes.&quot;</td>
+</tr>
+<tr>
+<td>&quot;FIGO-aligned flags&quot;</td>
+<td>TRUE with limit</td>
+<td>&quot;Rules follow FIGO-style thresholds, insights only; not a diagnosis.&quot;</td>
+</tr>
+<tr>
+<td>&quot;Hormone phases / levels&quot;</td>
+<td>NEEDS CARE</td>
+<td>&quot;Typical patterns, not measured levels — Sakhi does not test hormones.&quot;</td>
+</tr>
+<tr>
+<td>&quot;Predictions are accurate&quot;</td>
+<td>UNPROVEN</td>
+<td>&quot;Estimates from your logged dates; accuracy on real devices is still being checked.&quot;</td>
+</tr>
+<tr>
+<td>&quot;Doctor-ready summary&quot;</td>
+<td>TRUE</td>
+<td>&quot;A clean PDF of your logged history — not a medical record or diagnosis.&quot;</td>
+</tr>
+<tr>
+<td>&quot;Works offline&quot;</td>
+<td>TRUE</td>
+<td>Keep.</td>
+</tr>
+<tr>
+<td>&quot;X25519 + AES-256-GCM partner mode&quot;</td>
+<td>TRUE</td>
+<td>Add &quot;HKDF-derived key, verbal code confirmation, LAN only, manual re-share.&quot;</td>
+</tr>
+<tr>
+<td>&quot;One-tap revoke deletes keys&quot;</td>
+<td>TRUE locally</td>
+<td>&quot;Stops future sharing on your device; cannot recall what a partner already saw.&quot;</td>
+</tr>
+<tr>
+<td>&quot;Store-ready / released&quot;</td>
+<td>FALSE</td>
+<td>&quot;Public beta, sideload APK only; rename + trademark search outstanding.&quot;</td>
+</tr>
+<tr>
+<td>&quot;Zero bugs / production perfect&quot;</td>
+<td>FALSE</td>
+<td>&quot;Beta: 240 tests pass, analyzer clean; physical two-phone and device-reminder QA pending.&quot;</td>
+</tr>
+</tbody></table>
+<h2>Rules for the launch video and all future copy</h2>
+<ol>
+<li>Use <strong>beta</strong>, not &quot;launch/live/final&quot; when referring to availability.</li>
+<li>Never imply medical advice, diagnosis, fertility guarantee or contraception.</li>
+<li>Never claim zero retention, unbreakable security or guaranteed accuracy.</li>
+<li>Show the privacy model as a diagram: phone → encrypted DB → optional LAN
+summary to one partner → no server anywhere.</li>
+<li>Label anything not yet verified as &quot;planned&quot; or &quot;in testing&quot;.</li>
+</ol>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="../../docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="../../index.html">Home</a> · <a href="../../docs.html">Docs</a> · <a href="../../research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body>
+</html>

@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Contributing to Sakhi · Sakhi docs</title>
+<meta name="description" content="Sakhi is a privacy first, local only cycle tracker. Contributions are welcome, but this repo has stricter rules than a typical Flutter app: the privacy model," />
+<link rel="canonical" href="https://your-domain/docs-html/docs/CONTRIBUTING.html" />
+<meta property="og:title" content="Contributing to Sakhi · Sakhi docs" />
+<meta property="og:description" content="Sakhi is a privacy first, local only cycle tracker. Contributions are welcome, but this repo has stricter rules than a typical Flutter app: the privacy model," />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://your-domain/docs-html/docs/CONTRIBUTING.html" />
+<meta name="twitter:card" content="summary" />
+<meta name="robots" content="index,follow" />
+<link rel="stylesheet" href="../../site.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Contributing to Sakhi","description":"Sakhi is a privacy first, local only cycle tracker. Contributions are welcome, but this repo has stricter rules than a typical Flutter app: the privacy model,","isPartOf":{"@type":"WebSite","name":"Sakhi","url":"https://your-domain"},"publisher":{"@type":"Organization","name":"Sakhi (working title)"}}</script>
+<style>
+.doc{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(18px,4vw,28px) 80px}
+.doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
+.doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
+.doc h3{margin-top:1.4em}
+.doc p,.doc li{color:var(--muted);font-size:16px}
+.doc a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--line)}
+.doc a:hover{color:var(--ink)}
+.doc table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--paper-2);color:var(--ink)}
+.doc pre{background:#1a0f14;color:#f6e9ee;border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;margin-top:14px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.doc :not(pre)>code{background:var(--paper-2);padding:1px 5px;border-radius:6px;color:var(--ink)}
+.doc blockquote{border-left:3px solid var(--rose);margin:14px 0;padding:4px 14px;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line)}
+.doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center}
+.doc-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+.doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><a class="logo" href="../../index.html">sakhi</a><nav aria-label="Main"><ul class="nav-links">
+<li><a href="../../index.html">Home</a></li><li><a href="../../apk.html">Get the beta</a></li><li><a href="../../docs.html">Docs</a></li><li><a href="../../research.html">Research</a></li></ul></nav></header>
+<main id="main">
+<p class="doc-crumb" style="max-width:760px;margin:0 auto;padding:18px clamp(18px,4vw,28px) 0"><a href="../../docs.html">Docs</a> / Contributing to Sakhi</p>
+<article class="doc">
+<h1>Contributing to Sakhi</h1>
+<p>Sakhi is a privacy-first, local-only cycle tracker. Contributions are welcome, but this
+repo has stricter rules than a typical Flutter app: the privacy model, the health copy,
+and the partner-sharing protocol are product features, not implementation details. A
+change that quietly adds a network call, a permission, or a diagnosis claim is a
+regression even if the tests pass.</p>
+<p><strong>Platforms: Android + iOS only.</strong> The <code>app/windows</code>, <code>app/linux</code>, and <code>app/macos</code>
+Flutter scaffolding exists but is not a shipped or tested target; don&#39;t spend effort
+there. (Removing it is a separate confirmed change.)</p>
+<p>Read these first:</p>
+<ul>
+<li><a href="../README.html"><code>README.md</code></a> — what the app is, and what it is not.</li>
+<li><a href="ARCHITECTURE.html"><code>docs/ARCHITECTURE.md</code></a> — layers, data flow, encryption, partner mode.</li>
+<li><a href="PRIVACY_ARCHITECTURE.html"><code>docs/PRIVACY_ARCHITECTURE.md</code></a> — the canonical privacy claims.</li>
+<li><a href="CLAIM_AUDIT.html"><code>docs/CLAIM_AUDIT.md</code></a> — approved and rejected wording.</li>
+<li><a href="INSIGHTS_AND_ALGORITHM.html"><code>docs/INSIGHTS_AND_ALGORITHM.md</code></a> — the insight design.</li>
+</ul>
+<p>For anything beyond a small fix, open an issue first. That is mandatory for changes to
+privacy, health claims, the partner protocol, permissions, or dependencies.</p>
+<hr>
+<h2>1. Set up</h2>
+<h3>Prerequisites</h3>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Version / notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Flutter</td>
+<td><strong>3.47.6 stable</strong> (CI pins this; revision <code>5fc3468</code>)</td>
+</tr>
+<tr>
+<td>Dart</td>
+<td><code>^3.13.4</code> (declared in <code>app/pubspec.yaml</code>)</td>
+</tr>
+<tr>
+<td>Java</td>
+<td><strong>17</strong> for Android builds (CI uses Temurin 17)</td>
+</tr>
+<tr>
+<td>Android SDK</td>
+<td>An emulator or a physical Android device</td>
+</tr>
+<tr>
+<td><code>pdftotext</code></td>
+<td>Optional; four doctor-PDF tests skip without it</td>
+</tr>
+</tbody></table>
+<p>Use the same Flutter version as CI if you are touching screenshot goldens. Different
+font or rasterisation stacks can produce pixel diffs that are not real regressions.</p>
+<h3>First run</h3>
+<pre><code class="language-bash">git clone https://github.com/abhyyy559/Sakhi.git
+cd Sakhi/app
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+flutter run
+</code></pre>
+<p><code>build_runner</code> generates Riverpod providers (<code>.g.dart</code>) and Drift database code. The
+generated files are committed, so a clean checkout can build without running it. Run it
+after changing an <code>@riverpod</code> annotation, a Drift table, or a DAO.</p>
+<h3>Everyday commands</h3>
+<p>Run from <code>app/</code>:</p>
+<pre><code class="language-bash">dart format lib test
+flutter analyze
+flutter test
+</code></pre>
+<ul>
+<li><code>flutter analyze</code> must report <strong>No issues found!</strong></li>
+<li><code>flutter test</code> must pass. The suite includes unit, widget, database-encryption,
+partner-crypto, and screenshot-golden tests.</li>
+<li>Four <code>doctor_report_test.dart</code> PDF-text assertions skip when <code>pdftotext</code> is not on
+<code>PATH</code>. That is environmental, not a pass you should rely on.</li>
+<li>The GitHub workflows run <code>flutter analyze</code> and <code>flutter test</code> before building. They do
+<strong>not</strong> currently run <code>dart format --set-exit-if-changed</code>, so format locally; CI will
+not catch it for you.</li>
+</ul>
+<h3>Generated code</h3>
+<ul>
+<li>Do not hand-edit <code>*.g.dart</code> or <code>*.drift.dart</code>.</li>
+<li>Regenerate with <code>dart run build_runner build --delete-conflicting-outputs</code>.</li>
+<li>Commit regenerated files with the source change that caused them.</li>
+<li>If generation produces unrelated churn, stop and investigate before committing.</li>
+</ul>
+<hr>
+<h2>2. Repository map</h2>
+<pre><code>app/lib/
+├── core/
+│   ├── database/        # Drift schema, SQLCipher open/key/migration, DAOs
+│   ├── routing/         # go_router routes and redirects
+│   ├── lock/            # PIN/biometric app lock
+│   ├── theme/           # Material 3 theme, phase colours
+│   └── utils/           # dates, injectable clock, helpers
+└── features/
+    ├── cycle_tracking/  # domain rules, screens, widgets, reminders, PDF
+    ├── partner_mode/    # pairing, crypto, LAN transport, consent, audit
+    ├── health_connect/  # read-only Android Health Connect import
+    ├── wellness/        # movement/education content
+    ├── settings/        # settings, privacy, local profile/context
+    └── mcp_bridge/      # schema/interface stub only; no runtime bridge
+</code></pre>
+<p>Each feature follows the same shape:</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Location</th>
+<th>May depend on</th>
+<th>Must not do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Presentation</td>
+<td><code>features/*/presentation/</code></td>
+<td>domain, providers, core theme</td>
+<td>Run SQL, open sockets, call HTTP</td>
+</tr>
+<tr>
+<td>Domain</td>
+<td><code>features/*/domain/</code></td>
+<td>Dart SDK, other pure domain modules</td>
+<td>Import Flutter, Drift, or network packages</td>
+</tr>
+<tr>
+<td>Data</td>
+<td><code>features/*/data/</code>, <code>core/database/</code></td>
+<td>Drift, domain models</td>
+<td>Contain UI copy or medical interpretation</td>
+</tr>
+<tr>
+<td>Core</td>
+<td><code>core/</code></td>
+<td>Flutter/platform plugins</td>
+<td>Own feature-specific business rules</td>
+</tr>
+</tbody></table>
+<h3>Architecture rules</h3>
+<ol>
+<li><strong>Domain is pure and deterministic.</strong> Pass <code>now</code> in; do not call <code>DateTime.now()</code> in a
+domain function. The one current exception is <code>cycle_stats.dart</code>, which imports the
+Drift-generated <code>Cycle</code> type from <code>app_database.dart</code>. Treat that as debt: new domain
+modules must map database rows to plain types at the repository boundary.</li>
+<li><strong>No network in the app except partner mode.</strong> Partner mode opens a LAN socket for
+pairing and transfer. There is no HTTP client, no backend, and no cloud SDK. Adding
+one is a product and privacy decision, not a routine dependency bump.</li>
+<li><strong>No analytics, crash reporting, ads, or attribution SDKs.</strong> This is enforced by
+review and by the dependency list, not by a runtime switch.</li>
+<li><strong>No new Android/iOS permission without explicit review.</strong> The current manifest is
+deliberately small: notifications, camera (one-shot QR scan), internet (LAN partner
+mode only), and read-only Health Connect types. No location, contacts, or storage.</li>
+<li><strong>Health data never goes into logs, analytics, URLs, error messages, or notification
+bodies.</strong> Notification copy is generic and discreet by default. The doctor PDF is
+created on-device; once the user shares it, they control the destination.</li>
+<li><strong>The database stays encrypted and fail-closed.</strong> Do not add a plaintext fallback, a
+silent key reset, or a &quot;continue without encryption&quot; path. Key loss is unrecoverable
+by design; the only recovery is the explicit start-fresh flow.</li>
+<li><strong>The partner field allowlist is closed.</strong> Only the five derived fields may cross the
+LAN: period dates, fertile window, ovulation day, PMS window, next-period estimate.
+Raw logs, symptoms, moods, notes, and free text are never shareable. Adding a field
+requires a privacy review, updated tests, and updated consent copy.</li>
+<li><strong>Health Connect is read-only.</strong> Imported steps, sleep, hydration, and exercise are
+display-only context. Manual logs remain the source of truth. Never write back.</li>
+<li><strong>Schema changes need a migration and a test.</strong> Bump <code>schemaVersion</code>, add the
+migration, and test opening an older schema. Destructive changes need an explicit
+product decision and user-facing copy, not a silent drop.</li>
+<li><strong>The app lock is local.</strong> PINs and biometrics gate the UI; they are not a substitute
+for database encryption, and they must not be described as one.</li>
+</ol>
+<h3>Things to discuss before writing code</h3>
+<ul>
+<li>Cloud sync, accounts, login, or &quot;backup to Google Drive&quot;.</li>
+<li>Any server-side AI, LLM, or cross-user recommendation.</li>
+<li>New partner-sharing fields or continuous/remote sharing.</li>
+<li>Pregnancy, TTC, perimenopause, or condition-specific modes.</li>
+<li>New medical or screening claims.</li>
+<li>Renaming the package, application ID, bundle ID, or repository.</li>
+<li>Adding a dependency that requests network, location, contacts, storage, or ad IDs.</li>
+</ul>
+<hr>
+<h2>3. Code style</h2>
+<ul>
+<li><strong>Formatting:</strong> <code>dart format</code>. Do not fight the formatter.</li>
+<li><strong>Lints:</strong> <code>package:flutter_lints/flutter.yaml</code> via <code>app/analysis_options.yaml</code>.</li>
+<li><strong>State:</strong> Riverpod 3 with <code>@riverpod</code> codegen. Do not introduce
+<code>StateNotifier</code>/<code>ChangeNotifier</code> state. Hand-written providers are acceptable for
+clock, bootstrap, lock, and Drift stream wiring where codegen adds no value.</li>
+<li><strong>Immutability:</strong> prefer <code>const</code> constructors and <code>final</code> fields. Domain models are
+immutable value objects.</li>
+<li><strong>Dates:</strong> normalise to date-only with the shared helpers when the value represents a
+calendar day. Do not compare <code>DateTime</code> values that carry time-of-day by accident.</li>
+<li><strong>Clock:</strong> use <code>nowProvider</code> in presentation/providers and an explicit <code>now</code> parameter
+in domain code. This is what makes the tests deterministic.</li>
+<li><strong>Naming:</strong> <code>snake_case.dart</code> files, <code>PascalCase</code> types, <code>camelCase</code> members. Name
+things for what the user sees, not for the database column.</li>
+<li><strong>Comments:</strong> explain <em>why</em>, especially around safety gates, encryption, and consent.
+Do not leave commented-out code or dead branches.</li>
+<li><strong>No <code>print</code>.</strong> If you need diagnostics, use <code>debugPrint</code> and never include health
+data, dates, symptoms, or partner identifiers.</li>
+<li><strong>Copy:</strong> plain language, sentence case, hedged where the evidence is limited. Read it
+aloud. If it sounds like a diagnosis, rewrite it.</li>
+</ul>
+<h3>Commit messages</h3>
+<p>The history uses Conventional Commits, for example:</p>
+<pre><code>feat(insights): add a ranked, evidence-first insight feed
+fix(partner): reject expired pairing codes
+docs(privacy): correct the partner-mode exception
+</code></pre>
+<p>Keep commits focused. Do not mix a rename, a refactor, and a behaviour change in one
+commit if they can be reviewed separately.</p>
+<hr>
+<h2>4. Tests</h2>
+<p>Tests live in <code>app/test/</code> and mirror the source tree by feature. Add a test with every
+behaviour change, and a regression test with every bug fix.</p>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Expected test</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Domain rule or calculation</td>
+<td>Pure Dart unit test; no Flutter binding</td>
+</tr>
+<tr>
+<td>Database table, DAO, migration</td>
+<td>Drift test with an in-memory database</td>
+</tr>
+<tr>
+<td>Encryption/key handling</td>
+<td><code>database_encryption_test.dart</code> style test</td>
+</tr>
+<tr>
+<td>Screen or widget</td>
+<td>Widget test with <code>ProviderScope</code> overrides</td>
+</tr>
+<tr>
+<td>Visual layout</td>
+<td>Screenshot golden under <code>app/test/screenshots/</code></td>
+</tr>
+<tr>
+<td>Partner protocol/crypto</td>
+<td><code>pairing_crypto_test.dart</code> / transport tests</td>
+</tr>
+<tr>
+<td>Health copy</td>
+<td>Banned-phrase assertion in the relevant test</td>
+</tr>
+<tr>
+<td>Notification copy</td>
+<td>Generic-copy assertion in <code>reminder_schedule_test.dart</code></td>
+</tr>
+</tbody></table>
+<p>Rules:</p>
+<ul>
+<li><strong>Do not weaken an assertion or skip a test to get green.</strong> Fix the behaviour or
+explain in the PR why the test was wrong.</li>
+<li><strong>Domain tests must not need a database.</strong> If a rule needs a row, map it to a plain
+type first.</li>
+<li><strong>Use the injected clock.</strong> Never let a test depend on the wall clock.</li>
+<li><strong>Cover the gate, not just the happy path.</strong> If a rule requires six complete cycles,
+test five, six, and the adolescent/undisclosed-age skip.</li>
+<li><strong>Test the absence of claims.</strong> Assert that banned phrases do not appear in shipped
+copy, not just that the happy-path string does.</li>
+<li><strong>Goldens are evidence, not decoration.</strong> Run
+<code>flutter test test/screenshots_test.dart</code>, inspect the changed PNGs, and commit only
+intended visual changes. Use Flutter 3.47.6.</li>
+</ul>
+<p>Useful focused commands:</p>
+<pre><code class="language-bash">flutter test test/cycle_math_test.dart
+flutter test test/database_encryption_test.dart
+flutter test test/partner_sync_test.dart
+flutter test test/screenshots_test.dart
+</code></pre>
+<hr>
+<h2>5. Adding an insight rule</h2>
+<p>Sakhi&#39;s insight design is an <strong>on-device, explainable rule engine</strong>, not a cloud model and
+not a medical engine. The contract is in
+<a href="INSIGHTS_AND_ALGORITHM.html"><code>docs/INSIGHTS_AND_ALGORITHM.md</code></a>:</p>
+<pre><code>score = relevance × novelty × confidence × recency
+</code></pre>
+<p>The ranked feed is not yet wired into the Insights screen; the shipped screen still uses
+deterministic cards. Whether you are adding a shipped card or working on the ranked
+engine, the same evidence and honesty rules apply.</p>
+<h3>Step 1 — define the observation</h3>
+<p>Write down, in the issue:</p>
+<ul>
+<li>The user question this answers.</li>
+<li>The exact data it uses, and the minimum data gate.</li>
+<li>The evidence string the user will see (counts, dates, their own numbers).</li>
+<li>What it must <strong>not</strong> say (diagnosis, cause, probability, risk score, hormone level).</li>
+<li>What happens with missing or adolescent data.</li>
+</ul>
+<p>If you cannot state the evidence in one sentence, the rule is not ready.</p>
+<h3>Step 2 — keep the input pure</h3>
+<p>Take plain domain types (<code>DateTime</code>, <code>int</code>, <code>double</code>, <code>String</code>, enums), not Drift rows.
+Pass <code>now</code> explicitly. Do not read SharedPreferences, secure storage, or the network from
+a domain rule.</p>
+<h3>Step 3 — assign the scoring inputs</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+<th>Guidance</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>category</code></td>
+<td>safety, context, cycle, symptom, phase, logging</td>
+<td>Safety/context outranks a restated average</td>
+</tr>
+<tr>
+<td><code>confidence</code></td>
+<td>early / emerging / clear</td>
+<td>1–2 evidence points = early; 3–4 = emerging; 5+ or a hard gate = clear</td>
+</tr>
+<tr>
+<td><code>relevance</code></td>
+<td>0..1, how much this matters to this person</td>
+<td>A safety flag is high; a generic fact is low</td>
+</tr>
+<tr>
+<td><code>novelty</code></td>
+<td>0..1, how much it adds beyond the stats strip</td>
+<td>&quot;Your average is 28 days&quot; scores low</td>
+</tr>
+<tr>
+<td><code>ageDays</code></td>
+<td>days since the observation</td>
+<td>Stale patterns should sink</td>
+</tr>
+<tr>
+<td><code>priority</code></td>
+<td>integer tie-breaker</td>
+<td>Higher wins ties; safety first</td>
+</tr>
+</tbody></table>
+<p>Confidence weights are <code>0.45</code>, <code>0.70</code>, and <code>0.90</code>. Recency is
+<code>clamp(1 / (1 + ageDays / 45), 0.2, 1.0)</code>. The feed is capped at two cards per category
+and six cards total, so one theme cannot fill the screen. These constants are a product
+decision; do not tune them just to make a card appear. Improve the rule&#39;s evidence or
+gate instead.</p>
+<h3>Step 4 — write the copy</h3>
+<p>Every insight must carry:</p>
+<ul>
+<li>A title that states the observation, not a conclusion.</li>
+<li>A body that says what the logs show and what they do not show.</li>
+<li>The exact evidence, e.g. <code>3 logged periods · average 31.2 days</code>.</li>
+<li>A confidence label.</li>
+<li>The line <strong>&quot;This is not medical advice.&quot;</strong> (or equivalent approved wording).</li>
+<li>No diagnosis, no &quot;signs of&quot;, no &quot;might have&quot;, no risk score, no probability, no
+&quot;your estrogen is high today&quot;.</li>
+</ul>
+<p>If the rule is about a symptom, say &quot;logged&quot; and &quot;pattern&quot;, not &quot;cause&quot;. Correlation is
+not causation.</p>
+<h3>Step 5 — rank and test</h3>
+<p>Tests must cover:</p>
+<ol>
+<li>The rule fires at the threshold.</li>
+<li>It does not fire one data point below the threshold.</li>
+<li>The evidence string contains the real counts/dates.</li>
+<li>Ranking order is stable for a fixed <code>now</code>.</li>
+<li>The diversity cap is respected.</li>
+<li>Banned phrases are absent.</li>
+<li>The rule is deterministic across repeated runs.</li>
+</ol>
+<p>Do not add cross-user data, telemetry, or a server call to &quot;improve&quot; ranking. That would
+break the product&#39;s core promise. See
+<a href="FEATURE_MATRIX.html"><code>docs/FEATURE_MATRIX.md</code></a> for why Sakhi does not claim
+Instagram/YouTube-style recommendations.</p>
+<hr>
+<h2>6. Adding a screen or route</h2>
+<ol>
+<li>Create the screen under
+<code>app/lib/features/&lt;feature&gt;/presentation/screens/&lt;name&gt;_screen.dart</code>.</li>
+<li>Keep data access in providers/repositories. A screen must not open the database or a
+socket directly.</li>
+<li>Register the route in <code>app/lib/core/routing/app_router.dart</code>:<ul>
+<li>Add the import.</li>
+<li>Add a <code>GoRoute</code> with a stable path.</li>
+<li>Parse query parameters defensively; an invalid value should fall back to a safe
+screen, not crash.</li>
+</ul>
+</li>
+<li>If the route is for the tracker role only, update <code>_isSupporterRoute</code>. Supporters are
+fenced to <code>/partner</code> and <code>/settings</code>; everything else redirects to <code>/partner</code>.</li>
+<li>Do not bypass the boot/onboarding redirect. While onboarding or role state is still
+loading, the router parks on <code>/boot</code> rather than guessing and flashing the wrong home.</li>
+<li>Add a widget test for the screen and, for a visual change, a screenshot golden.</li>
+<li>If the route is deep-linkable, add a test for the URL and for the invalid-parameter
+fallback.</li>
+<li>Check accessibility basics: tappable targets, labels on icon-only buttons, and text
+that survives large font sizes.</li>
+</ol>
+<p>Deep links already in use include <code>/hormones?phase=luteal</code>, <code>/log?date=2026-09-25</code>, and
+<code>/partner/view/join?host=…&amp;port=…&amp;code=…</code>. Treat these as public surface: changing them
+breaks links and tests.</p>
+<hr>
+<h2>7. Honesty and claims policy</h2>
+<p>The canonical rules are in <a href="CLAIM_AUDIT.html"><code>docs/CLAIM_AUDIT.md</code></a> and
+<a href="PRIVACY_ARCHITECTURE.html"><code>docs/PRIVACY_ARCHITECTURE.md</code></a>. In short:</p>
+<h3>Say</h3>
+<ul>
+<li>&quot;Your logs stay on your phone, except when you explicitly use partner mode to share a
+five-field derived summary over your local Wi-Fi.&quot;</li>
+<li>&quot;Encrypted at rest with SQLite3MultipleCiphers, SQLCipher-v4-compatible; the key is in
+the OS Keystore/Keychain.&quot;</li>
+<li>&quot;Typical hormone patterns, not measured levels. Sakhi does not test hormones.&quot;</li>
+<li>&quot;Estimates from your logged dates; not a guarantee, not contraception, not fertility
+advice.&quot;</li>
+<li>&quot;FIGO-style thresholds, insights only; not a diagnosis or screening tool.&quot;</li>
+<li>&quot;Public beta; sideloaded APK; no store release.&quot;</li>
+</ul>
+<h3>Do not say</h3>
+<ul>
+<li>&quot;Zero data retention.&quot; Sakhi keeps your logs on your device until you delete them; it
+simply keeps no server copy.</li>
+<li>&quot;Your data never leaves your phone&quot; without the partner-mode exception.</li>
+<li>&quot;100% private&quot;, &quot;unbreakable&quot;, &quot;bank-grade&quot;, or &quot;military-grade&quot;. No security audit or
+certification exists.</li>
+<li>&quot;AI&quot; for deterministic rules. Say &quot;on-device explainable rules&quot; or &quot;insight engine&quot;.</li>
+<li>&quot;Diagnose&quot;, &quot;screen&quot;, &quot;treat&quot;, &quot;cure&quot;, &quot;risk score&quot;, &quot;PCOS score&quot;, &quot;probability&quot;, or
+&quot;fertility prediction&quot;.</li>
+<li>&quot;Clue/Flo parity&quot; or any competitor claim not backed by a file in <code>research/</code> or
+<code>docs/REA_*</code>.</li>
+<li>&quot;Store-ready&quot; or &quot;launched&quot;. The name is a working title and the store listing does
+not exist.</li>
+</ul>
+<p>When in doubt, delete the claim. A smaller true sentence is better than a bigger false
+one. If you change user-facing copy, run the banned-phrase tests and update
+<code>docs/CLAIM_AUDIT.md</code> if the approved wording changes.</p>
+<h3>Partner mode wording</h3>
+<p>Partner mode is <strong>opportunistic same-Wi-Fi LAN transfer with manual re-share</strong>, not
+continuous sync, not remote access, and not cloud backup. Revocation stops future sharing
+on the device; it cannot recall data a partner already saw. The transport is authenticated
+with X25519 + HKDF-SHA256 + AES-256-GCM and an 8-character verbal confirmation; the
+socket is LAN-only by authentication, not by a strict subnet filter. Do not describe it as
+end-to-end encrypted cloud sync, because there is no cloud.</p>
+<hr>
+<h2>8. Security</h2>
+<p>There is <strong>no formal security policy, audit, or bug-bounty programme yet</strong>. Do not open a
+public issue containing an exploitable partner-protocol, cryptography, database-key, or
+lock-screen flaw. Use GitHub&#39;s private vulnerability reporting on the repository if it is
+enabled; otherwise contact the maintainer directly and give them a chance to fix it
+before disclosure. There is no formal response SLA.</p>
+<p>In scope:</p>
+<ul>
+<li>Partner pairing, key exchange, transport, consent, and revocation.</li>
+<li>SQLCipher key generation, storage, migration, and start-fresh behaviour.</li>
+<li>App lock and lockout persistence.</li>
+<li>PDF/share handoff and any path that could leak data to another app.</li>
+<li>Health Connect import and permission handling.</li>
+<li>Dependency and build supply chain.</li>
+</ul>
+<p>Never commit keystores, <code>key.properties</code>, <code>.env</code> files, tokens, or signing passwords. The
+release keystore lives in GitHub Actions secrets; local builds fall back to debug signing
+only for development.</p>
+<hr>
+<h2>9. Pull request checklist</h2>
+<p>Copy this into the PR description:</p>
+<pre><code class="language-markdown">## What changed
+
+## Why
+
+## Privacy and claims
+- [ ] No new network call, analytics SDK, ad SDK, or permission
+- [ ] No health data in logs, URLs, notifications, or error messages
+- [ ] User-facing copy checked against docs/CLAIM_AUDIT.md
+- [ ] Partner-mode changes keep the five-field allowlist and consent copy accurate
+- [ ] No new medical/diagnostic/screening/fertility claim
+
+## Tests
+- [ ] `dart format lib test`
+- [ ] `flutter analyze` — no issues
+- [ ] `flutter test` — passes
+- [ ] Added/updated tests for the behaviour change
+- [ ] Goldens regenerated on Flutter 3.47.6 and visually inspected (if UI changed)
+
+## Risk
+- [ ] Database migration considered and tested (if schema changed)
+- [ ] Backward compatibility / deep links considered
+- [ ] Docs updated (architecture, feature matrix, roadmap, privacy, claims)
+
+## Screenshots
+</code></pre>
+<p>Keep PRs small enough to review. If a PR touches privacy, health claims, or the partner
+protocol, expect a slower review and more questions. That is the point.</p>
+<hr>
+<h2>10. License</h2>
+<p>Sakhi is MIT-licensed; see <a href="../LICENSE"><code>LICENSE</code></a>. By contributing, you agree that your
+contribution is licensed under the same terms.</p>
+
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced, honest, and not proof of efficacy. Local-first; no cloud by default. <a href="../../docs.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+</article>
+</main>
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="../../index.html">Home</a> · <a href="../../docs.html">Docs</a> · <a href="../../research.html">Research</a></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
+</body>
+</html>
