@@ -43,7 +43,7 @@ vercel --prod                 # production deploy
 ## Version tracking
 
 App version in `app/pubspec.yaml` (`0.1.0+1`); commit recorded on `apk.html`
-(`5cfc369`); SHA-256 in `Sakhi-release-arm64.apk.sha256`, `apk.html`, home.
+(`main`); SHA-256 in `Sakhi-release-arm64.apk.sha256`, `apk.html`, home.
 Mirror releases on GitHub + `changelog.html`. Rebuilding the app → re-upload
 APK → redeploy → **update landing + download page together** (don't claim a
 version you didn't build/test). Nothing claims Play/store approval.

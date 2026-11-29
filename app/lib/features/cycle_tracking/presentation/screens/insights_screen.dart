@@ -19,12 +19,14 @@ import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_stats.dart';
 import 'package:sakhi/features/cycle_tracking/domain/doctor_report.dart';
+import 'package:sakhi/features/cycle_tracking/domain/imported_health.dart';
 import 'package:sakhi/features/cycle_tracking/domain/insight_engine.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/age_range_provider.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/irregularity_cards.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/supplies_section.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/symptom_chip.dart';
+import 'package:sakhi/features/health_connect/presentation/providers/health_connect_providers.dart';
 import 'package:sakhi/features/settings/health_context.dart';
 import 'package:sakhi/motion/motion.dart';
 
@@ -46,7 +48,7 @@ BoxDecoration _card(BuildContext context) =>
 
 /// Aggregated symptom counts across all daily logs.
 ///
-/// Manual [FutureProvider] (not `@riverpod`) — build_runner is not being
+/// Manual [FutureProvider] (not `@riverpod`) â€” build_runner is not being
 /// re-run for this change; see the manual-provider note in
 /// cycle_repository.dart for why drift-type codegen is avoided.
 final symptomCountsProvider = FutureProvider<Map<String, int>>((ref) async {
@@ -68,7 +70,7 @@ final allDailyLogsProvider = StreamProvider<List<DailyLog>>((ref) {
 /// Insights: cycle stats, cycle history, and symptom patterns.
 ///
 /// Everything is derived live from [cyclesStreamProvider] and
-/// [symptomCountsProvider] — no extra writes, no network.
+/// [symptomCountsProvider] â€” no extra writes, no network.
 class InsightsScreen extends ConsumerWidget {
   const InsightsScreen({super.key});
 
@@ -146,10 +148,12 @@ class _InsightsBody extends ConsumerWidget {
         const SizedBox(height: 20),
         const _WellnessTeaser(),
         const SizedBox(height: 20),
+        const _ImportedHealthCard(),
+        const SizedBox(height: 20),
         _HormoneStrip(cycles: sortedAsc),
         const SizedBox(height: 20),
         // Irregular-cycle flags (or the keep-logging / adolescent note).
-        // This is the ONLY surface flags appear on — never notifications,
+        // This is the ONLY surface flags appear on â€” never notifications,
         // the lock screen, widgets, or partner-mode auto-share.
         // (Spacing below the cards lives inside the section so an empty
         // section adds no gap.)
@@ -346,7 +350,7 @@ class _EvidenceLine extends StatelessWidget {
         const SizedBox(width: 6),
         Expanded(
           child: Text(
-            'From your logs · $text',
+            'From your logs Â· $text',
             style: TextStyle(fontSize: 11, height: 1.4, color: _muted(context)),
           ),
         ),
@@ -398,6 +402,74 @@ String _categoryLabel(InsightCategory category) => switch (category) {
   InsightCategory.logging => 'Check-in',
 };
 
+/// Read-only summary of externally imported health context (Android Health
+/// Connect today): ONLY steps, sleep, hydration, exercise. Nothing invented;
+/// not medical; not used to alter predictions. Hidden when nothing is
+/// imported. iOS HealthKit is not implemented.
+class _ImportedHealthCard extends ConsumerWidget {
+  const _ImportedHealthCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(nowProvider);
+    final today = DateTime(now.year, now.month, now.day);
+    final async = ref.watch(healthConnectDayContextProvider(today));
+    return async.when(
+      loading: () => const SizedBox.shrink(),
+      error: (_, _) => const SizedBox.shrink(),
+      data: (ctx) {
+        final s = ImportedHealthSummary(
+          steps: ctx.steps?.total.round(),
+          sleepHours: ctx.sleep?.total,
+          hydrationLiters: ctx.hydration?.total,
+          exerciseMinutes: ctx.exercise.isEmpty
+              ? null
+              : ctx.exercise.fold<double>(0, (a, e) => a + e.minutes),
+          sourceLabel: ctx.steps?.sourceLabel ??
+              ctx.sleep?.sourceLabel ??
+              ctx.hydration?.sourceLabel,
+        );
+        if (s.isEmpty) return const SizedBox.shrink();
+        final lines = importedHealthLines(s);
+        return Container(
+          padding: const EdgeInsets.all(16),
+          decoration: _card(context),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                const Icon(Icons.sync_alt_rounded, size: 18, color: Redesign.rose),
+                const SizedBox(width: 8),
+                Text('Imported (read-only)',
+                    style: serifDisplay(18, color: _ink(context))),
+              ]),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final l in lines)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Redesign.rose.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(l,
+                        style: TextStyle(fontSize: 12, color: _ink(context))),
+                  ),
+              ]),
+              const SizedBox(height: 8),
+              Text(
+                ImportedHealthSummary.notMedical +
+                    (s.sourceLabel == null ? '' : ' Â· from ${s.sourceLabel}'),
+                style: TextStyle(fontSize: 11, height: 1.4, color: _muted(context)),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// Entry point to the pregnancy-aware movement library.
 class _WellnessTeaser extends StatelessWidget {
   const _WellnessTeaser();
@@ -440,7 +512,7 @@ class _WellnessTeaser extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       'Gentle movement ideas ordered for your phase, with a '
-                      'pregnancy-aware filter. General information — never a '
+                      'pregnancy-aware filter. General information â€” never a '
                       'prescription.',
                       style: TextStyle(
                         fontSize: 12,
@@ -533,8 +605,8 @@ class _StatsGrid extends StatelessWidget {
             label: 'Range',
             value: (stats.shortest == null || stats.longest == null)
                 ? 'not enough data'
-                : '${stats.shortest}–${stats.longest} days',
-            detail: 'shortest · longest',
+                : '${stats.shortest}â€“${stats.longest} days',
+            detail: 'shortest Â· longest',
           ),
           _StatCard(
             icon: Icons.show_chart_rounded,
@@ -597,7 +669,7 @@ class _StatCard extends StatelessWidget {
 
 /// Compact entry point to the phase hormone education views.
 ///
-/// Static bundled content — tapping opens the full phase card for the
+/// Static bundled content â€” tapping opens the full phase card for the
 /// user's current phase. Free, on-device, no personal data involved.
 class _HormoneStrip extends StatelessWidget {
   const _HormoneStrip({required this.cycles});
@@ -616,7 +688,7 @@ class _HormoneStrip extends StatelessWidget {
       cycleStart: dateOnly(latest.startDate),
       date: today,
       // Respect the user's own logged bleed length (e.g. a 2-day period)
-      // instead of always painting days 1–5.
+      // instead of always painting days 1â€“5.
       periodLengthDays: periodLengthForSpan(
         PeriodSpan(start: latest.startDate, end: latest.endDate),
       ),
@@ -658,7 +730,7 @@ class _HormoneStrip extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       'How estrogen, progesterone, LH, FSH and testosterone '
-                      'typically shift — and what that can feel like.',
+                      'typically shift â€” and what that can feel like.',
                       style: TextStyle(
                         fontSize: 12,
                         height: 1.4,
@@ -741,7 +813,7 @@ class _CycleRow extends StatelessWidget {
     final start = dateOnly(cycle.startDate);
     final next = nextStart;
     // Use the same sane-value filters as the doctor PDF and CycleStats so
-    // Insights can't show "200-day period" / "0-day cycle" where those show —.
+    // Insights can't show "200-day period" / "0-day cycle" where those show â€”.
     final gap = next == null ? null : daysBetween(start, next);
     final cycleLength = (gap != null && gap > 0) ? gap : null;
     final periodDays = sanePeriodLengths([
@@ -756,7 +828,7 @@ class _CycleRow extends StatelessWidget {
         'ongoing'
       else
         'period length unknown',
-    ].join(' · ');
+    ].join(' Â· ');
 
     final fraction = cycleLength == null || cycleLength <= 0
         ? 0.0
@@ -789,7 +861,7 @@ class _CycleRow extends StatelessWidget {
                 ),
               ),
               Text(
-                cycleLength == null ? '—' : '$cycleLength',
+                cycleLength == null ? 'â€”' : '$cycleLength',
                 style: serifDisplay(19, color: _ink(context)),
               ),
             ],
@@ -838,7 +910,7 @@ class _SymptomPatternsCard extends ConsumerWidget {
             data: (counts) {
               if (counts.isEmpty) {
                 return Text(
-                  'No symptoms logged yet — they will show up here as patterns emerge.',
+                  'No symptoms logged yet â€” they will show up here as patterns emerge.',
                   style: TextStyle(fontSize: 14, color: _muted(context)),
                 );
               }
@@ -918,7 +990,7 @@ class _SymptomBar extends StatelessWidget {
           SizedBox(
             width: 40,
             child: Text(
-              '×$count',
+              'Ã—$count',
               textAlign: TextAlign.right,
               style: serifDisplay(16, color: _ink(context)),
             ),
@@ -985,7 +1057,7 @@ class _EmptyInsights extends StatelessWidget {
 }
 
 /// One-tap doctor-visit summary: builds the PDF on-device and opens the
-/// system share sheet. Free forever — competitors paywall this.
+/// system share sheet. Free forever â€” competitors paywall this.
 class _DoctorExportCard extends ConsumerStatefulWidget {
   const _DoctorExportCard({required this.cycles});
 
@@ -1025,7 +1097,7 @@ class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
 
       // NOTE: the PDF is intentionally NOT deleted here. `share()` resolves
       // when the chooser is launched, not when the receiving app finishes
-      // reading the FileProvider URI — deleting now would race the receiver
+      // reading the FileProvider URI â€” deleting now would race the receiver
       // and could deliver a missing/corrupt attachment. Stale reports are
       // swept at the next app launch instead (see sweepStaleDoctorReportPdfs).
       await SharePlus.instance.share(
@@ -1035,7 +1107,7 @@ class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text("Couldn't generate the PDF — please try again."),
+            content: Text("Couldn't generate the PDF â€” please try again."),
           ),
         );
       }
@@ -1078,7 +1150,7 @@ class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'A one-page PDF of your cycle history — generated '
+                      'A one-page PDF of your cycle history â€” generated '
                       'on your phone, ready to share with your doctor.',
                       style: TextStyle(
                         fontSize: 12,
@@ -1133,7 +1205,7 @@ class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
   }
 }
 
-/// Entry point to Cycle Echo — the on-device explainable pattern engine.
+/// Entry point to Cycle Echo â€” the on-device explainable pattern engine.
 class _EchoTeaser extends StatelessWidget {
   const _EchoTeaser();
 
@@ -1172,7 +1244,7 @@ class _EchoTeaser extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Patterns from your own logged days — with the exact '
+                      'Patterns from your own logged days â€” with the exact '
                       'entries behind every observation.',
                       style: TextStyle(fontSize: 13, color: _muted(context)),
                     ),

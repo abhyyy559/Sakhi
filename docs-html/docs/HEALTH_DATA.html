@@ -94,8 +94,13 @@ read-only; nothing is written back to Health Connect; not medical.</p>
 <p>Pick one primary, don&#39;t scatter it.</p>
 <ul>
 <li><strong>Today:</strong> imported data lives on a <strong>dedicated Health Connect screen</strong> +
-a small context card. It is <strong>not</strong> mixed into cycle predictions and <strong>not</strong>
-a medical dashboard. That is honest but it&#39;s “hidden” for casual viewing.</li>
+a small context card, <strong>and</strong> a <strong>read-only “Imported (read-only)” card on
+Insights</strong> (<code>_ImportedHealthCard</code>) showing only the 4 real fields +
+“read-only, not medical,” hidden when nothing is imported. Backed by tested
+pure-Dart <code>app/lib/features/cycle_tracking/domain/imported_health.dart</code>
+(<code>ImportedHealthSummary</code>, <code>importedHealthLines</code>; <code>app/test/imported_health_test.dart</code>).
+It does <strong>not</strong> alter cycle predictions. <strong>Not</strong> a medical dashboard.
+Rendering on a real device is unverified.</li>
 <li><strong>Recommended (not built here):</strong> keep the <strong>dedicated screen as source of
 truth</strong>, and add a <strong>single read-only “Imported (read-only)” card on
 Insights</strong> (and/or Home) showing only the <strong>4 real fields</strong> + “from Health
