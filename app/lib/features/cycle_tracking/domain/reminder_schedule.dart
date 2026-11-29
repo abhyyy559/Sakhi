@@ -61,6 +61,13 @@ abstract final class ReminderIds {
   );
 }
 
+/// Copy personality for visible (non-discreet) reminders.
+///
+/// [gentle] is the calm default. [playful] is the Zomato-style, relatable
+/// voice the product wants — warm and specific, never body-shaming, never a
+/// medical claim, and never guilt about a missed log.
+enum ReminderTone { gentle, playful }
+
 /// Computes the reminders that should be scheduled right now.
 ///
 /// Only future fire-times are included — a stale prediction never buzzes late.
@@ -71,12 +78,15 @@ abstract final class ReminderIds {
 /// the lock screen — every reminder uses the same neutral copy. This is the
 /// default: cycle details should never leak into a notification preview
 /// unless the user explicitly opts into it.
+///
+/// [tone] only applies when [discreet] is false.
 List<ScheduledReminder> computeReminders({
   required DateTime now,
   DateTime? nextPeriodStart,
   DateTime? fertileWindowStart,
   int logNudgeDays = 7,
   bool discreet = true,
+  ReminderTone tone = ReminderTone.gentle,
 }) {
   final reminders = <ScheduledReminder>[];
 
@@ -121,6 +131,10 @@ List<ScheduledReminder> computeReminders({
           title: discreet ? discreetTitle : 'Period due soon',
           body: discreet
               ? discreetBody
+              : tone == ReminderTone.playful
+              ? 'Your period is expected in $days '
+                    'day${days == 1 ? '' : 's'}. Time to restock, plan a slow '
+                    'evening, and be nice to yourself. 🩸'
               : 'Your period is expected in $days '
                   'day${days == 1 ? '' : 's'}. '
                   'Stock up and be gentle with yourself.',
@@ -142,6 +156,12 @@ List<ScheduledReminder> computeReminders({
           title: discreet ? discreetTitle : 'Fertile window ahead',
           body: discreet
               ? discreetBody
+              : tone == ReminderTone.playful
+              ? days <= 0
+                    ? 'Your estimated fertile window starts today. No pressure '
+                          'either way — just a heads-up. 🌱'
+                    : 'Your estimated fertile window starts tomorrow. No '
+                          'pressure either way — just a heads-up. 🌱'
               : days <= 0
                   ? 'Your fertile window starts today.'
                   : 'Your fertile window starts tomorrow.',
@@ -158,9 +178,16 @@ List<ScheduledReminder> computeReminders({
       reminders.add(
         ScheduledReminder(
           id: ReminderIds.logNudgeBase + i,
-          title: discreet ? discreetTitle : 'How are you feeling today?',
+          title: discreet
+              ? discreetTitle
+              : tone == ReminderTone.playful
+              ? '20 seconds for future you?'
+              : 'How are you feeling today?',
           body: discreet
               ? discreetBody
+              : tone == ReminderTone.playful
+              ? 'Your cycle wants a tiny check-in. No essay needed — tap, '
+                    'log, done. Future you will thank you. ✨'
               : 'A quick check-in keeps your predictions accurate.',
           dateTime: fireAt,
         ),

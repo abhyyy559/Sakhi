@@ -78,12 +78,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Insights'), findsWidgets);
-    expect(find.text('Cycle Echo'), findsOneWidget);
     // Four logged cycles: the average is a real number, not "Log 2+ periods".
     expect(find.text('Log 2+ periods'), findsNothing);
     expect(find.textContaining('days'), findsWidgets);
+    // The rebuilt Insights feed ranks cards above Cycle Echo, so scroll the
+    // teaser into view before asserting it.
+    final list = find.byType(ListView).first;
+    for (var i = 0; i < 6 && find.text('Cycle Echo').evaluate().isEmpty; i++) {
+      await tester.drag(list, const Offset(0, -360));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Cycle Echo'), findsWidgets);
     expect(tester.takeException(), isNull);
 
+    // Scroll back to the top for a stable golden.
+    await tester.drag(list, const Offset(0, 4000));
+    await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('screenshots/insights_seeded.png'),

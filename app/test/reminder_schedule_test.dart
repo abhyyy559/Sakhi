@@ -190,4 +190,58 @@ void main() {
       );
     });
   });
+
+  group('playful tone', () {
+    test('visible reminders can use the warmer voice', () {
+      final now = DateTime(2026, 1, 1, 12);
+      final reminders = computeReminders(
+        now: now,
+        nextPeriodStart: DateTime(2026, 1, 11),
+        fertileWindowStart: DateTime(2026, 1, 10),
+        logNudgeDays: 1,
+        discreet: false,
+        tone: ReminderTone.playful,
+      );
+      final bodies = reminders.map((r) => r.body).join(' ');
+      expect(bodies, contains('restock'));
+      expect(bodies, contains('No pressure either way'));
+      expect(
+        reminders.map((r) => r.title),
+        contains('20 seconds for future you?'),
+      );
+    });
+
+    test('discreet always wins over tone', () {
+      final reminders = computeReminders(
+        now: DateTime(2026, 1, 1, 12),
+        nextPeriodStart: DateTime(2026, 1, 11),
+        logNudgeDays: 2,
+        discreet: true,
+        tone: ReminderTone.playful,
+      );
+      expect(reminders, isNotEmpty);
+      for (final r in reminders) {
+        expect(r.title, 'Sakhi');
+        expect(r.body, 'A gentle reminder is waiting for you.');
+      }
+    });
+
+    test('playful copy stays non-medical', () {
+      final reminders = computeReminders(
+        now: DateTime(2026, 1, 1, 12),
+        nextPeriodStart: DateTime(2026, 1, 11),
+        fertileWindowStart: DateTime(2026, 1, 10),
+        logNudgeDays: 2,
+        discreet: false,
+        tone: ReminderTone.playful,
+      );
+      final text = reminders
+          .map((r) => '${r.title} ${r.body}')
+          .join(' ')
+          .toLowerCase();
+      for (final banned in ['diagnos', 'cure', 'treat ', 'guarantee']) {
+        expect(text, isNot(contains(banned)));
+      }
+    });
+  });
 }

@@ -20,6 +20,7 @@ import 'package:sakhi/features/partner_mode/presentation/screens/partner_scan_sc
 import 'package:sakhi/features/partner_mode/presentation/screens/partner_screen.dart';
 import 'package:sakhi/features/partner_mode/presentation/screens/partner_setup_screen.dart';
 import 'package:sakhi/features/settings/presentation/settings_screen.dart';
+import 'package:sakhi/features/wellness/presentation/screens/wellness_screen.dart';
 
 part 'app_router.g.dart';
 
@@ -130,6 +131,10 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: '/echo',
         builder: (context, state) => const EchoScreen(),
+      ),
+      GoRoute(
+        path: '/wellness',
+        builder: (context, state) => const WellnessScreen(),
       ),
       GoRoute(
         path: '/hormones',

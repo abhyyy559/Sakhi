@@ -9,9 +9,8 @@ import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
+import 'package:sakhi/features/settings/user_profile.dart';
 import 'package:sakhi/motion/motion.dart';
-
-const _roseTint = Color(0xFFFBE7EA);
 
 TextStyle _serif(double size, {Color color = Redesign.ink}) => TextStyle(
   fontFamily: 'Georgia',
@@ -182,45 +181,250 @@ class _SettingsBody extends ConsumerWidget {
     }
   }
 
+  /// Local-only profile editor: a display label, an emoji/letter avatar and a
+  /// colour. There is no account and no upload — the sheet says so plainly.
+  Future<void> _editProfile(BuildContext context, WidgetRef ref) async {
+    final profile = ref.read(userProfileProvider);
+    final controller = TextEditingController(text: profile.displayName);
+    var emoji = profile.avatarEmoji;
+    var colorIndex = profile.avatarColorIndex;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (sheetContext, setSheet) {
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                24,
+                20,
+                24,
+                MediaQuery.of(sheetContext).viewInsets.bottom + 24,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Your profile', style: _serif(24)),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'A local label and avatar. Nothing is uploaded, and there '
+                    'is no account.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.45,
+                      color: Redesign.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: controller,
+                    maxLength: 24,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(
+                      labelText: 'Display name',
+                      hintText: 'Optional',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Avatar',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Redesign.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final choice in const [
+                        '',
+                        '🌙',
+                        '🌸',
+                        '🌿',
+                        '✨',
+                        '🫶',
+                        '☀️',
+                        '🐚',
+                      ])
+                        ChoiceChip(
+                          label: Text(choice.isEmpty ? 'Letter' : choice),
+                          selected: emoji == choice,
+                          onSelected: (_) => setSheet(() => emoji = choice),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Colour',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Redesign.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      for (var i = 0; i < UserProfile.avatarColors.length; i++)
+                        GestureDetector(
+                          onTap: () => setSheet(() => colorIndex = i),
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Color(UserProfile.avatarColors[i]),
+                              border: Border.all(
+                                color: colorIndex == i
+                                    ? Redesign.ink
+                                    : Colors.transparent,
+                                width: 2,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 22),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () async {
+                            await ref
+                                .read(userProfileProvider.notifier)
+                                .clear();
+                            if (sheetContext.mounted) {
+                              Navigator.of(sheetContext).pop();
+                            }
+                          },
+                          child: const Text('Reset'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () async {
+                            final notifier = ref.read(
+                              userProfileProvider.notifier,
+                            );
+                            await notifier.setDisplayName(controller.text);
+                            await notifier.setAvatarEmoji(emoji);
+                            await notifier.setAvatarColorIndex(colorIndex);
+                            if (sheetContext.mounted) {
+                              Navigator.of(sheetContext).pop();
+                            }
+                          },
+                          child: const Text('Save'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+    controller.dispose();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final biometricAvailable =
         ref.watch(biometricAvailableProvider).value ?? false;
     final role = ref.watch(userRoleStateProvider).value ?? UserRole.tracker;
+    final profile = ref.watch(userProfileProvider);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
       children: [
-        // Quiet profile header — no account, so no invented name.
+        // Local profile header — no account, so no invented identity.
         _card([
           Padding(
             padding: const EdgeInsets.all(20),
             child: Row(
               children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: const BoxDecoration(
-                    color: _roseTint,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text('S', style: _serif(30, color: Redesign.rose)),
-                ),
-                const SizedBox(width: 14),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Sakhi', style: _serif(26)),
-                      const SizedBox(height: 2),
-                      const Text(
-                        'Your logs stay on this phone',
-                        style: TextStyle(fontSize: 14, color: Redesign.muted),
-                      ),
-                    ],
+                  child: PopOnTap(
+                    onTap: () => _editProfile(context, ref),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: Color(
+                              UserProfile.avatarColors[profile.avatarColorIndex],
+                            ).withValues(alpha: 0.22),
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: profile.avatarEmoji.isNotEmpty
+                              ? Text(
+                                  profile.avatarEmoji,
+                                  style: const TextStyle(fontSize: 28),
+                                )
+                              : Text(
+                                  profile.avatarLetter,
+                                  style: _serif(30, color: Redesign.rose),
+                                ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      profile.displayName.isEmpty
+                                          ? 'Sakhi'
+                                          : profile.displayName,
+                                      style: _serif(26),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Icon(
+                                    Icons.edit_outlined,
+                                    size: 15,
+                                    color: Redesign.muted,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              const Text(
+                                'Your logs stay on this phone',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Redesign.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 PopOnTap(
                   onTap: () => _switchRole(context, ref, role),
                   child: Container(

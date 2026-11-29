@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sakhi/core/theme/phase_colors.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
+import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/hormone_curves.dart';
 import 'package:sakhi/features/cycle_tracking/domain/irregularity_flags.dart';
@@ -65,10 +66,17 @@ class _PhaseHormoneScreenState extends ConsumerState<PhaseHormoneScreen> {
             ..sort((a, b) => a.startDate.compareTo(b.startDate));
           final start = collapsePeriodStarts(sorted.map((c) => c.startDate))
               .last;
+          final latest = sorted.last;
           final now = DateTime.now();
           final today = DateTime(now.year, now.month, now.day);
           setState(() {
-            _phase = phaseForDay(cycleStart: start, date: today);
+            _phase = phaseForDay(
+              cycleStart: start,
+              date: today,
+              periodLengthDays: periodLengthForSpan(
+                PeriodSpan(start: latest.startDate, end: latest.endDate),
+              ),
+            );
             _phaseLocked = true;
           });
         },

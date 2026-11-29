@@ -19,6 +19,7 @@ import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
+import 'package:sakhi/features/settings/health_context.dart';
 import 'package:sakhi/motion/motion.dart';
 
 /// Redesign helpers — the artboards are light, but the app also has a dark
@@ -162,11 +163,13 @@ class _CycleHome extends ConsumerWidget {
         UserRole.explorer;
 
     final now = ref.watch(nowProvider);
+    final pregnant = ref.watch(healthContextProvider).pregnant;
     final fertile = predictedFertileWindow(
       periodStart: cycle.startDate,
       cycleLength: avgLength,
     );
-    final fertileOpen = _inWindow(dateOnly(now), fertile.start, fertile.end);
+    final fertileOpen =
+        !pregnant && _inWindow(dateOnly(now), fertile.start, fertile.end);
 
     return ListView(
       padding: EdgeInsets.zero,
@@ -183,7 +186,11 @@ class _CycleHome extends ConsumerWidget {
               _HeroRing(day: day, total: avgLength, phase: phase),
               const SizedBox(height: 26),
               Text(
-                fertileOpen ? 'Fertile window is open' : _phaseInsight(phase),
+                pregnant
+                    ? 'Pregnancy mode is on'
+                    : fertileOpen
+                    ? 'Fertile window is open'
+                    : _phaseInsight(phase),
                 textAlign: TextAlign.center,
                 style: serifDisplay(
                   26,
@@ -207,23 +214,45 @@ class _CycleHome extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              PopOnTap(
-                onTap: () => context.go('/calendar'),
-                child: SakhiUpcomingRow(
-                  label: 'Fertile window',
-                  when: _fertileWhen(fertile.start, fertile.end, now),
-                  color: CyclePhase.ovulatory.color,
+              if (pregnant)
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: _isDark(context)
+                        ? Redesign.nightCard
+                        : Colors.white.withValues(alpha: 0.62),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Text(
+                    'Period and fertile-window predictions are paused while '
+                    'pregnancy mode is on. You can turn it off in Move with '
+                    'your cycle.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.5,
+                      color: _muted(context),
+                    ),
+                  ),
+                )
+              else ...[
+                PopOnTap(
+                  onTap: () => context.go('/calendar'),
+                  child: SakhiUpcomingRow(
+                    label: 'Fertile window',
+                    when: _fertileWhen(fertile.start, fertile.end, now),
+                    color: CyclePhase.ovulatory.color,
+                  ),
                 ),
-              ),
-              PopOnTap(
-                onTap: () => context.go('/calendar'),
-                child: SakhiUpcomingRow(
-                  label: 'Next period',
-                  when: _periodTitle(nextEta, now),
-                  color: CyclePhase.menstrual.color,
-                  border: false,
+                PopOnTap(
+                  onTap: () => context.go('/calendar'),
+                  child: SakhiUpcomingRow(
+                    label: 'Next period',
+                    when: _periodTitle(nextEta, now),
+                    color: CyclePhase.menstrual.color,
+                    border: false,
+                  ),
                 ),
-              ),
+              ],
               if (!minimalHome) ...[
                 const SizedBox(height: 22),
                 SakhiPrimaryButton(

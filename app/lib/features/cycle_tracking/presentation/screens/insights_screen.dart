@@ -12,16 +12,20 @@ import 'package:sakhi/core/database/database_provider.dart';
 import 'package:sakhi/core/theme/phase_colors.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/core/theme/sakhi_redesign.dart';
+import 'package:sakhi/core/utils/clock.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_stats.dart';
 import 'package:sakhi/features/cycle_tracking/domain/doctor_report.dart';
+import 'package:sakhi/features/cycle_tracking/domain/insight_engine.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/providers/age_range_provider.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/irregularity_cards.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/supplies_section.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/symptom_chip.dart';
+import 'package:sakhi/features/settings/health_context.dart';
 import 'package:sakhi/motion/motion.dart';
 
 /// Redesign foreground helpers (the artboards are light; keep dark legible).
@@ -53,6 +57,12 @@ final symptomCountsProvider = FutureProvider<Map<String, int>>((ref) async {
     counts[s.symptomType] = (counts[s.symptomType] ?? 0) + 1;
   }
   return counts;
+});
+
+/// Every daily check-in, used only to find the most recent one (for the
+/// gentle "your log is waiting" card). Stays on-device.
+final allDailyLogsProvider = StreamProvider<List<DailyLog>>((ref) {
+  return ref.watch(appDatabaseProvider).dailyLogDao.watchAll();
 });
 
 /// Insights: cycle stats, cycle history, and symptom patterns.
@@ -94,15 +104,49 @@ class _InsightsBody extends ConsumerWidget {
     final sortedAsc = List<Cycle>.from(cycles)
       ..sort((a, b) => a.startDate.compareTo(b.startDate));
     final stats = CycleStats.from(sortedAsc);
+    final counts =
+        ref.watch(symptomCountsProvider).value ?? const <String, int>{};
+    final logs =
+        ref.watch(allDailyLogsProvider).value ?? const <DailyLog>[];
+    DateTime? lastLog;
+    for (final log in logs) {
+      if (lastLog == null || log.date.isAfter(lastLog)) lastLog = log.date;
+    }
+    final feed = buildInsightFeed(
+      cycles: sortedAsc
+          .map((c) => InsightCycle(start: c.startDate, end: c.endDate))
+          .toList(),
+      symptomCounts: counts,
+      now: ref.watch(nowProvider),
+      ageRange: ref.watch(ageRangeProvider).value,
+      health: ref.watch(healthContextProvider),
+      lastLogDate: lastLog,
+    );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
       children: [
         SakhiDisplay('Insights', size: 44, color: _ink(context)),
+        const SizedBox(height: 6),
+        Text(
+          'Ranked from your own logs. Everything stays on this phone.',
+          style: TextStyle(fontSize: 13, height: 1.4, color: _muted(context)),
+        ),
         const SizedBox(height: 18),
-        _AverageHero(stats: stats),
+        if (feed.top != null) _InsightHero(insight: feed.top!),
+        const SizedBox(height: 12),
+        for (final insight in feed.insights.skip(1)) ...[
+          _InsightCard(insight: insight),
+          const SizedBox(height: 10),
+        ],
+        const SizedBox(height: 6),
+        _StatsGrid(stats: stats),
         const SizedBox(height: 20),
         const _EchoTeaser(),
+        const SizedBox(height: 20),
+        const _WellnessTeaser(),
+        const SizedBox(height: 20),
+        _HormoneStrip(cycles: sortedAsc),
         const SizedBox(height: 20),
         // Irregular-cycle flags (or the keep-logging / adolescent note).
         // This is the ONLY surface flags appear on — never notifications,
@@ -112,52 +156,332 @@ class _InsightsBody extends ConsumerWidget {
         IrregularitySection(
           periodStartsAsc: sortedAsc.map((c) => c.startDate).toList(),
         ),
-        _StatsGrid(stats: stats),
-        const SizedBox(height: 20),
-        _HormoneStrip(cycles: sortedAsc),
-        const SizedBox(height: 20),
-        // Commerce deep-links: small, non-pushy, external-only.
-        const SuppliesSection(),
-        const SizedBox(height: 20),
         _CycleHistoryCard(cycles: sortedAsc),
         const SizedBox(height: 20),
         _SymptomPatternsCard(),
         const SizedBox(height: 20),
+        const SuppliesSection(),
+        const SizedBox(height: 20),
         _DoctorExportCard(cycles: sortedAsc),
+        const SizedBox(height: 20),
+        const _NotMedicalFooter(),
       ],
     );
   }
 }
 
-/// Oversized average-cycle number with the period/cycle/regularity summary.
-class _AverageHero extends StatelessWidget {
-  const _AverageHero({required this.stats});
+/// The top-ranked card, given more room and an explicit evidence line.
+class _InsightHero extends StatelessWidget {
+  const _InsightHero({required this.insight});
 
-  final CycleStats stats;
+  final Insight insight;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (stats.avgCycle == null)
-          SakhiDisplay('Log 2+ periods', size: 34, color: _ink(context))
-        else
+    final route = insight.actionRoute;
+    final card = Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: _isDark(context)
+              ? [const Color(0xFF241417), const Color(0xFF160D0F)]
+              : [const Color(0xFFF8E7E4), const Color(0xFFFDF4F1)],
+        ),
+        border: Border.all(color: Redesign.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
             children: [
-              SakhiDisplay('${stats.avgCycle}', size: 96, color: _ink(context)),
-              const SizedBox(width: 10),
-              Text('days', style: serifDisplay(30, color: _ink(context))),
+              Icon(_categoryIcon(insight.category), size: 16, color: Redesign.rose),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _categoryLabel(insight.category).toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 10,
+                    letterSpacing: 1.2,
+                    fontWeight: FontWeight.w800,
+                    color: _muted(context),
+                  ),
+                ),
+              ),
+              _ConfidenceChip(confidence: insight.confidence),
             ],
           ),
-        const SizedBox(height: 2),
-        Text(
-          'Your average cycle',
-          style: TextStyle(fontSize: 16, color: _muted(context)),
+          const SizedBox(height: 14),
+          Text(
+            insight.title,
+            style: serifDisplay(27, color: _ink(context)).copyWith(height: 1.12),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            insight.body,
+            style: TextStyle(fontSize: 14, height: 1.55, color: _muted(context)),
+          ),
+          const SizedBox(height: 14),
+          _EvidenceLine(text: insight.evidence),
+          if (route != null && insight.actionLabel != null) ...[
+            const SizedBox(height: 12),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  insight.actionLabel!,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Redesign.rose,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 16,
+                  color: Redesign.rose,
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+    if (route == null) return card;
+    return PopOnTap(onTap: () => context.push(route), child: card);
+  }
+}
+
+/// A compact ranked card for insights 2..6.
+class _InsightCard extends StatelessWidget {
+  const _InsightCard({required this.insight});
+
+  final Insight insight;
+
+  @override
+  Widget build(BuildContext context) {
+    final route = insight.actionRoute;
+    final card = Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _card(context),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Redesign.rose.withValues(alpha: 0.10),
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              _categoryIcon(insight.category),
+              size: 18,
+              color: Redesign.rose,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        insight.title,
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 1.3,
+                          fontWeight: FontWeight.w700,
+                          color: _ink(context),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _ConfidenceChip(confidence: insight.confidence),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  insight.body,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.5,
+                    color: _muted(context),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _EvidenceLine(text: insight.evidence),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (route == null) return card;
+    return PopOnTap(onTap: () => context.push(route), child: card);
+  }
+}
+
+class _EvidenceLine extends StatelessWidget {
+  const _EvidenceLine({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          Icons.verified_outlined,
+          size: 13,
+          color: Redesign.rose.withValues(alpha: 0.8),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            'From your logs · $text',
+            style: TextStyle(fontSize: 11, height: 1.4, color: _muted(context)),
+          ),
         ),
       ],
+    );
+  }
+}
+
+class _ConfidenceChip extends StatelessWidget {
+  const _ConfidenceChip({required this.confidence});
+
+  final InsightConfidence confidence;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: Redesign.rose.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        confidence.label,
+        style: const TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: Redesign.rose,
+        ),
+      ),
+    );
+  }
+}
+
+IconData _categoryIcon(InsightCategory category) => switch (category) {
+  InsightCategory.safety => Icons.shield_outlined,
+  InsightCategory.context => Icons.info_outline_rounded,
+  InsightCategory.cycle => Icons.autorenew_rounded,
+  InsightCategory.symptom => Icons.spa_outlined,
+  InsightCategory.phase => Icons.brightness_2_outlined,
+  InsightCategory.logging => Icons.edit_note_rounded,
+};
+
+String _categoryLabel(InsightCategory category) => switch (category) {
+  InsightCategory.safety => 'Worth a look',
+  InsightCategory.context => 'Your context',
+  InsightCategory.cycle => 'Cycle pattern',
+  InsightCategory.symptom => 'Symptom pattern',
+  InsightCategory.phase => 'Today',
+  InsightCategory.logging => 'Check-in',
+};
+
+/// Entry point to the pregnancy-aware movement library.
+class _WellnessTeaser extends StatelessWidget {
+  const _WellnessTeaser();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Move with your cycle. General movement ideas, not medical advice.',
+      child: PopOnTap(
+        onTap: () => context.push('/wellness'),
+        child: Container(
+          decoration: _card(context),
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Redesign.mintSurface,
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.directions_walk_rounded,
+                  size: 22,
+                  color: Redesign.rose,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Move with your cycle',
+                      style: serifDisplay(19, color: _ink(context)),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Gentle movement ideas ordered for your phase, with a '
+                      'pregnancy-aware filter. General information — never a '
+                      'prescription.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.4,
+                        color: _muted(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.chevron_right_rounded, color: Redesign.rose),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NotMedicalFooter extends StatelessWidget {
+  const _NotMedicalFooter();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: _isDark(context)
+            ? Colors.white.withValues(alpha: 0.04)
+            : Colors.white.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Redesign.hairline),
+      ),
+      child: Text(
+        'Sakhi shows patterns in your logs. It is not a medical device and '
+        'does not diagnose, treat, or guarantee anything. Hormones are shown '
+        'as typical patterns, never as measurements. If something worries '
+        'you, talk to a clinician.',
+        style: TextStyle(fontSize: 11, height: 1.5, color: _muted(context)),
+      ),
     );
   }
 }
@@ -285,13 +609,17 @@ class _HormoneStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
+    final latest = cycles.last;
     final phase = phaseForDay(
-      // Collapse duplicate starts so this card cannot name a phase that
+      // Use the newest logged start so this card cannot name a phase that
       // contradicts Home and Calendar.
-      cycleStart: dateOnly(
-        collapsePeriodStarts(cycles.map((c) => c.startDate)).last,
-      ),
+      cycleStart: dateOnly(latest.startDate),
       date: today,
+      // Respect the user's own logged bleed length (e.g. a 2-day period)
+      // instead of always painting days 1–5.
+      periodLengthDays: periodLengthForSpan(
+        PeriodSpan(start: latest.startDate, end: latest.endDate),
+      ),
     );
 
     return Semantics(

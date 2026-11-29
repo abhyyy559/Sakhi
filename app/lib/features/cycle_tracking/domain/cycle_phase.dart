@@ -3,13 +3,20 @@
 /// This file deliberately has **no Flutter imports** so it can be unit-tested
 /// with plain `dart test` / `flutter test` without widget bindings.
 ///
-/// Phase model (from the product spec):
-/// - day 1–5:   menstrual
-/// - day 6–13:  follicular
+/// Phase model (from the product spec, with one honest refinement):
+/// - day 1..bleed: menstrual, where `bleed` is the user's own logged period
+///   length when known, otherwise 5 (typical bleeding is 2–7 days, ~4–5)
+/// - after the bleed .. day 13: follicular
 /// - day 14–16: ovulatory
 /// - day 17+:   luteal (including late days past the expected cycle length)
 ///
 /// where day = daysBetween(cycleStart, date) + 1, both date-normalized.
+///
+/// Why the bleed length is a parameter: the old model always painted days
+/// 1–5 as menstrual, so someone who logged a 1–2 day period still saw a
+/// five-day bleed on the calendar. Passing the logged length makes the
+/// calendar match the user's own data; omitting it keeps the previous
+/// default for surfaces that genuinely have no end date.
 library;
 
 import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
@@ -44,6 +51,12 @@ int _daysBetween(DateTime a, DateTime b) => cycleDaysBetween(a, b);
 
 /// Returns the cycle phase for [date] given the [cycleStart] date.
 ///
+/// [periodLengthDays] is the user's own logged bleed length for this cycle
+/// (see [periodLengthForSpan]). When supplied, the menstrual phase lasts
+/// exactly that many days instead of the default five. Values are clamped to
+/// 1..[maxSanePeriodDays], so corrupt input can neither hide a period nor
+/// paint a 200-day bleed.
+///
 /// [cycleLength] is accepted for future use (e.g. clamping predictions) —
 /// days past it are still reported as [CyclePhase.luteal] ("late").
 /// Dates before [cycleStart] are treated as the previous cycle's tail
@@ -52,10 +65,12 @@ CyclePhase phaseForDay({
   required DateTime cycleStart,
   required DateTime date,
   int? cycleLength,
+  int? periodLengthDays,
 }) {
   final day = _daysBetween(cycleStart, date) + 1;
   if (day < 1) return CyclePhase.luteal;
-  if (day <= 5) return CyclePhase.menstrual;
+  final bleedDays = (periodLengthDays ?? 5).clamp(1, maxSanePeriodDays);
+  if (day <= bleedDays) return CyclePhase.menstrual;
   if (day <= 13) return CyclePhase.follicular;
   if (day <= 16) return CyclePhase.ovulatory;
   return CyclePhase.luteal; // day 17+, including late days past cycleLength

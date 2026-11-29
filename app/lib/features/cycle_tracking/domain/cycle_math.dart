@@ -75,12 +75,27 @@ List<int> sanePeriodLengths(
 }) {
   final lengths = <int>[];
   for (final c in cycles) {
-    final end = c.end;
-    if (end == null) continue;
-    final days = cycleDaysBetween(c.start, end) + 1;
-    if (days > 0 && days <= maxDays) lengths.add(days);
+    final days = periodLengthForSpan(c, maxDays: maxDays);
+    if (days != null) lengths.add(days);
   }
   return lengths;
+}
+
+/// Inclusive bleed length for one logged span, or null when the end date is
+/// missing or corrupt (end before start, or longer than [maxDays]).
+///
+/// This is the single definition of "how long was that period" used by the
+/// aggregate stats, the calendar's menstrual painting and the phase model.
+/// Sharing it is what keeps a logged 2-day period from being painted as a
+/// default 5-day bleed on the calendar.
+int? periodLengthForSpan(
+  PeriodSpan span, {
+  int maxDays = maxSanePeriodDays,
+}) {
+  final end = span.end;
+  if (end == null) return null;
+  final days = cycleDaysBetween(span.start, end) + 1;
+  return days > 0 && days <= maxDays ? days : null;
 }
 
 /// Arithmetic mean of the most recent [count] values, or null if empty.

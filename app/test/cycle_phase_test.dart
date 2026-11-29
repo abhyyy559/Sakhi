@@ -193,5 +193,76 @@ void main() {
         CyclePhase.luteal,
       );
     });
+
+    test('a logged short bleed ends the menstrual phase early', () {
+      final start = DateTime(2026, 9, 1);
+      // Someone who logs a 2-day period should see two red days, not five.
+      expect(
+        phaseForDay(
+          cycleStart: start,
+          date: DateTime(2026, 9, 2),
+          periodLengthDays: 2,
+        ),
+        CyclePhase.menstrual,
+      );
+      expect(
+        phaseForDay(
+          cycleStart: start,
+          date: DateTime(2026, 9, 3),
+          periodLengthDays: 2,
+        ),
+        CyclePhase.follicular,
+      );
+    });
+
+    test('a logged long bleed extends the menstrual phase', () {
+      final start = DateTime(2026, 9, 1);
+      expect(
+        phaseForDay(
+          cycleStart: start,
+          date: DateTime(2026, 9, 7),
+          periodLengthDays: 7,
+        ),
+        CyclePhase.menstrual,
+      );
+      expect(
+        phaseForDay(
+          cycleStart: start,
+          date: DateTime(2026, 9, 8),
+          periodLengthDays: 7,
+        ),
+        CyclePhase.follicular,
+      );
+    });
+
+    test('period length is clamped to sane values', () {
+      final start = DateTime(2026, 9, 1);
+      // 0 is corrupt input: never hide the first day of bleeding.
+      expect(
+        phaseForDay(
+          cycleStart: start,
+          date: DateTime(2026, 9, 1),
+          periodLengthDays: 0,
+        ),
+        CyclePhase.menstrual,
+      );
+      expect(
+        phaseForDay(
+          cycleStart: start,
+          date: DateTime(2026, 9, 2),
+          periodLengthDays: 0,
+        ),
+        CyclePhase.follicular,
+      );
+      // 99 is corrupt input: clamp to the shared sane maximum (14).
+      expect(
+        phaseForDay(
+          cycleStart: start,
+          date: DateTime(2026, 9, 14),
+          periodLengthDays: 99,
+        ),
+        CyclePhase.menstrual,
+      );
+    });
   });
 }

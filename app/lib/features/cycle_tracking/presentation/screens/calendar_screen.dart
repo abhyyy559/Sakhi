@@ -13,11 +13,13 @@ import 'package:sakhi/core/utils/clock.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/daily_log_repository.dart';
+import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/symptom_chip.dart';
+import 'package:sakhi/features/settings/health_context.dart';
 import 'package:sakhi/motion/motion.dart';
 
 /// Redesign foreground helpers (the artboards are light; keep dark legible).
@@ -107,11 +109,15 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               phase = phaseForDay(
                 cycleStart: dateOnly(covering.startDate),
                 date: selectedDay,
+                periodLengthDays: periodLengthForSpan(
+                  PeriodSpan(start: covering.startDate, end: covering.endDate),
+                ),
               );
               dayNum = daysBetween(covering.startDate, selectedDay) + 1;
             }
             final avgLength = ref.watch(averageCycleLengthValueProvider);
-            final fertile = displayCycles.isEmpty
+            final pregnant = ref.watch(healthContextProvider).pregnant;
+            final fertile = displayCycles.isEmpty || pregnant
                 ? null
                 : predictedFertileWindow(
                     periodStart: displayCycles.last.startDate,
@@ -166,13 +172,14 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         predictedStart: predicted,
                         selectedDate: _selectedDate,
                         today: today,
+                        showPredictions: !pregnant,
                         onDayTap: _onDayTap,
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 12),
-                const _LegendRow(),
+                _LegendRow(showPredictions: !pregnant),
                 const SizedBox(height: 18),
                 _DaySummary(
                   date: _selectedDate,
@@ -534,6 +541,7 @@ class _MonthGrid extends StatelessWidget {
     required this.predictedStart,
     required this.selectedDate,
     required this.today,
+    required this.showPredictions,
     required this.onDayTap,
   });
 
@@ -542,6 +550,7 @@ class _MonthGrid extends StatelessWidget {
   final DateTime predictedStart;
   final DateTime selectedDate;
   final DateTime today;
+  final bool showPredictions;
   final ValueChanged<DateTime> onDayTap;
 
   @override
@@ -573,9 +582,16 @@ class _MonthGrid extends StatelessWidget {
         final cycle = _cycleForDay(sortedCycles, day);
         final phase = cycle == null
             ? null
-            : phaseForDay(cycleStart: dateOnly(cycle.startDate), date: day);
+            : phaseForDay(
+                cycleStart: dateOnly(cycle.startDate),
+                date: day,
+                periodLengthDays: periodLengthForSpan(
+                  PeriodSpan(start: cycle.startDate, end: cycle.endDate),
+                ),
+              );
         final isPeriodDay = phase == CyclePhase.menstrual;
         final isPredicted =
+            showPredictions &&
             !day.isBefore(predictedStart) &&
             day.isBefore(predictedEnd) &&
             !isPeriodDay;
@@ -689,7 +705,9 @@ class _DashedOutlinePainter extends CustomPainter {
 }
 
 class _LegendRow extends StatelessWidget {
-  const _LegendRow();
+  const _LegendRow({required this.showPredictions});
+
+  final bool showPredictions;
 
   @override
   Widget build(BuildContext context) {
@@ -704,27 +722,28 @@ class _LegendRow extends StatelessWidget {
             dotColor: phase.color,
             label: phase.displayName,
           ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: CyclePhase.menstrual.color.withValues(alpha: 0.75),
-                  width: 1.5,
+        if (showPredictions)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: CyclePhase.menstrual.color.withValues(alpha: 0.75),
+                    width: 1.5,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              'Predicted',
-              style: TextStyle(fontSize: 13, color: _muted(context)),
-            ),
-          ],
-        ),
+              const SizedBox(width: 6),
+              Text(
+                'Predicted',
+                style: TextStyle(fontSize: 13, color: _muted(context)),
+              ),
+            ],
+          ),
       ],
     );
   }
@@ -789,7 +808,13 @@ class _DaySummary extends ConsumerWidget {
     final cycle = _cycleForDay(sortedCycles, date);
     final phase = cycle == null
         ? null
-        : phaseForDay(cycleStart: dateOnly(cycle.startDate), date: date);
+        : phaseForDay(
+            cycleStart: dateOnly(cycle.startDate),
+            date: date,
+            periodLengthDays: periodLengthForSpan(
+              PeriodSpan(start: cycle.startDate, end: cycle.endDate),
+            ),
+          );
     final dayNum = cycle == null
         ? null
         : daysBetween(cycle.startDate, date) + 1;

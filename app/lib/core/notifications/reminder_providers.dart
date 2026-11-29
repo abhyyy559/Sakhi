@@ -7,6 +7,7 @@ import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository
 import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
 import 'package:sakhi/features/partner_mode/presentation/providers/partner_providers.dart';
+import 'package:sakhi/features/settings/health_context.dart';
 
 part 'reminder_providers.g.dart';
 
@@ -24,9 +25,10 @@ List<ScheduledReminder> cycleReminders(Ref ref) {
   final nextPeriod = ref.watch(nextPeriodEtaProvider);
   final cycleLength = ref.watch(averageCycleLengthValueProvider);
   final latest = ref.watch(latestDisplayCycleProvider).value;
+  final pregnant = ref.watch(healthContextProvider).pregnant;
 
   DateTime? fertileStart;
-  if (latest != null) {
+  if (latest != null && !pregnant) {
     fertileStart = predictedFertileWindow(
       periodStart: latest.startDate,
       cycleLength: cycleLength,
@@ -43,6 +45,9 @@ List<ScheduledReminder> cycleReminders(Ref ref) {
     nextPeriodStart: nextPeriod,
     fertileWindowStart: fertileStart,
     discreet: discreet,
+    // Discreet mode still wins; when the user opts into visible copy, use
+    // the warmer, relatable voice.
+    tone: ReminderTone.playful,
   );
 }
 

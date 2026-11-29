@@ -14,6 +14,7 @@ import 'package:sakhi/core/utils/clock.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/daily_log_repository.dart';
+import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/symptom_chip.dart';
@@ -515,6 +516,9 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
       return phaseForDay(
         cycleStart: dateOnly(cycle.startDate),
         date: dateOnly(date),
+        periodLengthDays: periodLengthForSpan(
+          PeriodSpan(start: cycle.startDate, end: cycle.endDate),
+        ),
       ).color;
     }
     return SakhiColors.primary;
@@ -538,6 +542,9 @@ class _DateHeader extends ConsumerWidget {
       phase = phaseForDay(
         cycleStart: dateOnly(cycle.startDate),
         date: dateOnly(date),
+        periodLengthDays: periodLengthForSpan(
+          PeriodSpan(start: cycle.startDate, end: cycle.endDate),
+        ),
       );
     }
 
