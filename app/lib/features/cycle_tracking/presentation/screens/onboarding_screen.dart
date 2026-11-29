@@ -626,7 +626,11 @@ class _IdentityPage extends StatelessWidget {
           ),
           const Spacer(),
           _actionArea(
-            _primaryButton('Continue', selected == null ? null : onNext),
+            // Optional, never blocking: gender is not used to route or change
+            // anything (see user_role.dart — "Routing is driven by this role
+            // — never by GenderIdentity"), and tracking your own cycle does
+            // not imply a gender. Default "Prefer not to say" is fine.
+            _primaryButton('Continue', onNext),
           ),
         ],
       ),
