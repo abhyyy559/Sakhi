@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 /// First-launch brand film. Light and dark artboards are provided; the OS
-/// brightness picks one. It is skippable and never blocks startup for more
+/// brightness picks one. It plays once and never blocks startup for more
 /// than the clip length (~6 s).
 class SplashVideoScreen extends StatefulWidget {
   const SplashVideoScreen({super.key, required this.onDone});
@@ -90,29 +90,7 @@ class _SplashVideoScreenState extends State<SplashVideoScreen> {
                 height: 120,
               ),
             ),
-          Positioned(
-            right: 20,
-            bottom: 40,
-            child: Semantics(
-              button: true,
-              label: 'Skip intro',
-              child: TextButton(
-                onPressed: _finish,
-                style: TextButton.styleFrom(
-                  backgroundColor: Colors.black54,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 22,
-                    vertical: 12,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-                child: const Text('Skip'),
-              ),
-            ),
-          ),
+
         ],
       ),
     );

@@ -57,6 +57,15 @@ void main() {
     expect(log.sleepHours == null, isTrue);
   });
 
+  test('a FUTURE date can be logged (Dec 17 while today is Nov 30)', () async {
+    final repo = DailyLogRepository(db.dailyLogDao);
+    final future = DateTime(2026, 12, 17);
+    await repo.upsertLog(future, mood: 4, notes: 'planned check-in');
+    final log = await repo.getLogForDate(future);
+    expect(log, isNotNull);
+    expect(log!.mood, 4);
+    expect(log.notes, 'planned check-in');
+  });
   test('duplicate symptom upsert updates instead of crashing', () async {
     final date = DateTime(2026, 9, 27);
     final logId = await db.dailyLogDao.upsert(logOn(date));

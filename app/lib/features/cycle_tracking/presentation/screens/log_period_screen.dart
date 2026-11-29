@@ -111,7 +111,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
       final notes = _notesController.text.trim();
       // A future date can arrive via /log?date=…; a check-in is never future.
       final now = dateOnly(ref.read(nowProvider));
-      final date = widget.date.isAfter(now) ? now : dateOnly(widget.date);
+      final date = dateOnly(widget.date); // future days are loggable
       final log = await repo.upsertLog(
         date,
         mood: _mood,
@@ -1173,7 +1173,7 @@ class _SaveBar extends StatelessWidget {
                       color: Colors.white,
                     ),
                   )
-                : const Text('Save today'),
+                : const Text('Save entry'),
           ),
         ),
       ),

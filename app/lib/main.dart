@@ -64,6 +64,9 @@ class _SakhiAppState extends ConsumerState<SakhiApp> {
   @override
   Widget build(BuildContext context) {
     final ref = this.ref;
+    // Warm the encrypted DB while the single startup logo animation plays,
+    // so there is no SECOND loading screen after it.
+    final bootstrap = ref.watch(appBootstrapProvider);
     final seeded = ref.watch(devSeedGateProvider);
     if (seeded.isLoading) {
       return MaterialApp(
@@ -87,8 +90,7 @@ class _SakhiAppState extends ConsumerState<SakhiApp> {
         ),
       );
     }
-    final bootstrap = ref.watch(appBootstrapProvider);
-    return bootstrap.when(
+     return bootstrap.when(
       data: (_) {
         final router = ref.watch(appRouterProvider);
         // Keeps the on-device reminder schedule in sync with cycle data:
