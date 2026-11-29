@@ -15,6 +15,7 @@ import 'package:sakhi/core/utils/stale_temp_files.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/age_range_provider.dart';
 import 'package:sakhi/features/health_connect/presentation/widgets/health_connect_foreground_sync.dart';
 import 'package:sakhi/features/partner_mode/data/repositories/partner_repository.dart';
+import 'package:sakhi/motion/motion.dart';
 
 /// App bootstrap gate.
 ///
@@ -44,7 +45,9 @@ final devSeedGateProvider = FutureProvider<bool>((ref) async {
   return true;
 });
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SakhiFeedback.init();
   runApp(const ProviderScope(child: SakhiApp()));
 }
 

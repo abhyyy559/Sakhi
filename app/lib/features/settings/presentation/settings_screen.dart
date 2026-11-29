@@ -453,6 +453,20 @@ class _SettingsBody extends ConsumerWidget {
         ]),
         _sectionTitle('Privacy'),
         _card([
+          ValueListenableBuilder<bool>(
+            valueListenable: SakhiFeedback.soundOnNotifier,
+            builder: (context, soundOn, _) => SwitchListTile(
+              title: const Text('Sound effects'),
+              subtitle: const Text('Optional on-device SFX. Off by default; nothing is uploaded.'),
+              value: soundOn,
+              activeThumbColor: Redesign.rose,
+              activeTrackColor: Redesign.rose.withValues(alpha: 0.45),
+              inactiveThumbColor: Colors.white,
+              inactiveTrackColor: Redesign.hairline,
+              onChanged: (on) => SakhiFeedback.setSoundOn(on),
+            ),
+          ),
+          const Divider(height: 1, color: Redesign.hairline),
           SwitchListTile(
             title: const Text('App lock'),
             subtitle: const Text('Require a PIN to open Sakhi'),
