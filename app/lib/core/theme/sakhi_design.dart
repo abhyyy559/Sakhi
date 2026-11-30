@@ -23,6 +23,11 @@ abstract final class SakhiColors {
   /// Soft blush tint for selected states.
   static Color get primaryTint => primary.withValues(alpha: 0.12);
 
+  /// Rose used for TEXT on surfaces. The brand rose is too dark on black,
+  /// so dark mode uses the lighter rose from the brand sheet.
+  static Color get accentText =>
+      isDark ? const Color(0xFFE9A7B3) : const Color(0xFFBE185D);
+
   /// Headline / body text.
   static Color get text => isDark ? const Color(0xFFFFFFFF) : const Color(0xFF0F172A);
 

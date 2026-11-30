@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:sakhi/core/branding/sakhi_wordmark.dart';
+
 /// The single Sakhi startup loading animation.
 ///
 /// The app icon breathes gently and the CIRCLE in the logo draws itself as a
@@ -65,13 +67,7 @@ class _SakhiLoadingLogoState extends State<SakhiLoadingLogo>
           ],
         ),
         const SizedBox(height: 12),
-        Text(
-          'Sakhi',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: ringColor,
-            letterSpacing: 1.4,
-          ),
-        ),
+        SakhiWordmark(size: 22, color: ringColor),
       ],
     );
   }

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:sakhi/core/database/app_database.dart';
 import 'package:sakhi/core/lock/app_lock.dart';
+import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/core/theme/theme_aware.dart';
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
@@ -17,7 +18,7 @@ import 'package:sakhi/features/partner_mode/presentation/widgets/mirror_preview.
 import 'package:sakhi/features/partner_mode/presentation/widgets/quick_exit_button.dart';
 import 'package:sakhi/motion/motion.dart';
 
-const _roseTint = Color(0xFFFBE7EA);
+Color get _roseTint => SakhiColors.primaryTint;
 const _mintSoft = Color(0xFFE7F2EA);
 
 TextStyle _serif(double size) => TextStyle(
@@ -288,7 +289,7 @@ class PartnerScreen extends ConsumerWidget {
                   height: 54,
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Redesign.rose,
+                      foregroundColor: SakhiColors.accentText,
                       side: BorderSide(color: lineNow()),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(999),
@@ -434,7 +435,7 @@ class PartnerScreen extends ConsumerWidget {
               Container(
                 width: 48,
                 height: 48,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: _roseTint,
                   shape: BoxShape.circle,
                 ),
@@ -500,21 +501,21 @@ class PartnerScreen extends ConsumerWidget {
             children: [
               _smallPill(
                 'Sync now',
-                Redesign.rose,
+                SakhiColors.primary,
                 Colors.white,
                 () =>
                     context.push('/partner/pair?connectionId=${connection.id}'),
               ),
               _smallPill(
                 'Change expiry',
-                Colors.white,
-                Redesign.ink,
+                SakhiColors.card,
+                SakhiColors.text,
                 () => _renewSheet(context, ref, connection.id),
               ),
               _smallPill(
                 'Stop sharing',
-                Colors.white,
-                Redesign.rose,
+                SakhiColors.card,
+                SakhiColors.accentText,
                 () => _revokeDialog(context, ref),
               ),
             ],
@@ -533,8 +534,8 @@ class PartnerScreen extends ConsumerWidget {
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(999),
-            border: bg == Colors.white
-                ? Border.all(color: Redesign.hairline)
+            border: bg == SakhiColors.card
+                ? Border.all(color: SakhiColors.border)
                 : null,
           ),
           child: Text(

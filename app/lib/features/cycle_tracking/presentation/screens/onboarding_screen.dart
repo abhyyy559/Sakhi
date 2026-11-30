@@ -95,6 +95,7 @@ Widget _primaryButton(
         backgroundColor: color,
         foregroundColor: textColor,
         disabledBackgroundColor: color.withValues(alpha: 0.35),
+        disabledForegroundColor: SakhiColors.text.withValues(alpha: 0.65),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
         textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         elevation: 0,
@@ -118,8 +119,8 @@ Widget _secondaryButton(String label, VoidCallback onPressed) => TextButton(
   onPressed: onPressed,
   child: Text(
     label,
-    style: const TextStyle(
-      color: Redesign.rose,
+    style: TextStyle(
+      color: SakhiColors.accentText,
       fontSize: 15,
       fontWeight: FontWeight.w700,
     ),
@@ -338,14 +339,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             ),
                             lastDate: today(),
                             builder: (context, child) {
+                              // The date picker used to force ColorScheme.light,
+                              // leaving a white calendar floating in dark mode.
+                              final scheme = Theme.of(context).colorScheme;
                               return Theme(
                                 data: Theme.of(context).copyWith(
-                                  colorScheme: ColorScheme.light(
+                                  colorScheme: scheme.copyWith(
+                                    brightness: SakhiColors.brightness,
                                     primary: sakhiBlushRose,
                                     onPrimary: Colors.white,
                                     onSurface: SakhiColors.text,
+                                    surface: SakhiColors.card,
                                   ),
-                                  dialogTheme: const DialogThemeData(
+                                  dialogTheme: DialogThemeData(
+                                    backgroundColor: SakhiColors.card,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.all(
                                         Radius.circular(28),

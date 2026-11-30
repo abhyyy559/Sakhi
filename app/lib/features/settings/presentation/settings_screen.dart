@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sakhi/core/lock/app_lock.dart';
 import 'package:sakhi/core/lock/secure_window.dart';
 import 'package:sakhi/core/lock/widgets/pin_pad.dart';
+import 'package:sakhi/core/theme/app_theme_controller.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
@@ -494,6 +495,54 @@ class _SettingsBody extends ConsumerWidget {
           'encrypted at rest on this device, and your phone\u2019s lock screen '
           'adds another layer of privacy.',
         ),
+          _sectionTitle('Appearance'),
+          _card(context, [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Theme',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: SakhiColors.text,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Light mode stays warm. Dark mode uses the same tokens '
+                    'with inverted surfaces and lighter text.',
+                    style: TextStyle(fontSize: 12, color: SakhiColors.muted),
+                  ),
+                  const SizedBox(height: 12),
+                  SegmentedButton<ThemeMode>(
+                    segments: const [
+                      ButtonSegment(
+                        value: ThemeMode.system,
+                        label: Text('System'),
+                        icon: Icon(Icons.brightness_auto_outlined),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.light,
+                        label: Text('Light'),
+                        icon: Icon(Icons.light_mode_outlined),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.dark,
+                        label: Text('Dark'),
+                        icon: Icon(Icons.dark_mode_outlined),
+                      ),
+                    ],
+                    selected: {appThemeController.mode},
+                    onSelectionChanged: (selection) =>
+                        appThemeController.set(selection.first),
+                  ),
+                ],
+              ),
+            ),
+          ]),
           _sectionTitle('Your role'),
           _card(context, [
             ListTile(

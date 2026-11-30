@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'package:sakhi/core/branding/sakhi_wordmark.dart';
 import 'package:sakhi/core/lock/app_lock.dart';
 import 'package:sakhi/core/lock/secure_window.dart';
 import 'package:sakhi/core/lock/widgets/pin_pad.dart';
@@ -271,7 +272,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
               children: [
                 const _LockMark(),
                 const SizedBox(height: 14),
-                SakhiDisplay('Sakhi', size: 40),
+                const SakhiWordmark(size: 40),
                 const SizedBox(height: 8),
                 Text(
                   'Enter your PIN',

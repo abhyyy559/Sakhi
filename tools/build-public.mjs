@@ -25,7 +25,7 @@ async function main() {
   await rm(OUT, { recursive: true, force: true });
   await mkdir(OUT, { recursive: true });
 
-  const rootFiles = ['index.html','landing.html','apk.html','docs.html','architecture.html','research.html','changelog.html','site.css','robots.txt','sitemap.xml','Sakhi-launch-film.mp4','Sakhi-release-arm64.apk','Sakhi-release-arm64.apk.sha256'];
+  const rootFiles = ['index.html','landing.html','apk.html','docs.html','architecture.html','research.html','changelog.html','site.css','theme.js','robots.txt','sitemap.xml','Sakhi-launch-film.mp4','Sakhi-release-arm64.apk','Sakhi-release-arm64.apk.sha256'];
   for (const f of rootFiles) { if (existsSync(join(ROOT, f))) await copyFile(join(ROOT, f), join(OUT, f)); }
 
   await mkdir(join(OUT, 'assets/motion/design'), { recursive: true });
@@ -35,6 +35,8 @@ async function main() {
   const appIcon = join(ROOT, 'assets/motion/design/app-icon-1024.png');
   const endFrame = join(ROOT, 'assets/motion/end-frame-light.png');
   if (existsSync(appIcon)) await copyFile(appIcon, join(OUT, 'assets/motion/design/app-icon-1024.png'));
+const roundedIcon = join(ROOT, 'assets/motion/design/app-icon-rounded.png');
+if (existsSync(roundedIcon)) await copyFile(roundedIcon, join(OUT, 'assets/motion/design/app-icon-rounded.png'));
   if (existsSync(endFrame)) await copyFile(endFrame, join(OUT, 'assets/motion/end-frame-light.png'));
   await copyRecursive(join(ROOT, 'assets/screens'), join(OUT, 'assets/screens'));
   await copyRecursive(join(ROOT, 'docs-html'), join(OUT, 'docs-html'));

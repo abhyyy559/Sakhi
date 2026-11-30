@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:sakhi/core/branding/loading_logo.dart';
+import 'package:sakhi/core/branding/sakhi_wordmark.dart';
 import 'package:sakhi/core/branding/splash_video.dart';
 import 'package:sakhi/core/database/database_provider.dart';
 import 'package:sakhi/core/dev/dev_seed.dart';
@@ -11,6 +12,7 @@ import 'package:sakhi/core/lock/widgets/app_lock_gate.dart';
 import 'package:sakhi/core/notifications/reminder_providers.dart';
 import 'package:sakhi/core/routing/app_router.dart';
 import 'package:sakhi/core/theme/app_theme.dart';
+import 'package:sakhi/core/theme/app_theme_controller.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/core/theme/theme_aware.dart';
 import 'package:sakhi/core/utils/stale_temp_files.dart';
@@ -50,6 +52,7 @@ final devSeedGateProvider = FutureProvider<bool>((ref) async {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SakhiFeedback.init();
+  await appThemeController.load();
   runApp(const ProviderScope(child: SakhiApp()));
 }
 
@@ -64,7 +67,12 @@ class _SakhiAppState extends ConsumerState<SakhiApp> {
   bool _splashDone = false;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: appThemeController,
+        builder: (context, _) => _buildApp(context),
+      );
+
+  Widget _buildApp(BuildContext context) {
     final ref = this.ref;
     // Warm the encrypted DB while the single startup logo animation plays,
     // so there is no SECOND loading screen after it.
@@ -74,7 +82,7 @@ class _SakhiAppState extends ConsumerState<SakhiApp> {
       return MaterialApp(
         theme: buildAppTheme(),
         darkTheme: buildDarkAppTheme(),
-        themeMode: ThemeMode.system,
+        themeMode: appThemeController.mode,
         debugShowCheckedModeBanner: false,
         home: const BootstrapSplash(),
       );
@@ -85,7 +93,7 @@ class _SakhiAppState extends ConsumerState<SakhiApp> {
       return MaterialApp(
         theme: buildAppTheme(),
         darkTheme: buildDarkAppTheme(),
-        themeMode: ThemeMode.system,
+        themeMode: appThemeController.mode,
         debugShowCheckedModeBanner: false,
         home: SplashVideoScreen(
           onDone: () => setState(() => _splashDone = true),
@@ -108,7 +116,7 @@ class _SakhiAppState extends ConsumerState<SakhiApp> {
           title: 'Sakhi',
           theme: buildAppTheme(),
           darkTheme: buildDarkAppTheme(),
-          themeMode: ThemeMode.system,
+          themeMode: appThemeController.mode,
           routerConfig: router,
           debugShowCheckedModeBanner: false,
           builder: (context, child) {
@@ -143,14 +151,14 @@ class _SakhiAppState extends ConsumerState<SakhiApp> {
       loading: () => MaterialApp(
         theme: buildAppTheme(),
         darkTheme: buildDarkAppTheme(),
-        themeMode: ThemeMode.system,
+        themeMode: appThemeController.mode,
         home: const BootstrapSplash(),
         debugShowCheckedModeBanner: false,
       ),
       error: (error, _) => MaterialApp(
         theme: buildAppTheme(),
         darkTheme: buildDarkAppTheme(),
-        themeMode: ThemeMode.system,
+        themeMode: appThemeController.mode,
         home: BootstrapError(error: error),
         debugShowCheckedModeBanner: false,
       ),
@@ -172,7 +180,7 @@ class BootstrapSplash extends StatelessWidget {
           children: [
             const SakhiLoadingLogo(),
             const SizedBox(height: 20),
-            Text('Sakhi', style: theme.textTheme.headlineLarge),
+            SakhiWordmark(size: 34),
             const SizedBox(height: 8),
             Text(
               'Your cycle. Your companion. Your control.',

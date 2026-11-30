@@ -55,8 +55,10 @@ function enableMermaid(html) {
 }
 
 const CSS = `
-.docs-app{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1240px;margin:0 auto;align-items:start}
-.docs-sidebar{position:sticky;top:0;max-height:100vh;overflow-y:auto;border-right:1px solid var(--line);background:var(--paper-2);padding:18px 14px;font-size:13.5px}
+.docs-app{display:grid;grid-template-columns:300px minmax(0,1fr);max-width:1240px;margin:0 auto;align-items:start}
+.docs-sidebar{position:sticky;top:0;max-height:100vh;overflow-y:auto;scrollbar-width:none;border-right:1px solid var(--line);background:var(--paper-2);padding:18px 14px;font-size:13.5px;word-break:break-word}
+.docs-sidebar::-webkit-scrollbar{display:none}
+.docs-sidebar a{white-space:normal}
 .docs-sidebar .brand{display:flex;align-items:center;gap:9px;font-family:var(--serif);font-weight:600;font-size:19px;text-decoration:none;margin-bottom:14px}
 .docs-sidebar .brand img{width:26px;height:26px;border-radius:7px}
 .docs-sidebar .docnav{list-style:none}
@@ -82,14 +84,20 @@ const CSS = `
 .doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line);max-width:100%}
 .doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center;overflow-x:auto}
 .doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
-@media (max-width:860px){.docs-app{grid-template-columns:1fr}.docs-sidebar{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}
+@media (max-width:860px){
+  .docs-app{grid-template-columns:1fr}
+  .docs-sidebar{display:none;position:fixed;top:64px;bottom:0;left:0;width:min(320px,86vw);z-index:40;
+    overflow-y:auto;border-right:1px solid var(--line);box-shadow:12px 0 40px rgba(0,0,0,.18)}
+  .docs-app.sidebar-open .docs-sidebar{display:block}
+  .doc{padding-top:24px}
+}
 `;
 
 function sidebar(nav, currentOutRel) {
   const groups = {};
   for (const n of nav) (groups[n.group] ||= []).push(n);
   let html = `<aside class="docs-sidebar" aria-label="Documents">
-    <a class="brand" href="${HOME}"><img src="/assets/motion/design/app-icon-1024.png" alt="Sakhi" width="26" height="26" /><span>Sakhi</span></a>
+    <a class="brand" href="${HOME}"><img src="/assets/motion/design/app-icon-rounded.png" alt="Sakhi" width="26" height="26" /><span>Sakhi</span></a>
     <nav><ul class="docnav">`;
   for (const [grp, items] of Object.entries(groups)) {
     html += `<li class="grp">${escapeHtml(grp)}</li>`;
@@ -107,18 +115,20 @@ function page({ title, body, canonical, description, nav, currentOutRel }) {
   const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@type': 'TechArticle', headline: title, description: desc, isPartOf: { '@type': 'WebSite', name: 'Sakhi', url: SITE } });
   return `<!DOCTYPE html>
 <html lang="en"><head>
+<script>try{var t=localStorage.getItem('sakhi-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>${escapeHtml(title)} · Sakhi docs</title>
 <meta name="description" content="${escapeHtml(desc)}" />
 <link rel="canonical" href="${canonical}" />
 <meta property="og:title" content="${escapeHtml(title)} · Sakhi docs" /><meta property="og:description" content="${escapeHtml(desc)}" /><meta property="og:type" content="article" /><meta property="og:url" content="${canonical}" />
 <meta name="twitter:card" content="summary" /><meta name="robots" content="index,follow" />
-<link rel="icon" href="/assets/motion/design/app-icon-1024.png" />
-<link rel="stylesheet" href="/site.css" /><style>${CSS}</style>
+<link rel="icon" href="/assets/motion/design/app-icon-rounded.png" />
+<link rel="stylesheet" href="/site.css?v=2" /><style>${CSS}</style>
+<script src="/theme.js?v=2"></script>
 <script type="application/ld+json">${jsonLd}</script>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="nav"><a class="logo" href="${HOME}"><img src="/assets/motion/design/app-icon-1024.png" alt="Sakhi" width="28" height="28" style="vertical-align:middle;margin-right:8px;border-radius:7px" /><span>Sakhi</span></a><nav aria-label="Main"><ul class="nav-links"><li><a href="${HOME}">Home</a></li><li><a href="/apk.html">Get the beta</a></li><li><a href="/docs.html">Docs</a></li><li><a href="/research.html">Research</a></li></ul></nav></header>
+<header class="nav"><button class="docs-toggle" type="button" data-docs-toggle aria-label="Open documents menu" aria-expanded="false">☰ Docs</button><a class="logo" href="${HOME}"><img src="/assets/motion/design/app-icon-rounded.png" alt="Sakhi" width="28" height="28" style="vertical-align:middle;margin-right:8px;border-radius:10px" /><span aria-label="Sakhi">Sakh<span class="logo-i">ı</span></span></a><nav aria-label="Main"><ul class="nav-links"><li><a href="${HOME}">Home</a></li><li><a href="/apk.html">Get the beta</a></li><li><a href="/docs.html">Docs</a></li><li><a href="/research.html">Research</a></li></ul></nav><span class="nav-actions"><button class="theme-toggle" type="button" data-theme-toggle aria-label="Toggle dark mode" aria-pressed="false"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg><span class="theme-label">Dark</span></button><button class="menu-toggle" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false">☰ Menu</button></span></header>
 <div class="docs-app" id="main">
 ${sidebar(nav, currentOutRel)}
 <article class="doc">
