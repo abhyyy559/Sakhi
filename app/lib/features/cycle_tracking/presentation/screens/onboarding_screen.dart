@@ -192,6 +192,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       final roleState = ref.read(userRoleStateProvider.notifier);
       await roleState.setRole(role);
       await roleState.saveIdentity(_identity);
+      // Role is a one-time choice: lock it so no later UI can switch it.
+      await roleState.lockRole();
       // Awaited: the router redirect listens to this state, and navigating
       // before the flag commits makes the redirect bounce back to
       // onboarding for a frame.

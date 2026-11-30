@@ -232,32 +232,6 @@ void main() {
     await snap(tester, 'supporter_partner', const PartnerScreen());
   });
 
-  testWidgets('screenshot: settings role picker dialog', (tester) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 2.0;
-    addTearDown(tester.view.resetPhysicalSize);
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [dbOverride, nowOverride],
-        child: MaterialApp(
-          theme: buildAppTheme(),
-          debugShowCheckedModeBanner: false,
-          home: const SettingsScreen(),
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 500));
-
-    await tester.tap(find.text('App role'));
-    await tester.pumpAndSettle();
-
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('screenshots/settings_role_dialog.png'),
-    );
-  });
-
   testWidgets('screenshot: insights irregularity cards', (tester) async {
     // Deterministic intervals anchored to today (oldest-first):
     // [24, 28, 30, 23, 41, 23] -> range 18 (>9) and two sub-24-day cycles

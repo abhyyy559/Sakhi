@@ -167,66 +167,24 @@ void main() {
     });
   });
 
-  group('scenario 3: settings switch back to tracker re-renders nav', () {
-    testWidgets('confirm dialog fires with spec copy; tracker chrome '
-        'appears without restart', (tester) async {
+  group('scenario 3: role is locked after onboarding', () {
+    testWidgets('supporter settings has no switch; 2-tab nav stays', (
+      tester,
+    ) async {
       await setPrefs(onboardingDone: true, role: 'supporter');
       final container = await pumpRouter(tester);
       final router = container.read(appRouterProvider);
-
       router.go('/settings');
-      // The settings body waits on the app-lock provider; give the async
-      // reads time to land.
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 300));
-        if (find.text('App role').evaluate().isNotEmpty) break;
+        if (find.text('Sound effects').evaluate().isNotEmpty) break;
       }
-      // Let the page transition finish: mid-transition both the old and
-      // new route (each with its own nav bar) are in the tree.
       await tester.pump(const Duration(milliseconds: 500));
-      await tester.pump(const Duration(milliseconds: 500));
-
-      // Supporter settings: the 2-tab bar (Partner - Settings).
+      expect(find.text('Switch role'), findsNothing);
+      expect(find.text('App role'), findsNothing);
       expect(find.byType(NavigationDestination), findsNWidgets(2));
-
-      await tester.tap(find.text('App role'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Tracking my own cycle'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Continue'));
-      await tester.pumpAndSettle();
-
-      // Confirm dialog with the exact reverse-switch copy.
-      expect(find.text('Leave supporter mode?'), findsOneWidget);
-      expect(
-        find.text(
-          'Switching back to tracker restores your tracking screens. '
-          'Everything stays on this phone.',
-        ),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Switch'));
-      // No pumpAndSettle: /home owns repeating animations, so it never
-      // settles (see pumpRouter above). Fixed pumps instead.
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 300));
-      }
-
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('sakhi_user_role'), 'tracker');
-
-      // The role switch takes the new tracker straight to /home — nobody
-      // is left stranded on the supporter Settings screen, and no manual
-      // back-tap is needed.
-      // HomeScreen has async init (Drift reads); wait for it to land.
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 300));
-        if (find.byType(HomeScreen).evaluate().isNotEmpty) break;
-      }
-
-      // Tracker home with the full 5-tab bar, no restart.
-      expect(find.byType(HomeScreen), findsOneWidget);
-      expect(find.byType(NavigationDestination), findsNWidgets(5));
+      expect(prefs.getString('sakhi_user_role'), 'supporter');
     });
   });
 }

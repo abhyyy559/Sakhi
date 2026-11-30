@@ -12,7 +12,14 @@ import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar
 import 'package:sakhi/features/settings/user_profile.dart';
 import 'package:sakhi/motion/motion.dart';
 
-TextStyle _serif(double size, {Color color = Redesign.ink}) => TextStyle(
+bool _isDark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
+Color _inkOf(BuildContext c) => _isDark(c) ? Colors.white : Redesign.ink;
+Color _mutedOf(BuildContext c) =>
+    _isDark(c) ? const Color(0xFFB0B0B0) : Redesign.muted;
+Color _paperOf(BuildContext c) => _isDark(c) ? Colors.black : Redesign.paper;
+Color _cardOf(BuildContext c) =>
+    _isDark(c) ? Redesign.nightCard : Colors.white;
+TextStyle _serif(double size, {Color? color}) => TextStyle(
   fontFamily: 'Georgia',
   fontFamilyFallback: const ['serif'],
   fontSize: size,
@@ -21,9 +28,9 @@ TextStyle _serif(double size, {Color color = Redesign.ink}) => TextStyle(
   color: color,
 );
 
-Widget _card(List<Widget> children) => Container(
+Widget _card(BuildContext context, List<Widget> children) => Container(
   decoration: BoxDecoration(
-    color: Colors.white,
+    color: _cardOf(context),
     borderRadius: BorderRadius.circular(Redesign.radius),
     border: Border.all(color: Redesign.hairline),
   ),
@@ -48,7 +55,7 @@ Widget _caption(String text) => Padding(
   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
   child: Text(
     text,
-    style: const TextStyle(fontSize: 13, height: 1.5, color: Redesign.muted),
+    style: TextStyle(fontSize: 13, height: 1.5, color: Redesign.muted),
   ),
 );
 
@@ -66,12 +73,12 @@ class SettingsScreen extends ConsumerWidget {
     final role = ref.watch(userRoleStateProvider).value ?? UserRole.tracker;
 
     return Scaffold(
-      backgroundColor: Redesign.paper,
+      backgroundColor: _paperOf(context),
       appBar: AppBar(
         title: Text('Settings', style: _serif(24)),
         backgroundColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
+          icon: Icon(Icons.arrow_back_rounded),
           onPressed: () =>
               context.go(role == UserRole.supporter ? '/partner' : '/home'),
         ),
@@ -101,7 +108,7 @@ class _SettingsBody extends ConsumerWidget {
       final pin = await showModalBottomSheet<String>(
         context: context,
         isScrollControlled: true,
-        backgroundColor: Redesign.paper,
+        backgroundColor: _paperOf(context),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
@@ -136,51 +143,6 @@ class _SettingsBody extends ConsumerWidget {
   /// Role switching: pick a new role, then confirm with the safety copy.
   /// The router's role gate keeps the user on a valid screen afterwards
   /// (e.g. Settings stays visible for the new supporter role).
-  Future<void> _switchRole(
-    BuildContext context,
-    WidgetRef ref,
-    UserRole current,
-  ) async {
-    final picked = await showDialog<UserRole>(
-      context: context,
-      builder: (context) => _RolePickerDialog(current: current),
-    );
-    if (picked == null || picked == current || !context.mounted) return;
-
-    final (title, content) = switch ((current, picked)) {
-      (_, UserRole.supporter) => (
-        'Switch to supporter mode?',
-        // Spec copy, verbatim.
-        'Switching to supporter mode hides your tracking data. '
-            'Your logs stay on this phone.',
-      ),
-      (UserRole.supporter, _) => (
-        'Leave supporter mode?',
-        'Switching back to tracker restores your tracking screens. '
-            'Everything stays on this phone.',
-      ),
-      _ => ('Switch role?', 'Your logs stay on this phone either way.'),
-    };
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (context) => _confirmDialog(
-        context,
-        title: title,
-        content: content,
-        cancelLabel: 'Cancel',
-        confirmLabel: 'Switch',
-      ),
-    );
-    if (confirm == true) {
-      await ref.read(userRoleStateProvider.notifier).setRole(picked);
-      // A new tracker/explorer must not be left on the supporter Settings
-      // screen (no tab bar there): take them straight to their new home.
-      if (context.mounted && picked != UserRole.supporter) {
-        context.go('/home');
-      }
-    }
-  }
-
   /// Local-only profile editor: a display label, an emoji/letter avatar and a
   /// colour. There is no account and no upload — the sheet says so plainly.
   Future<void> _editProfile(BuildContext context, WidgetRef ref) async {
@@ -212,13 +174,13 @@ class _SettingsBody extends ConsumerWidget {
                 children: [
                   Text('Your profile', style: _serif(24)),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'A local label and avatar. Nothing is uploaded, and there '
                     'is no account.',
                     style: TextStyle(
                       fontSize: 12,
                       height: 1.45,
-                      color: Redesign.muted,
+                      color: _mutedOf(context),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -235,12 +197,12 @@ class _SettingsBody extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Avatar',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: Redesign.ink,
+                      color: _inkOf(context),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -266,12 +228,12 @@ class _SettingsBody extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'Colour',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: Redesign.ink,
+                      color: _inkOf(context),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -312,7 +274,7 @@ class _SettingsBody extends ConsumerWidget {
                               Navigator.of(sheetContext).pop();
                             }
                           },
-                          child: const Text('Reset'),
+                          child: Text('Reset'),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -329,7 +291,7 @@ class _SettingsBody extends ConsumerWidget {
                               Navigator.of(sheetContext).pop();
                             }
                           },
-                          child: const Text('Save'),
+                          child: Text('Save'),
                         ),
                       ),
                     ],
@@ -355,7 +317,7 @@ class _SettingsBody extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
       children: [
         // Local profile header — no account, so no invented identity.
-        _card([
+        _card(context, [
           Padding(
             padding: const EdgeInsets.all(20),
             child: Row(
@@ -378,7 +340,7 @@ class _SettingsBody extends ConsumerWidget {
                           child: profile.avatarEmoji.isNotEmpty
                               ? Text(
                                   profile.avatarEmoji,
-                                  style: const TextStyle(fontSize: 28),
+                                  style: TextStyle(fontSize: 28),
                                 )
                               : Text(
                                   profile.avatarLetter,
@@ -402,19 +364,19 @@ class _SettingsBody extends ConsumerWidget {
                                     ),
                                   ),
                                   const SizedBox(width: 6),
-                                  const Icon(
+                                  Icon(
                                     Icons.edit_outlined,
                                     size: 15,
-                                    color: Redesign.muted,
+                                    color: _mutedOf(context),
                                   ),
                                 ],
                               ),
                               const SizedBox(height: 2),
-                              const Text(
+                              Text(
                                 'Your logs stay on this phone',
                                 style: TextStyle(
                                   fontSize: 14,
-                                  color: Redesign.muted,
+                                  color: _mutedOf(context),
                                 ),
                               ),
                             ],
@@ -424,40 +386,17 @@ class _SettingsBody extends ConsumerWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                PopOnTap(
-                  onTap: () => _switchRole(context, ref, role),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: Redesign.hairline),
-                    ),
-                    child: const Text(
-                      'Switch role',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: Redesign.ink,
-                      ),
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
         ]),
         _sectionTitle('Privacy'),
-        _card([
+        _card(context, [
           ValueListenableBuilder<bool>(
             valueListenable: SakhiFeedback.soundOnNotifier,
             builder: (context, soundOn, _) => SwitchListTile(
-              title: const Text('Sound effects'),
-              subtitle: const Text('Optional on-device SFX. Off by default; nothing is uploaded.'),
+              title: Text('Sound effects'),
+              subtitle: Text('Optional on-device SFX. Off by default; nothing is uploaded.'),
               value: soundOn,
               activeThumbColor: Redesign.rose,
               activeTrackColor: Redesign.rose.withValues(alpha: 0.45),
@@ -468,8 +407,8 @@ class _SettingsBody extends ConsumerWidget {
           ),
           const Divider(height: 1, color: Redesign.hairline),
           SwitchListTile(
-            title: const Text('App lock'),
-            subtitle: const Text('Require a PIN to open Sakhi'),
+            title: Text('App lock'),
+            subtitle: Text('Require a PIN to open Sakhi'),
             value: settings.lockEnabled,
             activeThumbColor: Redesign.rose,
             activeTrackColor: Redesign.rose.withValues(alpha: 0.45),
@@ -480,13 +419,13 @@ class _SettingsBody extends ConsumerWidget {
           if (settings.lockEnabled) ...[
             _divider(),
             ListTile(
-              title: const Text('Change PIN'),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              title: Text('Change PIN'),
+              trailing: Icon(Icons.chevron_right_rounded),
               onTap: () async {
                 final pin = await showModalBottomSheet<String>(
                   context: context,
                   isScrollControlled: true,
-                  backgroundColor: Redesign.paper,
+                  backgroundColor: _paperOf(context),
                   shape: const RoundedRectangleBorder(
                     borderRadius: BorderRadius.vertical(
                       top: Radius.circular(28),
@@ -503,8 +442,8 @@ class _SettingsBody extends ConsumerWidget {
             if (biometricAvailable) ...[
               _divider(),
               SwitchListTile(
-                title: const Text('Unlock with biometrics'),
-                subtitle: const Text('Fingerprint or face, instead of PIN'),
+                title: Text('Unlock with biometrics'),
+                subtitle: Text('Fingerprint or face, instead of PIN'),
                 value: settings.useBiometric,
                 activeThumbColor: Redesign.rose,
                 activeTrackColor: Redesign.rose.withValues(alpha: 0.45),
@@ -516,7 +455,7 @@ class _SettingsBody extends ConsumerWidget {
             ],
             _divider(),
             ListTile(
-              title: const Text('Lock when'),
+              title: Text('Lock when'),
               trailing: DropdownButton<LockTimeout>(
                 value: settings.lockTimeout,
                 underline: const SizedBox.shrink(),
@@ -535,8 +474,8 @@ class _SettingsBody extends ConsumerWidget {
           ],
           _divider(),
           SwitchListTile(
-            title: const Text('Discreet notifications'),
-            subtitle: const Text(
+            title: Text('Discreet notifications'),
+            subtitle: Text(
               'Hide cycle details in notification previews — '
               'they only say a gentle reminder is waiting.',
             ),
@@ -556,17 +495,17 @@ class _SettingsBody extends ConsumerWidget {
         ),
         if (role != UserRole.supporter) ...[
           _sectionTitle('Connected data'),
-          _card([
+          _card(context, [
             ListTile(
-              leading: const Icon(
+              leading: Icon(
                 Icons.health_and_safety_outlined,
                 color: Redesign.rose,
               ),
-              title: const Text('Health Connect'),
-              subtitle: const Text(
+              title: Text('Health Connect'),
+              subtitle: Text(
                 'Optional: steps, sleep, water and workouts as context',
               ),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: Icon(Icons.chevron_right_rounded),
               onTap: () => context.push('/settings/health-connect'),
             ),
           ]),
@@ -575,21 +514,8 @@ class _SettingsBody extends ConsumerWidget {
             'your manual logs.',
           ),
         ],
-        _sectionTitle('Your role'),
-        _card([
-          ListTile(
-            title: const Text('App role'),
-            subtitle: Text(role.label),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => _switchRole(context, ref, role),
-          ),
-        ]),
-        _caption(
-          'Your role shapes what Sakhi shows you. Supporter mode is '
-          'read-only: it hides your tracking screens.',
-        ),
         _sectionTitle('About Sakhi'),
-        _card([
+        _card(context, [
           Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -606,7 +532,7 @@ class _SettingsBody extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(vertical: 5),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.check_rounded,
                           size: 16,
                           color: Redesign.rose,
@@ -615,9 +541,9 @@ class _SettingsBody extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             line,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
-                              color: Redesign.muted,
+                              color: _mutedOf(context),
                             ),
                           ),
                         ),
@@ -642,7 +568,7 @@ Widget _confirmDialog(
   required String confirmLabel,
 }) {
   return AlertDialog(
-    backgroundColor: Redesign.paper,
+    backgroundColor: _paperOf(context),
     surfaceTintColor: Colors.transparent,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(Redesign.radius),
@@ -651,12 +577,12 @@ Widget _confirmDialog(
     title: Text(title, style: _serif(22)),
     content: Text(
       content,
-      style: const TextStyle(fontSize: 15, height: 1.5, color: Redesign.muted),
+      style: TextStyle(fontSize: 15, height: 1.5, color: Redesign.muted),
     ),
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(false),
-        child: Text(cancelLabel, style: const TextStyle(color: Redesign.muted)),
+        child: Text(cancelLabel, style: TextStyle(color: Redesign.muted)),
       ),
       FilledButton(
         onPressed: () => Navigator.of(context).pop(true),
@@ -675,67 +601,6 @@ Widget _confirmDialog(
 
 /// Role picker: the three roles with their one-line descriptions.
 /// Returns the picked role, or null on cancel.
-class _RolePickerDialog extends StatefulWidget {
-  const _RolePickerDialog({required this.current});
-
-  final UserRole current;
-
-  @override
-  State<_RolePickerDialog> createState() => _RolePickerDialogState();
-}
-
-class _RolePickerDialogState extends State<_RolePickerDialog> {
-  late UserRole _picked = widget.current;
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: Redesign.paper,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Redesign.radius),
-        side: const BorderSide(color: Redesign.hairline),
-      ),
-      title: Text('Choose your role', style: _serif(22)),
-      content: RadioGroup<UserRole>(
-        groupValue: _picked,
-        onChanged: (v) {
-          if (v != null) setState(() => _picked = v);
-        },
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final role in UserRole.values)
-              RadioListTile<UserRole>(
-                title: Text(role.label),
-                subtitle: Text(role.description),
-                value: role,
-              ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel', style: TextStyle(color: Redesign.muted)),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(_picked),
-          style: FilledButton.styleFrom(
-            backgroundColor: Redesign.rose,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(999),
-            ),
-          ),
-          child: const Text('Continue'),
-        ),
-      ],
-    );
-  }
-}
-
-/// Bottom sheet: choose a 4-digit PIN, then confirm it.
 class _SetPinSheet extends StatefulWidget {
   const _SetPinSheet({this.title = 'Choose a 4-digit PIN'});
 
@@ -813,7 +678,7 @@ class _SetPinSheetState extends State<_SetPinSheet> {
               _first == null
                   ? 'You\u2019ll enter this every time you open Sakhi.'
                   : 'Enter it once more to confirm.',
-              style: const TextStyle(fontSize: 14, color: Redesign.muted),
+              style: TextStyle(fontSize: 14, color: Redesign.muted),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),

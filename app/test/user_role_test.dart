@@ -213,7 +213,7 @@ void main() {
     });
   });
 
-  group('settings role switch', () {
+  group('role is a one-time onboarding choice', () {
     Future<void> pumpSettings(WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.0;
@@ -230,62 +230,14 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('shows current role; switch requires confirmation', (
-      tester,
-    ) async {
+    testWidgets('settings has no role-switch UI', (tester) async {
       await setPrefs(role: 'tracker');
       await pumpSettings(tester);
-
-      expect(find.text('Your role'), findsOneWidget);
-      expect(find.text('Tracking my own cycle'), findsOneWidget);
-
-      await tester.tap(find.text('App role'));
-      await tester.pumpAndSettle();
-      expect(find.text('Choose your role'), findsOneWidget);
-
-      await tester.tap(
-        find.widgetWithText(
-          RadioListTile<UserRole>,
-          'Supporting someone I trust',
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
-      await tester.pumpAndSettle();
-
-      // Spec copy, verbatim.
-      expect(find.text('Switch to supporter mode?'), findsOneWidget);
-      expect(
-        find.text(
-          'Switching to supporter mode hides your tracking data. '
-          'Your logs stay on this phone.',
-        ),
-        findsOneWidget,
-      );
-
-      await tester.tap(find.widgetWithText(FilledButton, 'Switch'));
-      await tester.pumpAndSettle();
-
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('sakhi_user_role'), 'supporter');
-      expect(find.text('Supporting someone I trust'), findsOneWidget);
-    });
-
-    testWidgets('cancel keeps the current role', (tester) async {
-      await setPrefs(role: 'tracker');
-      await pumpSettings(tester);
-
-      await tester.tap(find.text('App role'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-
-      // Cancel keeps the current role.
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('sakhi_user_role'), 'tracker');
+      expect(find.text('Switch role'), findsNothing);
+      expect(find.text('Your role'), findsNothing);
+      expect(find.text('App role'), findsNothing);
     });
   });
-
   group('supporter route guard', () {
     Future<void> pumpRouter(WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
