@@ -547,7 +547,7 @@ class _RolePage extends StatelessWidget {
           SakhiDisplay('What brings you\nto Sakhi?', size: 36),
           const SizedBox(height: 10),
           Text(
-            'You can change this later in Settings.',
+            'A one-time choice. You cannot change this later.',
             style: _bodyText(Theme.of(context)),
           ),
           const SizedBox(height: 28),
