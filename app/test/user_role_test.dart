@@ -213,7 +213,7 @@ void main() {
     });
   });
 
-  group('role is a one-time onboarding choice', () {
+  group('role switching', () {
     Future<void> pumpSettings(WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.0;
@@ -230,12 +230,13 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('settings has no role-switch UI', (tester) async {
+    testWidgets('settings has a role switch that opens the picker', (tester) async {
       await setPrefs(role: 'tracker');
-      await pumpSettings(tester);
-      expect(find.text('Switch role'), findsNothing);
-      expect(find.text('Your role'), findsNothing);
-      expect(find.text('App role'), findsNothing);
+    
+      await pumpSettings(tester);  expect(find.text('Your role'), findsOneWidget);
+      await tester.tap(find.text('Tracking my own cycle'));
+      await tester.pumpAndSettle();
+      expect(find.text('Switch role'), findsOneWidget);
     });
   });
   group('supporter route guard', () {

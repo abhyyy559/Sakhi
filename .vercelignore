@@ -1,1 +1,12 @@
-# don't ship app build, git, node_modules, secrets, huge motion packs; DO ship APK + sha\nnode_modules/\napp/\n.git/\nSakhi-assets by claude/\nsecrets/\n*.jks\n*.keystore\n.env\n.env.*\n!.env.example\ndocs-html/\n!docs-html/\n
+node_modules/
+app/
+.git/
+Sakhi-assets by claude/
+secrets/
+*.jks
+*.keystore
+.env
+.env.*
+!.env.example
+video/
+tools/

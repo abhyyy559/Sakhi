@@ -494,6 +494,39 @@ class _SettingsBody extends ConsumerWidget {
           'adds another layer of privacy.',
         ),
         if (role != UserRole.supporter) ...[
+          _sectionTitle('Your role'),
+          _card(context, [
+            ListTile(
+              leading: Icon(
+                Icons.person_outline_rounded,
+                color: Redesign.rose,
+              ),
+              title: Text(role.label),
+              subtitle: Text(role.description),
+              trailing: Icon(Icons.chevron_right_rounded),
+              onTap: () async {
+                final picked = await showDialog<UserRole>(
+                  context: context,
+                  builder: (context) => _RolePickerDialog(current: role),
+                );
+                if (picked != null && picked != role && context.mounted) {
+                  await ref.read(userRoleStateProvider.notifier).setRole(picked);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Role switched to ${picked.label}')),
+                    );
+                  }
+                }
+              },
+            ),
+          ]),
+          _caption(
+            'Tracker: log your own cycle. '
+            'Supporter: see shared cycle summaries from someone you trust. '
+            'Explorer: look around without logging.',
+          ),
+        ],
+        if (role != UserRole.supporter) ...[
           _sectionTitle('Connected data'),
           _card(context, [
             ListTile(
@@ -691,6 +724,65 @@ class _SetPinSheetState extends State<_SetPinSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Role picker: tracker / supporter / explorer. Switching changes which
+/// screens Sakhi shows; nothing is deleted and nothing leaves the device.
+class _RolePickerDialog extends StatefulWidget {
+  const _RolePickerDialog({required this.current});
+
+  final UserRole current;
+
+  @override
+  State<_RolePickerDialog> createState() => _RolePickerDialogState();
+}
+
+class _RolePickerDialogState extends State<_RolePickerDialog> {
+  late UserRole _picked = widget.current;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: _cardOf(context),
+      surfaceTintColor: Colors.transparent,
+      title: Text('Switch role', style: _serif(22)),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final role in UserRole.values)
+              ListTile(
+                title: Text(role.label),
+                subtitle: Text(role.description),
+                trailing: Icon(
+                  _picked == role
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  color: _picked == role ? Redesign.rose : _mutedOf(context),
+                ),
+                onTap: () => setState(() => _picked = role),
+              ),
+            const SizedBox(height: 6),
+            Text(
+              'Switching hides your tracking screens in supporter mode. '
+              'Your logs stay on this phone.',
+              style: TextStyle(fontSize: 12, color: _mutedOf(context)),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_picked),
+          child: const Text('Continue'),
+        ),
+      ],
     );
   }
 }
