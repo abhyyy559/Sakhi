@@ -173,10 +173,23 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
 
   Future<void> _logPeriodStart() async {
     try {
-      // The log screen is reachable with a future date (e.g. /log?date=…);
-      // a period can never start in the future — clamp to today.
+      // A period cannot start in the future. Never clamp silently: that used
+      // to start a new cycle *today* when the user was viewing a future day,
+      // resetting Home to "Day 1" behind their back.
       final now = dateOnly(ref.read(nowProvider));
-      final date = widget.date.isAfter(now) ? now : widget.date;
+      final date = dateOnly(widget.date);
+      if (date.isAfter(now)) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'A period can only start today or earlier. Future dates are '
+              'for check-ins only.',
+            ),
+          ),
+        );
+        return;
+      }
 
       // The repository rejects duplicates, future dates and starts within
       // ten days of an existing log with a user-safe message.
@@ -670,6 +683,41 @@ class _PeriodSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final today = dateOnly(ref.watch(nowProvider));
+    // Future days are for check-ins only. Offering "Log period start" here
+    // would either be rejected or (worse, as it used to) silently start a
+    // cycle today and reset Home to Day 1.
+    if (dateOnly(date).isAfter(today)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.event_available_rounded,
+                size: 18,
+                color: Redesign.rose,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Future date — check-in only',
+                  style: TextStyle(fontSize: 15, color: _ink(context)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'You can log mood, symptoms and notes for this day. A period can '
+            'only start today or earlier, so start/end controls stay hidden '
+            'here. Today is ${DateFormat('MMM d').format(today)}.',
+            style: TextStyle(fontSize: 13, height: 1.45, color: _muted(context)),
+          ),
+        ],
+      );
+    }
+
     final cycleAsync = ref.watch(latestCycleStreamProvider);
     return cycleAsync.when(
       data: (cycle) {
@@ -724,7 +772,10 @@ class _PeriodSection extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Did your period start today?',
+              isSameDay(date, today)
+                  ? 'Did your period start today?'
+                  : 'Did your period start on '
+                        '${DateFormat('MMM d').format(date)}?',
               style: TextStyle(fontSize: 15, color: _muted(context)),
             ),
             const SizedBox(height: 18),

@@ -252,18 +252,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           backgroundColor: Colors.transparent,
           systemOverlayStyle: overlay,
           foregroundColor: dark ? Redesign.paper : Redesign.ink,
-          actions: [
-            TextButton(
-              onPressed: () => _finish(saveCycle: false),
-              child: Text(
-                'Skip',
-                style: TextStyle(
-                  color: dark ? Redesign.paper : Redesign.rose,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
         ),
         body: SafeArea(
           child: Column(
@@ -545,7 +533,7 @@ class _RolePage extends StatelessWidget {
           SakhiDisplay('What brings you\nto Sakhi?', size: 36),
           const SizedBox(height: 10),
           Text(
-            'A one-time choice. You cannot change this later.',
+            'You can change this later in Settings (Switch role).',
             style: _bodyText(Theme.of(context)),
           ),
           const SizedBox(height: 28),
@@ -613,7 +601,7 @@ class _IdentityPage extends StatelessWidget {
                         : Redesign.hairline,
                     width: selected == value ? 1.5 : 1,
                   ),
-                  backgroundColor: Colors.white,
+                  backgroundColor: SakhiColors.card,
                   selectedColor: _roseTint,
                   labelStyle: TextStyle(
                     color: selected == value ? Redesign.roseDark : Redesign.ink,
@@ -659,7 +647,7 @@ class _ChoiceCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
         decoration: BoxDecoration(
-          color: selected ? _roseTint : Colors.white,
+          color: selected ? _roseTint : SakhiColors.card,
           borderRadius: BorderRadius.circular(Redesign.radius),
           border: Border.all(
             color: selected ? Redesign.rose : Redesign.hairline,
@@ -1283,7 +1271,7 @@ class _DatePage extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: SakhiColors.card,
                 borderRadius: BorderRadius.circular(Redesign.radius),
                 border: Border.all(color: Redesign.rose, width: 1.5),
               ),
@@ -1378,7 +1366,7 @@ class _AgeRangeCard extends StatelessWidget {
                   color: selected == value ? Redesign.rose : Redesign.hairline,
                   width: selected == value ? 1.5 : 1,
                 ),
-                backgroundColor: Colors.white,
+                backgroundColor: SakhiColors.card,
                 selectedColor: _roseTint,
                 labelStyle: TextStyle(
                   color: selected == value ? Redesign.roseDark : Redesign.ink,

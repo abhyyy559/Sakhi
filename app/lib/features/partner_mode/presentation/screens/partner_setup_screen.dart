@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
+import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/features/partner_mode/data/repositories/partner_repository.dart';
 import 'package:sakhi/features/partner_mode/domain/pairing_crypto.dart';
@@ -35,7 +36,7 @@ Widget _softCard(
 }) => Container(
   margin: margin ?? const EdgeInsets.only(bottom: 12),
   child: Material(
-    color: selected ? _roseTint : Colors.white,
+    color: selected ? _roseTint : SakhiColors.card,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(Redesign.radius),
       side: BorderSide(

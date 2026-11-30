@@ -138,6 +138,46 @@ class _HealthConnectScreenState extends ConsumerState<HealthConnectScreen> {
                     color: SakhiColors.muted,
                   ),
                 ),
+                const SizedBox(height: 14),
+                Divider(height: 1, color: SakhiColors.border),
+                const SizedBox(height: 12),
+                Text(
+                  'What Sakhi does with it',
+                  style: sakhiSerif(size: 16),
+                ),
+                const SizedBox(height: 6),
+                for (final line in const [
+                  'Reads daily totals for the types you enable — nothing else.',
+                  'Shows them as context beside your daily log and Insights.',
+                  'Never changes cycle day, phase, fertile window, next-period '
+                      'date or any insight score: those use only what you log.',
+                  'Never writes back to Health Connect, never uploads, never '
+                      'diagnoses.',
+                  'Disconnect deletes the imported rows from this phone.',
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '—  ',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: SakhiColors.muted,
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            line,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: SakhiColors.muted,
+                              height: 1.45,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),

@@ -30,7 +30,6 @@ class LockScreen extends ConsumerStatefulWidget {
 class _LockScreenState extends ConsumerState<LockScreen> {
   bool _wrongPin = false;
   bool _biometricBusy = false;
-  bool _autoTried = false;
   int _padKey = 0; // bump to reset the PinPad after a wrong entry
 
   // Brute-force throttling: after 5 wrong PINs the pad locks out, doubling
@@ -92,7 +91,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     // killed must still be enforced.
     _loadPersistedLockout();
     // Auto-prompt biometrics once, on first show, when enabled.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAutoBiometric());
+    
   }
 
   /// Reads the persisted brute-force counters. If a lockout was in force
@@ -146,16 +145,6 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     } catch (_) {
       // Best effort.
     }
-  }
-
-  Future<void> _maybeAutoBiometric() async {
-    if (_autoTried || !mounted) return;
-    _autoTried = true;
-    final settings = ref.read(appLockProvider).value;
-    if (settings == null || !settings.useBiometric) return;
-    final available = await ref.read(biometricAvailableProvider.future);
-    if (!mounted || !available) return;
-    await _tryBiometric(allowDeviceCredential: true);
   }
 
   Future<void> _tryBiometric({bool allowDeviceCredential = false}) async {

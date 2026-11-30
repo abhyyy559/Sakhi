@@ -69,7 +69,7 @@ BoxDecoration sakhiCardDecoration({double radius = sakhiCardRadius}) {
 TextStyle sakhiSerif({
   double size = 24,
   FontWeight weight = FontWeight.w700,
-  Color color = const Color(0xFF0F172A),
+  Color? color,
   double letterSpacing = -0.25,
 }) {
   return TextStyle(
@@ -77,7 +77,7 @@ TextStyle sakhiSerif({
     fontFamilyFallback: const ['serif'],
     fontSize: size,
     fontWeight: weight,
-    color: color,
+    color: color ?? SakhiColors.text,
     letterSpacing: letterSpacing,
   );
 }

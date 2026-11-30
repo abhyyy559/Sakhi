@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/features/partner_mode/domain/partner_summary.dart';
 
@@ -22,7 +23,7 @@ class MirrorPreview extends StatelessWidget {
     );
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: SakhiColors.card,
         borderRadius: BorderRadius.circular(Redesign.radius),
         border: Border.all(color: Redesign.hairline),
       ),

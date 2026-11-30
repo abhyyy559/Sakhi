@@ -17,6 +17,7 @@ import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/widgets/hormone_cycle_chart.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/symptom_chip.dart';
 import 'package:sakhi/features/settings/health_context.dart';
@@ -187,6 +188,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   onLogTap: () =>
                       context.push('/log?date=${_queryDate(_selectedDate)}'),
                   isToday: isSameDay(_selectedDate, today),
+                ),
+                const SizedBox(height: 22),
+                HormoneCycleChart(
+                  day: dayNum,
+                  phase: phase,
+                  showRoles: false,
                 ),
               ],
             );

@@ -569,7 +569,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Connect').first);
+      final connect = find.widgetWithText(FilledButton, 'Connect').first;
+      await tester.ensureVisible(connect);
+      await tester.pumpAndSettle();
+      await tester.tap(connect);
       await tester.pumpAndSettle();
 
       expect(gateway.requestCount, 1);

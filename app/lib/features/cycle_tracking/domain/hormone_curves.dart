@@ -28,6 +28,30 @@ enum HormoneId {
   /// measurements, not measured daily — the UI labels it "approximate".
   bool get isApproximate => this == HormoneId.testosterone;
 
+  /// One plain-language line on what the hormone does. Deliberately
+  /// general and non-diagnostic: "is linked with", never "causes".
+  String get roleLine {
+    switch (this) {
+      case HormoneId.estrogen:
+        return 'Builds the uterine lining and helps trigger the mid-cycle LH '
+            'surge. Rising estrogen is often linked with steadier energy — '
+            'it is not a mood switch.';
+      case HormoneId.progesterone:
+        return 'Rises after ovulation and helps calm the uterus. When it falls '
+            'before bleeding, some people notice irritability, low mood or '
+            'PMS — not everyone, and not from one hormone alone.';
+      case HormoneId.lh:
+        return 'The sharp mid-cycle surge that triggers ovulation. You do not '
+            'feel it directly; it is the timing signal.';
+      case HormoneId.fsh:
+        return 'Recruits and matures follicles early in the cycle, then steps '
+            'back as one follicle takes the lead.';
+      case HormoneId.testosterone:
+        return 'Rises around ovulation and is loosely linked with libido and '
+            'drive. This curve is approximate, not measured daily.';
+    }
+  }
+
   /// Relative level (0–100, own-peak normalized) on [sampleDay].
   int levelOn(int sampleDay) {
     final point = kHormoneCurvePoints.firstWhere(

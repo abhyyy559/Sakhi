@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import 'package:sakhi/core/theme/phase_colors.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
+import 'package:sakhi/core/utils/clock.dart';
+import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
@@ -11,6 +13,7 @@ import 'package:sakhi/features/cycle_tracking/domain/hormone_curves.dart';
 import 'package:sakhi/features/cycle_tracking/domain/irregularity_flags.dart';
 import 'package:sakhi/features/cycle_tracking/domain/phase_hormone_content.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/age_range_provider.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/widgets/hormone_cycle_chart.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/hormone_mini_curves.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
 
@@ -94,6 +97,20 @@ class _PhaseHormoneScreenState extends ConsumerState<PhaseHormoneScreen> {
     final cyclesAsync = ref.watch(cyclesStreamProvider);
     final ageAsync = ref.watch(ageRangeProvider);
 
+    final today = dateOnly(ref.watch(nowProvider));
+    int? todayCycleDay;
+    final logged = cyclesAsync.value;
+    if (logged != null && logged.isNotEmpty) {
+      final starts = logged
+          .map((c) => dateOnly(c.startDate))
+          .where((d) => !d.isAfter(today))
+          .toList()
+        ..sort();
+      if (starts.isNotEmpty) {
+        todayCycleDay = daysBetween(starts.last, today) + 1;
+      }
+    }
+
     final hasActiveFlag = cyclesAsync.maybeWhen(
       data: (cycles) {
         final starts = List.of(cycles)
@@ -133,6 +150,8 @@ class _PhaseHormoneScreenState extends ConsumerState<PhaseHormoneScreen> {
             hasActiveIrregularityFlag: hasActiveFlag,
             onSeeFlags: () => context.go('/insights'),
           ),
+          const SizedBox(height: 22),
+          HormoneCycleChart(day: todayCycleDay, phase: _phase),
         ],
       ),
       bottomNavigationBar: const SakhiNavBar(currentIndex: 3),

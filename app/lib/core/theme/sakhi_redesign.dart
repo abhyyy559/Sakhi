@@ -25,7 +25,7 @@ abstract final class Redesign {
   static const radius = 22.0;
 
   static BoxDecoration get card => BoxDecoration(
-    color: Colors.white,
+    color: SakhiColors.card,
     borderRadius: BorderRadius.circular(radius),
     border: Border.all(color: hairline),
   );
@@ -49,13 +49,13 @@ class SakhiDisplay extends StatelessWidget {
     this.text, {
     super.key,
     this.size = 52,
-    this.color = const Color(0xFF14110F),
+    this.color,
     this.height = 1.05,
   });
 
   final String text;
   final double size;
-  final Color color;
+  final Color? color;
   final double height;
 
   @override
@@ -68,17 +68,17 @@ class SakhiDisplay extends StatelessWidget {
       fontWeight: FontWeight.w600,
       letterSpacing: -1.5,
       height: height,
-      color: color,
+      color: color ?? SakhiColors.text,
     ),
   );
 }
 
 /// Small uppercase section label ("Coming up", "Symptoms", "Mood").
 class SakhiLabel extends StatelessWidget {
-  const SakhiLabel(this.text, {super.key, this.color = const Color(0xFF6B5B55)});
+  const SakhiLabel(this.text, {super.key, this.color});
 
   final String text;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Text(
@@ -87,7 +87,7 @@ class SakhiLabel extends StatelessWidget {
       fontSize: 12,
       fontWeight: FontWeight.w700,
       letterSpacing: 1.2,
-      color: color,
+      color: color ?? SakhiColors.muted,
     ),
   );
 }
@@ -136,7 +136,7 @@ class SakhiDatePill extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: SakhiColors.card,
       borderRadius: BorderRadius.circular(999),
       border: Border.all(color: Redesign.hairline),
     ),
