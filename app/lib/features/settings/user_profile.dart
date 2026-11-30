@@ -6,14 +6,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// The app has no server and no analytics. A display name is a **local label
 /// you choose** — it is never used to identify you, never uploaded, never
 /// invented (empty = just shows the app name). The avatar is a local emoji +
-/// color, not a photo; picking a real photo would need an image picker, which
-/// is not bundled (Windows symlink/Developer Mode + a new plugin; nothing
-/// would leave the device, but it isn't wired up).
+/// color, or an optional **local photo** (`photoPath`, app documents dir);
+/// nothing leaves the device and nothing is used to identify you.
 class UserProfile {
   const UserProfile({
     this.displayName = '',
     this.avatarEmoji = '',
     this.avatarColorIndex = 0,
+    this.photoPath = '',
   });
 
   /// Local display name. Empty = not set. Never sent anywhere.
@@ -25,11 +25,21 @@ class UserProfile {
   /// Index into [UserProfile.avatarColors]. Local only.
   final int avatarColorIndex;
 
-  UserProfile copyWith({String? displayName, String? avatarEmoji, int? avatarColorIndex}) =>
+  /// Optional local photo path (app documents dir). Never uploaded; not a
+  /// profile identity. Empty = emoji/letter avatar.
+  final String photoPath;
+
+  UserProfile copyWith({
+    String? displayName,
+    String? avatarEmoji,
+    int? avatarColorIndex,
+    String? photoPath,
+  }) =>
       UserProfile(
         displayName: displayName ?? this.displayName,
         avatarEmoji: avatarEmoji ?? this.avatarEmoji,
         avatarColorIndex: avatarColorIndex ?? this.avatarColorIndex,
+        photoPath: photoPath ?? this.photoPath,
       );
 
   /// Letter shown when no emoji + no name: first letter of name, else app initial.
@@ -53,6 +63,7 @@ class UserProfileNotifier extends Notifier<UserProfile> {
   static const _nameKey = 'sakhi_profile_name';
   static const _emojiKey = 'sakhi_profile_emoji';
   static const _colorKey = 'sakhi_profile_color';
+  static const _photoKey = 'sakhi_profile_photo';
 
   @override
   UserProfile build() {
@@ -66,6 +77,7 @@ class UserProfileNotifier extends Notifier<UserProfile> {
       displayName: prefs.getString(_nameKey) ?? '',
       avatarEmoji: prefs.getString(_emojiKey) ?? '',
       avatarColorIndex: prefs.getInt(_colorKey) ?? 0,
+      photoPath: prefs.getString(_photoKey) ?? '',
     );
   }
 
@@ -89,12 +101,19 @@ class UserProfileNotifier extends Notifier<UserProfile> {
     await prefs.setInt(_colorKey, i);
   }
 
+  Future<void> setPhotoPath(String value) async {
+    state = state.copyWith(photoPath: value);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_photoKey, value);
+  }
+
   Future<void> clear() async {
     state = const UserProfile();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_nameKey);
     await prefs.remove(_emojiKey);
     await prefs.remove(_colorKey);
+    await prefs.remove(_photoKey);
   }
 }
 

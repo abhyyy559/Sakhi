@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'package:sakhi/core/lock/app_lock.dart';
 import 'package:sakhi/core/lock/secure_window.dart';
@@ -152,6 +156,7 @@ class _SettingsBody extends ConsumerWidget {
     final controller = TextEditingController(text: profile.displayName);
     var emoji = profile.avatarEmoji;
     var colorIndex = profile.avatarColorIndex;
+    var photoPath = profile.photoPath;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -199,6 +204,61 @@ class _SettingsBody extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.photo_outlined, size: 18),
+                        label: Text(
+                          photoPath.isEmpty ? 'Add photo' : 'Change photo',
+                        ),
+                        onPressed: () async {
+                          try {
+                            final picked = await ImagePicker().pickImage(
+                              source: ImageSource.gallery,
+                              maxWidth: 1024,
+                              maxHeight: 1024,
+                              imageQuality: 85,
+                            );
+                            if (picked == null) return;
+                            final dir =
+                                await getApplicationDocumentsDirectory();
+                            final ext = picked.path
+                                .split('.')
+                                .last
+                                .toLowerCase();
+                            final dest =
+                                '${dir.path}/sakhi_profile_photo.$ext';
+                            final bytes = await picked.readAsBytes();
+                            await File(dest).writeAsBytes(bytes, flush: true);
+                            setSheet(() => photoPath = dest);
+                          } catch (_) {
+                            if (sheetContext.mounted) {
+                              ScaffoldMessenger.of(sheetContext).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    "Couldn't add that photo — it stays on "
+                                    'this phone only.',
+                                  ),
+                                ),
+                              );
+                            }
+                          }
+                        },
+                      ),
+                      if (photoPath.isNotEmpty)
+                        OutlinedButton.icon(
+                          icon: const Icon(
+                            Icons.hide_image_outlined,
+                            size: 18,
+                          ),
+                          label: const Text('Remove photo'),
+                          onPressed: () => setSheet(() => photoPath = ''),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
                   Text(
                     'Avatar',
                     style: TextStyle(
@@ -224,8 +284,11 @@ class _SettingsBody extends ConsumerWidget {
                       ])
                         ChoiceChip(
                           label: Text(choice.isEmpty ? 'Letter' : choice),
-                          selected: emoji == choice,
-                          onSelected: (_) => setSheet(() => emoji = choice),
+                          selected: photoPath.isEmpty && emoji == choice,
+                          onSelected: (_) => setSheet(() {
+                            emoji = choice;
+                            photoPath = '';
+                          }),
                         ),
                     ],
                   ),
@@ -289,6 +352,7 @@ class _SettingsBody extends ConsumerWidget {
                             await notifier.setDisplayName(controller.text);
                             await notifier.setAvatarEmoji(emoji);
                             await notifier.setAvatarColorIndex(colorIndex);
+                            await notifier.setPhotoPath(photoPath);
                             if (sheetContext.mounted) {
                               Navigator.of(sheetContext).pop();
                             }
@@ -339,7 +403,23 @@ class _SettingsBody extends ConsumerWidget {
                             shape: BoxShape.circle,
                           ),
                           alignment: Alignment.center,
-                          child: profile.avatarEmoji.isNotEmpty
+                          clipBehavior: Clip.antiAlias,
+                          child: profile.photoPath.isNotEmpty &&
+                                  File(profile.photoPath).existsSync()
+                              ? ClipOval(
+                                  child: Image.file(
+                                    File(profile.photoPath),
+                                    width: 56,
+                                    height: 56,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => Text(
+                                      profile.avatarLetter,
+                                      style:
+                                          _serif(30, color: Redesign.rose),
+                                    ),
+                                  ),
+                                )
+                              : profile.avatarEmoji.isNotEmpty
                               ? Text(
                                   profile.avatarEmoji,
                                   style: TextStyle(fontSize: 28),
