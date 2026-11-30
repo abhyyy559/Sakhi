@@ -230,6 +230,12 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('supporter settings also has the role switch', (tester) async {
+      await setPrefs(role: 'supporter');
+      await pumpSettings(tester);
+      expect(find.text('Your role'), findsOneWidget);
+      expect(find.text('Supporting someone I trust'), findsOneWidget);
+    });
     testWidgets('settings has a role switch that opens the picker', (tester) async {
       await setPrefs(role: 'tracker');
     

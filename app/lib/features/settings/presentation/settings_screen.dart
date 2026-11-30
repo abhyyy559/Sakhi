@@ -493,7 +493,6 @@ class _SettingsBody extends ConsumerWidget {
           'encrypted at rest on this device, and your phone\u2019s lock screen '
           'adds another layer of privacy.',
         ),
-        if (role != UserRole.supporter) ...[
           _sectionTitle('Your role'),
           _card(context, [
             ListTile(
@@ -525,7 +524,6 @@ class _SettingsBody extends ConsumerWidget {
             'Supporter: see shared cycle summaries from someone you trust. '
             'Explorer: look around without logging.',
           ),
-        ],
         if (role != UserRole.supporter) ...[
           _sectionTitle('Connected data'),
           _card(context, [
