@@ -227,7 +227,7 @@ class _QuietHintCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       child: Row(
         children: [
-          const Icon(Icons.spa_outlined, size: 20, color: SakhiColors.muted),
+          Icon(Icons.spa_outlined, size: 20, color: SakhiColors.muted),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -254,7 +254,7 @@ class _AdolescentNoteCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       child: Row(
         children: [
-          const Icon(Icons.spa_outlined, size: 20, color: SakhiColors.muted),
+          Icon(Icons.spa_outlined, size: 20, color: SakhiColors.muted),
           const SizedBox(width: 12),
           Expanded(
             child: Text(

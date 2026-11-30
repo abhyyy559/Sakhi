@@ -617,7 +617,7 @@ class _SoftCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 18),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: Redesign.hairline)),
       ),
       child: child,
@@ -703,7 +703,7 @@ class _PeriodSection extends ConsumerWidget {
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Redesign.rose,
-                    side: const BorderSide(color: Redesign.hairline),
+                    side: BorderSide(color: Redesign.hairline),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30),
                     ),

@@ -299,7 +299,7 @@ class _PhaseHormoneCardState extends State<PhaseHormoneCard> {
             const SizedBox(height: 10),
           ],
           const SizedBox(height: 8),
-          const Divider(color: SakhiColors.border),
+          Divider(color: SakhiColors.border),
           const SizedBox(height: 8),
           Text(
             hormonePrivacyLine,
@@ -397,7 +397,7 @@ class _NoticeRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(top: 7),
           child: Icon(Icons.circle, size: 6, color: SakhiColors.muted),
         ),

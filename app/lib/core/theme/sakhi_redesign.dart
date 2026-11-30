@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:sakhi/core/theme/phase_colors.dart';
+import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/core/theme/theme_aware.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 
@@ -10,10 +11,10 @@ import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 /// four phase colours doing all the decoration. System fonts only — no
 /// network fetches, so the app's zero-telemetry claim stays true.
 abstract final class Redesign {
-  static const paper = Color(0xFFFDF8F5);
-  static const ink = Color(0xFF14110F);
-  static const muted = Color(0xFF6B5B55);
-  static const hairline = Color(0xFFEAD8D1);
+  static Color get paper => SakhiColors.background;
+  static Color get ink => SakhiColors.text;
+  static Color get muted => SakhiColors.muted;
+  static Color get hairline => SakhiColors.border;
   static const rose = Color(0xFFB54A5E);
   static const roseDark = Color(0xFF8F3547);
   static const night = Color(0xFF000000);
@@ -38,7 +39,7 @@ abstract final class Redesign {
   /// The mint/rose phase canvas with softly rounded bottom edge.
   static BoxDecoration phaseSurface(Color phaseColor) => BoxDecoration(
     color: phaseColor.withValues(alpha: 0.16),
-    borderRadius: const BorderRadius.vertical(bottom: Radius.circular(48)),
+    borderRadius: BorderRadius.vertical(bottom: Radius.circular(48)),
   );
 }
 
@@ -48,7 +49,7 @@ class SakhiDisplay extends StatelessWidget {
     this.text, {
     super.key,
     this.size = 52,
-    this.color = Redesign.ink,
+    this.color = const Color(0xFF14110F),
     this.height = 1.05,
   });
 
@@ -62,7 +63,7 @@ class SakhiDisplay extends StatelessWidget {
     text,
     style: TextStyle(
       fontFamily: 'Georgia',
-      fontFamilyFallback: const ['serif'],
+      fontFamilyFallback: ['serif'],
       fontSize: size,
       fontWeight: FontWeight.w600,
       letterSpacing: -1.5,
@@ -74,7 +75,7 @@ class SakhiDisplay extends StatelessWidget {
 
 /// Small uppercase section label ("Coming up", "Symptoms", "Mood").
 class SakhiLabel extends StatelessWidget {
-  const SakhiLabel(this.text, {super.key, this.color = Redesign.muted});
+  const SakhiLabel(this.text, {super.key, this.color = const Color(0xFF6B5B55)});
 
   final String text;
   final Color color;
@@ -141,7 +142,7 @@ class SakhiDatePill extends StatelessWidget {
     ),
     child: Text(
       label,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 14,
         fontWeight: FontWeight.w600,
         color: Redesign.ink,
@@ -169,7 +170,7 @@ class SakhiUpcomingRow extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(vertical: 14),
     decoration: border
-        ? const BoxDecoration(
+        ? BoxDecoration(
             border: Border(bottom: BorderSide(color: Redesign.hairline)),
           )
         : null,
@@ -189,7 +190,7 @@ class SakhiUpcomingRow extends StatelessWidget {
         ),
         Text(
           when,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w700,
             color: Redesign.ink,

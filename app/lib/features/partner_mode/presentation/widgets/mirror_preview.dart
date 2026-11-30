@@ -51,7 +51,7 @@ class MirrorPreview extends StatelessWidget {
                   viewerName == null
                       ? 'What they see'
                       : 'What $viewerName sees',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Georgia',
                     fontFamilyFallback: ['serif'],
                     fontSize: 21,
@@ -63,7 +63,7 @@ class MirrorPreview extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Exactly this — nothing more, nothing less.',
             style: TextStyle(fontSize: 13, color: Redesign.muted),
           ),
@@ -87,7 +87,7 @@ class MirrorPreview extends StatelessWidget {
         color: Redesign.mintSurface,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: const Text(
+      child: Text(
         'Nothing selected — the partner would see an empty view.',
         textAlign: TextAlign.center,
         style: TextStyle(
@@ -103,7 +103,7 @@ class MirrorPreview extends StatelessWidget {
     final info = PartnerFieldInfo.all[field];
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: Redesign.hairline)),
       ),
       child: Row(
@@ -114,7 +114,7 @@ class MirrorPreview extends StatelessWidget {
               children: [
                 Text(
                   info?.title ?? field,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: Redesign.ink,
@@ -123,7 +123,7 @@ class MirrorPreview extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   _humanize(field, value),
-                  style: const TextStyle(fontSize: 14, color: Redesign.muted),
+                  style: TextStyle(fontSize: 14, color: Redesign.muted),
                 ),
               ],
             ),

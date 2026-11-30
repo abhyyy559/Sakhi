@@ -21,16 +21,16 @@ import 'sakhi_design.dart';
 const Color sakhiBlushRose = SakhiColors.primary;
 
 /// Warm blush scaffold background (light mode).
-const Color _warmBg = SakhiColors.background;
+Color _warmBg = SakhiColors.background;
 
 /// Hairline card border.
-const Color _cardBorder = SakhiColors.border;
+Color _cardBorder = SakhiColors.border;
 
 /// Primary text ink.
-const Color _ink = SakhiColors.text;
+Color _ink = SakhiColors.text;
 
 /// Muted secondary text.
-const Color _muted = SakhiColors.muted;
+Color _muted = SakhiColors.muted;
 
 /// Standard card corner radius — canonical token, imported from
 /// sakhi_design.dart (single source of truth).
@@ -71,7 +71,7 @@ ThemeData buildAppTheme() {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(sakhiCardRadius),
-        side: const BorderSide(color: _cardBorder, width: 1),
+        side: BorderSide(color: _cardBorder, width: 1),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -119,7 +119,7 @@ ThemeData buildAppTheme() {
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: _cardBorder, width: 1),
+        borderSide: BorderSide(color: _cardBorder, width: 1),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
@@ -127,10 +127,10 @@ ThemeData buildAppTheme() {
       ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: _cardBorder, width: 1),
+        borderSide: BorderSide(color: _cardBorder, width: 1),
       ),
     ),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       centerTitle: false,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -166,11 +166,11 @@ ThemeData buildAppTheme() {
         );
       }),
     ),
-    chipTheme: const ChipThemeData(
+    chipTheme: ChipThemeData(
       shape: StadiumBorder(),
       side: BorderSide(color: _cardBorder),
     ),
-    dividerTheme: const DividerThemeData(
+    dividerTheme: DividerThemeData(
       color: _cardBorder,
       thickness: 1,
       space: 1,
@@ -182,31 +182,31 @@ ThemeData buildAppTheme() {
       headlineLarge: serifHeadline(26),
       headlineMedium: serifHeadline(22),
       headlineSmall: serifHeadline(20),
-      titleLarge: const TextStyle(
+      titleLarge: TextStyle(
         fontSize: 18,
         fontWeight: FontWeight.w700,
         color: _ink,
         letterSpacing: -0.2,
       ),
-      titleMedium: const TextStyle(
+      titleMedium: TextStyle(
         fontSize: 16,
         fontWeight: FontWeight.w600,
         color: _ink,
       ),
-      titleSmall: const TextStyle(
+      titleSmall: TextStyle(
         fontSize: 14,
         fontWeight: FontWeight.w600,
         color: _ink,
       ),
-      bodyLarge: const TextStyle(fontSize: 16, color: _ink, height: 1.5),
-      bodyMedium: const TextStyle(fontSize: 14, color: _muted, height: 1.55),
-      bodySmall: const TextStyle(fontSize: 12, color: _muted, height: 1.5),
-      labelLarge: const TextStyle(
+      bodyLarge: TextStyle(fontSize: 16, color: _ink, height: 1.5),
+      bodyMedium: TextStyle(fontSize: 14, color: _muted, height: 1.55),
+      bodySmall: TextStyle(fontSize: 12, color: _muted, height: 1.5),
+      labelLarge: TextStyle(
         fontSize: 14,
         fontWeight: FontWeight.w600,
         color: _ink,
       ),
-      labelSmall: const TextStyle(
+      labelSmall: TextStyle(
         fontSize: 11,
         fontWeight: FontWeight.w600,
         color: _muted,

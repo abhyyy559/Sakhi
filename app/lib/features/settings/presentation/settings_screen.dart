@@ -405,7 +405,7 @@ class _SettingsBody extends ConsumerWidget {
               onChanged: (on) => SakhiFeedback.setSoundOn(on),
             ),
           ),
-          const Divider(height: 1, color: Redesign.hairline),
+          Divider(height: 1, color: Redesign.hairline),
           SwitchListTile(
             title: Text('App lock'),
             subtitle: Text('Require a PIN to open Sakhi'),
@@ -572,7 +572,7 @@ Widget _confirmDialog(
     surfaceTintColor: Colors.transparent,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(Redesign.radius),
-      side: const BorderSide(color: Redesign.hairline),
+      side: BorderSide(color: Redesign.hairline),
     ),
     title: Text(title, style: _serif(22)),
     content: Text(

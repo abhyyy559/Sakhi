@@ -789,7 +789,7 @@ class _CycleHistoryCard extends StatelessWidget {
               isLatest: i == 0,
             ),
             if (i < recent.length - 1)
-              const Divider(height: 1, color: Redesign.hairline, indent: 0),
+              Divider(height: 1, color: Redesign.hairline, indent: 0),
           ],
         ],
       ),

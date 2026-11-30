@@ -191,7 +191,7 @@ class _ContextCard extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: _muted(context)),
             ),
           ),
-          const Divider(height: 1, color: Redesign.hairline),
+          Divider(height: 1, color: Redesign.hairline),
           const SizedBox(height: 12),
           Text(
             'Anything you want Sakhi to keep in mind?',
@@ -219,7 +219,7 @@ class _ContextCard extends StatelessWidget {
                   onSelected: (_) => onCondition(label),
                   selectedColor: Redesign.rose.withValues(alpha: 0.16),
                   checkmarkColor: Redesign.rose,
-                  side: const BorderSide(color: Redesign.hairline),
+                  side: BorderSide(color: Redesign.hairline),
                   backgroundColor: _isDark(context)
                       ? Colors.white.withValues(alpha: 0.04)
                       : Colors.white,

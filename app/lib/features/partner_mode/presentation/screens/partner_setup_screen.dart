@@ -180,7 +180,7 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
       appBar: AppBar(
         title: Text(
           'Share with someone you trust',
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: 'Georgia',
             fontFamilyFallback: ['serif'],
             fontSize: 20,
@@ -201,7 +201,7 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
                 shape: BoxShape.circle,
                 border: Border.all(color: Redesign.hairline),
               ),
-              child: const Icon(Icons.close, size: 18, color: Redesign.ink),
+              child: Icon(Icons.close, size: 18, color: Redesign.ink),
             ),
           ),
         ),
@@ -272,7 +272,7 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
       children: [
         Text('Your choice, fully', style: _heading(34)),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'Sharing lets one person you choose see parts of your cycle. '
           'Read this carefully — nothing is shared until you generate a '
           'pairing code at the end.',
@@ -285,7 +285,7 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'What can be shared — the complete list',
                 style: TextStyle(
                   fontSize: 15,
@@ -310,7 +310,7 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
                         child: Text(
                           '${PartnerFieldInfo.all[field]!.title}: '
                           '${PartnerFieldInfo.all[field]!.sees}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             height: 1.45,
                             color: Redesign.ink,
@@ -320,9 +320,9 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
                     ],
                   ),
                 ),
-              const Divider(height: 1, color: Redesign.hairline),
+              Divider(height: 1, color: Redesign.hairline),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'What is NEVER shared: your logs, symptoms, moods, energy, '
                 'pain, notes, or history. There is no setting that shares '
                 'them.',
@@ -347,7 +347,7 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Choose what they see',
           style: TextStyle(
             fontFamily: 'Georgia',
@@ -359,7 +359,7 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'Pick a preset. You can change it later.',
           style: TextStyle(fontSize: 15, color: Redesign.muted),
         ),
@@ -441,7 +441,7 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
       children: [
         Text('For how long?', style: _heading(34)),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'Sharing ends automatically — it never renews itself. '
           'We will ask you (and only you) before anything continues.',
           style: TextStyle(fontSize: 15, color: Redesign.muted),
@@ -478,7 +478,7 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
       children: [
         Text('What name should they see?', style: _heading(34)),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'Their screen will say "Shared by [this name]". Use whatever '
           'feels right — a first name is enough.',
           style: TextStyle(fontSize: 15, color: Redesign.muted),
@@ -512,7 +512,7 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
       children: [
         Text('Review before you share', style: _heading(34)),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'This preview is exactly what they will see. If anything here '
           'surprises you, go back and change it.',
           style: TextStyle(fontSize: 15, color: Redesign.muted),
@@ -545,13 +545,13 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
             width: 110,
             child: Text(
               label,
-              style: const TextStyle(fontSize: 14, color: Redesign.muted),
+              style: TextStyle(fontSize: 14, color: Redesign.muted),
             ),
           ),
           Expanded(
             child: Text(
               value.isEmpty ? '—' : value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: Redesign.ink,
@@ -568,7 +568,7 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
   Widget _navBar(ThemeData theme) {
     final isLast = _step == _steps.length - 1;
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Redesign.paper,
         border: Border(top: BorderSide(color: Redesign.hairline)),
       ),
@@ -589,7 +589,7 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
               if (_step > 0)
                 TextButton(
                   onPressed: _creating ? null : _back,
-                  child: const Text(
+                  child: Text(
                     'Back',
                     style: TextStyle(
                       color: Redesign.muted,

@@ -335,7 +335,7 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
                 shape: BoxShape.circle,
                 border: Border.all(color: Redesign.hairline),
               ),
-              child: const Icon(Icons.close, size: 18, color: Redesign.ink),
+              child: Icon(Icons.close, size: 18, color: Redesign.ink),
             ),
           ),
         ),
@@ -400,7 +400,7 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 10),
-        const Text(
+        Text(
           'On their phone: open Sakhi → Partner → "View a shared cycle" → '
           'scan. You both need to be on the same Wi-Fi.',
           style: TextStyle(fontSize: 15, height: 1.5, color: Redesign.muted),
@@ -428,14 +428,14 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
         _softCard(
           Column(
             children: [
-              const Text(
+              Text(
                 'No camera? They can enter this code:',
                 style: TextStyle(fontSize: 14, color: Redesign.muted),
               ),
               const SizedBox(height: 10),
               SelectableText(
                 _session?.payload.manualCode ?? '…',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Georgia',
                   fontFamilyFallback: ['serif'],
                   fontSize: 34,
@@ -445,9 +445,9 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              const Divider(height: 1, color: Redesign.hairline),
+              Divider(height: 1, color: Redesign.hairline),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'They also need the connection details — ask them to tap '
                 '"Enter code manually" and type these:',
                 style: TextStyle(fontSize: 13, color: Redesign.muted),
@@ -457,7 +457,7 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
               SelectableText(
                 'Address: ${_session?.payload.host}\n'
                 'Port: ${_session?.payload.port}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1,
@@ -469,7 +469,7 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        const Text(
+        Text(
           'This code expires in 5 minutes and works once. '
           'It is shown here only — never sent by message or email.',
           style: TextStyle(
@@ -492,7 +492,7 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Waiting for them to connect…',
                 style: TextStyle(fontSize: 14, color: Redesign.muted),
               ),
@@ -530,7 +530,7 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 10),
-        const Text(
+        Text(
           'Check that this phone and theirs show the same code. '
           'Ask them to read the code on their screen aloud — only continue '
           'if it matches exactly.',
@@ -546,14 +546,14 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
           ),
           child: Column(
             children: [
-              const Text(
+              Text(
                 'On this phone',
                 style: TextStyle(fontSize: 13, color: Redesign.muted),
               ),
               const SizedBox(height: 8),
               Text(
                 _confirmationCode ?? '…',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Georgia',
                   fontFamilyFallback: ['serif'],
                   fontSize: 46,
@@ -567,7 +567,7 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        const Text(
+        Text(
           'Nothing is sent until you confirm they match.',
           style: TextStyle(fontSize: 13, color: Redesign.muted),
           textAlign: TextAlign.center,
@@ -618,7 +618,7 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
         const SizedBox(height: 20),
         Text('Shared', style: _serif(32)),
         const SizedBox(height: 10),
-        const Text(
+        Text(
           'They can now see exactly what you approved — nothing more. '
           'You can stop sharing anytime from the Partner tab.',
           style: TextStyle(fontSize: 15, height: 1.5, color: Redesign.muted),
@@ -650,7 +650,7 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
         const SizedBox(height: 20),
         Text(
           _error ?? 'Something went wrong.',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             height: 1.5,
             color: Redesign.ink,

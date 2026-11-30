@@ -68,7 +68,7 @@ Widget _closeButton(VoidCallback onTap) => PopOnTap(
         shape: BoxShape.circle,
         border: Border.all(color: Redesign.hairline),
       ),
-      child: const Icon(Icons.close, size: 18, color: Redesign.ink),
+      child: Icon(Icons.close, size: 18, color: Redesign.ink),
     ),
   ),
 );
@@ -100,7 +100,7 @@ class PartnerScanScreen extends ConsumerWidget {
             children: [
               Text('Shared with you', style: _serif(36)),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Someone shared their cycle with you. To see it, connect '
                 'to their phone — you both need to be on the same Wi-Fi, '
                 'and they need to have their pairing screen open.',
@@ -132,7 +132,7 @@ class PartnerScanScreen extends ConsumerWidget {
                   color: _mintSoft,
                   borderRadius: BorderRadius.circular(Redesign.radius),
                 ),
-                child: const Text(
+                child: Text(
                   'You will only ever see the summaries they approved. '
                   'They can stop sharing anytime.',
                   style: TextStyle(
@@ -171,7 +171,7 @@ class PartnerScanScreen extends ConsumerWidget {
           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
         ),
         subtitle: Text(body),
-        trailing: const Icon(Icons.chevron_right, color: Redesign.muted),
+        trailing: Icon(Icons.chevron_right, color: Redesign.muted),
         onTap: onTap,
       ),
     );
@@ -359,7 +359,7 @@ class _PartnerManualEntryViewState
             children: [
               Text('Enter the details', style: _serif(34)),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Ask them to read out the details from the "No camera?" '
                 'card on their pairing screen.',
                 style: TextStyle(
@@ -405,7 +405,7 @@ class _PartnerManualEntryViewState
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
               color: Redesign.muted,
@@ -594,7 +594,7 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 10),
-            const Text(
+            Text(
               'Check that this phone and theirs show the same code. Ask '
               'them to read it aloud — only continue if it matches exactly.',
               style: TextStyle(
@@ -613,7 +613,7 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
               ),
               child: Text(
                 _confirmationCode ?? '…',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Georgia',
                   fontFamilyFallback: ['serif'],
                   fontSize: 46,
@@ -677,7 +677,7 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
         const SizedBox(height: 20),
         Text(
           text,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             height: 1.5,
             color: Redesign.ink,

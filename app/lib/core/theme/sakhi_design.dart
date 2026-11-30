@@ -6,8 +6,16 @@ import 'package:flutter/material.dart';
 /// Georgia serif display type with clean sans body. System fonts only —
 /// no google_fonts, zero network calls.
 abstract final class SakhiColors {
-  /// Warm page background.
-  static const background = Color(0xFFFDF7F4);
+  /// Mirrored from MaterialApp.builder so every screen, shared widget and
+  /// token flips together. Light = warm surfaces + dark text; dark = black
+  /// surfaces + light text.
+  static Brightness brightness = Brightness.light;
+
+  static bool get isDark => brightness == Brightness.dark;
+
+  /// Warm page background (light) / true black (dark).
+  static Color get background =>
+      isDark ? const Color(0xFF000000) : const Color(0xFFFDF7F4);
 
   /// Blush rose — primary brand color.
   static const primary = Color(0xFFBE185D);
@@ -16,16 +24,17 @@ abstract final class SakhiColors {
   static Color get primaryTint => primary.withValues(alpha: 0.12);
 
   /// Headline / body text.
-  static const text = Color(0xFF0F172A);
+  static Color get text => isDark ? const Color(0xFFFFFFFF) : const Color(0xFF0F172A);
 
   /// Secondary text.
-  static const muted = Color(0xFF475569);
+  static Color get muted => isDark ? const Color(0xFFB0B0B0) : const Color(0xFF475569);
 
   /// Card borders / dividers.
-  static const border = Color(0xFFF7E3EB);
+  static Color get border =>
+      isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF7E3EB);
 
   /// Card surface.
-  static const card = Colors.white;
+  static Color get card => isDark ? const Color(0xFF101010) : Colors.white;
 }
 
 /// Soft depth: blur 20, offset (0, 4), low opacity.
@@ -52,7 +61,7 @@ BoxDecoration sakhiCardDecoration({double radius = sakhiCardRadius}) {
     color: SakhiColors.card,
     borderRadius: BorderRadius.circular(radius),
     border: Border.all(color: SakhiColors.border, width: 1),
-    boxShadow: const [SakhiShadows.soft],
+    boxShadow: [SakhiShadows.soft],
   );
 }
 
@@ -60,7 +69,7 @@ BoxDecoration sakhiCardDecoration({double radius = sakhiCardRadius}) {
 TextStyle sakhiSerif({
   double size = 24,
   FontWeight weight = FontWeight.w700,
-  Color color = SakhiColors.text,
+  Color color = const Color(0xFF0F172A),
   double letterSpacing = -0.25,
 }) {
   return TextStyle(

@@ -31,7 +31,7 @@ const _roseTint = Color(0xFFFBE7EA);
 const _softBeige = Color(0xFFF4E9E2);
 const _progressIdle = Color(0xFFE7D9D2);
 
-TextStyle _display(double size, {Color color = Redesign.ink}) => TextStyle(
+TextStyle _display(double size, {Color color = const Color(0xFF14110F)}) => TextStyle(
   fontFamily: 'Georgia',
   fontFamilyFallback: const ['serif'],
   fontSize: size,
@@ -47,7 +47,7 @@ TextStyle _bodyText(ThemeData theme) =>
       fontSize: 16,
       height: 1.5,
     ) ??
-    const TextStyle(fontSize: 16, color: Redesign.muted, height: 1.5);
+    TextStyle(fontSize: 16, color: Redesign.muted, height: 1.5);
 
 /// Scroll-safe page shell used by every onboarding step.
 ///
@@ -73,7 +73,7 @@ Widget _actionArea(Widget child) => Padding(
   child: Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Divider(height: 1, color: Redesign.hairline),
+      Divider(height: 1, color: Redesign.hairline),
       const SizedBox(height: 20),
       child,
     ],
@@ -239,7 +239,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             systemNavigationBarColor: Redesign.night,
             systemNavigationBarIconBrightness: Brightness.light,
           )
-        : const SystemUiOverlayStyle(
+        : SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
             statusBarIconBrightness: Brightness.dark,
             statusBarBrightness: Brightness.light,
@@ -302,7 +302,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       const SizedBox(width: 12),
                       Text(
                         'Step $_page of 5',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: Redesign.muted,
@@ -354,7 +354,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             builder: (context, child) {
                               return Theme(
                                 data: Theme.of(context).copyWith(
-                                  colorScheme: const ColorScheme.light(
+                                  colorScheme: ColorScheme.light(
                                     primary: sakhiBlushRose,
                                     onPrimary: Colors.white,
                                     onSurface: SakhiColors.text,
@@ -676,7 +676,7 @@ class _ChoiceCard extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
                       color: Redesign.ink,
@@ -685,7 +685,7 @@ class _ChoiceCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     text,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       height: 1.45,
                       color: Redesign.muted,
@@ -858,7 +858,7 @@ class _PrivacyPage extends StatelessWidget {
             child: Text(
               'Your cycle data is encrypted at rest on this device. '
               'Your phone\u2019s lock screen adds another layer of privacy.',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 height: 1.5,
                 color: Redesign.muted,
@@ -888,7 +888,7 @@ class _PrivacyRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 18),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: Redesign.hairline)),
       ),
       child: Row(
@@ -897,7 +897,7 @@ class _PrivacyRow extends StatelessWidget {
           Container(
             width: 46,
             height: 46,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: _roseTint,
               shape: BoxShape.circle,
             ),
@@ -910,7 +910,7 @@ class _PrivacyRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                     color: Redesign.ink,
@@ -919,7 +919,7 @@ class _PrivacyRow extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   text,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     height: 1.4,
                     color: Redesign.muted,
@@ -1295,7 +1295,7 @@ class _DatePage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Start date',
                           style: TextStyle(fontSize: 13, color: Redesign.muted),
                         ),
@@ -1360,7 +1360,7 @@ class _AgeRangeCard extends StatelessWidget {
               ?.copyWith(fontWeight: FontWeight.w700, color: Redesign.ink),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Only used to tune health insights on this device.',
           style: TextStyle(fontSize: 13, color: Redesign.muted),
         ),

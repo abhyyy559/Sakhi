@@ -642,7 +642,7 @@ class PartnerScreen extends ConsumerWidget {
       builder: (ctx) {
         return SafeArea(
           child: Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: Redesign.paper,
               borderRadius: BorderRadius.vertical(
                 top: Radius.circular(Redesign.radius),

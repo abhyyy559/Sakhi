@@ -187,7 +187,7 @@ class _SuppliesRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.open_in_new_rounded,
                 size: 18,
                 color: SakhiColors.muted,

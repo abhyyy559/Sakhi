@@ -29,7 +29,7 @@ class PartnerViewScreen extends ConsumerWidget {
       ),
       body: SafeArea(
         child: share == null
-            ? const Center(
+            ? Center(
                 child: Padding(
                   padding: EdgeInsets.all(28),
                   child: Text(
@@ -63,7 +63,7 @@ class PartnerViewScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Shared with you',
             style: TextStyle(
               fontFamily: 'Georgia',
@@ -94,7 +94,7 @@ class PartnerViewScreen extends ConsumerWidget {
                   child: Text(
                     'Shared by ${share.ownerDisplayName}. They can stop '
                     'sharing anytime.',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       height: 1.45,
                       fontWeight: FontWeight.w600,
@@ -119,7 +119,7 @@ class PartnerViewScreen extends ConsumerWidget {
                           'visible, but no new updates will arrive.'
                     : 'This share has expired. What was already shown stays '
                           'visible, but no new updates will arrive.',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   height: 1.45,
                   fontWeight: FontWeight.w600,
@@ -144,7 +144,7 @@ class PartnerViewScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 14),
-          const Text(
+          Text(
             'This is a summary — the details stay on their phone. '
             'Please treat it gently.',
             style: TextStyle(
@@ -167,7 +167,7 @@ class TextStyleAwareTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Text(
+    return Text(
       'Shared cycle',
       style: TextStyle(
         fontFamily: 'Georgia',
