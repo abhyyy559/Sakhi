@@ -9,6 +9,7 @@ import 'package:sakhi/core/lock/app_lock.dart';
 import 'package:sakhi/core/lock/secure_window.dart';
 import 'package:sakhi/core/lock/widgets/pin_pad.dart';
 import 'package:sakhi/core/theme/sakhi_redesign.dart';
+import 'package:sakhi/core/theme/theme_aware.dart';
 import 'package:sakhi/core/utils/clock.dart';
 import 'package:sakhi/motion/motion.dart';
 
@@ -222,19 +223,19 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     final remove = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Remove app lock?'),
-        content: const Text(
+        title: Text('Remove app lock?'),
+        content: Text(
           'This removes the PIN and turns the app lock off. '
           'Your logged data stays on this device — only the lock is removed.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep lock'),
+            child: Text('Keep lock'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Remove lock'),
+            child: Text('Remove lock'),
           ),
         ],
       ),
@@ -270,7 +271,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
         (settings?.useBiometric ?? false) && (biometricAvailable ?? false);
 
     return Scaffold(
-      backgroundColor: Redesign.paper,
+      backgroundColor: paperOf(context),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -290,7 +291,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                     fontFamilyFallback: const ['serif'],
                     fontSize: 26,
                     fontWeight: FontWeight.w600,
-                    color: Redesign.ink,
+                    color: inkOf(context),
                   ),
                 ),
                 const SizedBox(height: 30),
@@ -300,7 +301,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                     child: Text(
                       'Too many wrong PINs — try again in '
                       '${_lockoutRemainingSeconds}s',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         color: Redesign.roseDark,
                       ),
@@ -313,7 +314,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                     child: Text(
                       'Secure storage is unavailable. Use "Forgot PIN?" to '
                       'remove the lock with your device credential.',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         color: Redesign.roseDark,
                       ),
@@ -376,14 +377,14 @@ class _LockScreenState extends ConsumerState<LockScreen> {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           else if (icon != null)
-            Icon(icon, size: 18, color: Redesign.muted),
+            Icon(icon, size: 18, color: mutedOf(context)),
           if (icon != null) const SizedBox(width: 8),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: Redesign.muted,
+              color: mutedOf(context),
             ),
           ),
         ],
@@ -409,7 +410,7 @@ class _LockMark extends StatelessWidget {
             height: 46,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: Redesign.ink, width: 2),
+              border: Border.all(color: inkOf(context), width: 2),
             ),
           ),
           const Positioned(

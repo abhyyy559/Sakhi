@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sakhi/core/database/app_database.dart';
 import 'package:sakhi/core/lock/app_lock.dart';
 import 'package:sakhi/core/theme/sakhi_redesign.dart';
+import 'package:sakhi/core/theme/theme_aware.dart';
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
@@ -25,14 +26,14 @@ TextStyle _serif(double size) => TextStyle(
   fontSize: size,
   fontWeight: FontWeight.w600,
   letterSpacing: -0.6,
-  color: Redesign.ink,
+  color: inkNow(),
 );
 
 Widget _softCard(Widget child, {EdgeInsetsGeometry? padding}) => Container(
   decoration: BoxDecoration(
-    color: Colors.white,
+    color: cardNow(),
     borderRadius: BorderRadius.circular(Redesign.radius),
-    border: Border.all(color: Redesign.hairline),
+    border: Border.all(color: lineNow()),
   ),
   child: Material(
     color: Colors.transparent,
@@ -49,25 +50,25 @@ Future<bool?> showStopSharingDialog(BuildContext context) {
     context: context,
     builder: (ctx) {
       return AlertDialog(
-        backgroundColor: Redesign.paper,
+        backgroundColor: paperNow(),
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Redesign.radius),
-          side: const BorderSide(color: Redesign.hairline),
+          side: BorderSide(color: lineNow()),
         ),
         title: Text('Stop sharing?', style: _serif(26)),
-        content: const Text(
+        content: Text(
           "This stops future updates. Anything already shown can't be "
           'taken back.',
-          style: TextStyle(fontSize: 15, height: 1.5, color: Redesign.muted),
+          style: TextStyle(fontSize: 15, height: 1.5, color: mutedNow()),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text(
+            child: Text(
               'Keep sharing',
               style: TextStyle(
-                color: Redesign.ink,
+                color: inkNow(),
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -85,7 +86,7 @@ Future<bool?> showStopSharingDialog(BuildContext context) {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            child: const Text('Stop sharing'),
+            child: Text('Stop sharing'),
           ),
         ],
       );
@@ -109,7 +110,7 @@ class PartnerScreen extends ConsumerWidget {
     final role = ref.watch(userRoleStateProvider).value;
     final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: Redesign.paper,
+      backgroundColor: paperNow(),
       appBar: AppBar(
         title: Text('Partner', style: _serif(20)),
         backgroundColor: Colors.transparent,
@@ -141,9 +142,9 @@ class PartnerScreen extends ConsumerWidget {
         children: [
           Text('Partner', style: _serif(38)),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Who can see your cycle.',
-            style: TextStyle(fontSize: 16, color: Redesign.muted),
+            style: TextStyle(fontSize: 16, color: mutedNow()),
           ),
           const SizedBox(height: 20),
           const Center(child: _PairIllustration()),
@@ -154,7 +155,7 @@ class PartnerScreen extends ConsumerWidget {
             style: _serif(30),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Share with someone you trust',
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -164,12 +165,12 @@ class PartnerScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Sharing is off. When you turn it on, one person you choose '
             'can see parts of your cycle — only the summaries you approve, '
             'only for as long as you allow.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, height: 1.5, color: Redesign.muted),
+            style: TextStyle(fontSize: 15, height: 1.5, color: mutedNow()),
           ),
           const SizedBox(height: 24),
           _softCard(
@@ -205,13 +206,13 @@ class PartnerScreen extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.wifi_outlined,
                   size: 20,
                   color: Color(0xFF4F7A63),
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Your partner only sees updates when you\'re together '
                     '— or when you choose.',
@@ -219,7 +220,7 @@ class PartnerScreen extends ConsumerWidget {
                       fontSize: 14,
                       height: 1.4,
                       fontWeight: FontWeight.w600,
-                      color: Redesign.ink,
+                      color: inkNow(),
                     ),
                   ),
                 ),
@@ -235,7 +236,7 @@ class PartnerScreen extends ConsumerWidget {
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Redesign.rose,
-                      side: const BorderSide(color: Redesign.hairline),
+                      side: BorderSide(color: lineNow()),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(999),
                       ),
@@ -245,7 +246,7 @@ class PartnerScreen extends ConsumerWidget {
                       ),
                     ),
                     onPressed: () => context.push('/partner/view'),
-                    child: const Text('View a shared cycle'),
+                    child: Text('View a shared cycle'),
                   ),
                 ),
               ),
@@ -266,16 +267,16 @@ class PartnerScreen extends ConsumerWidget {
                       ),
                     ),
                     onPressed: () => context.push('/partner/setup'),
-                    child: const Text('Start sharing'),
+                    child: Text('Start sharing'),
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Need support? India Women Helpline: 181 (24x7, free).',
-            style: TextStyle(fontSize: 12, color: Redesign.muted),
+            style: TextStyle(fontSize: 12, color: mutedNow()),
             textAlign: TextAlign.center,
           ),
           if (!lockOn) ...[
@@ -288,17 +289,17 @@ class PartnerScreen extends ConsumerWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.lock_outline,
                     size: 20,
                     color: Redesign.rose,
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Tip: turn on App lock in Settings → Privacy so these '
                       'screens stay private on this phone.',
-                      style: TextStyle(fontSize: 13, color: Redesign.ink),
+                      style: TextStyle(fontSize: 13, color: inkNow()),
                     ),
                   ),
                 ],
@@ -316,7 +317,7 @@ class PartnerScreen extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             Icons.check_circle_outline,
             size: 18,
             color: Color(0xFF4F7A63),
@@ -325,10 +326,10 @@ class PartnerScreen extends ConsumerWidget {
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 height: 1.45,
-                color: Redesign.ink,
+                color: inkNow(),
               ),
             ),
           ),
@@ -404,9 +405,9 @@ class PartnerScreen extends ConsumerWidget {
                     const SizedBox(height: 3),
                     Text(
                       '$scopeLabel · ${expiryCountdown(connection.expiresAt)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: Redesign.muted,
+                        color: mutedNow(),
                       ),
                     ),
                   ],
@@ -421,7 +422,7 @@ class PartnerScreen extends ConsumerWidget {
                   color: _mintSoft,
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(Icons.circle, size: 8, color: Color(0xFF4F7A63)),
@@ -521,7 +522,7 @@ class PartnerScreen extends ConsumerWidget {
           return last == null
               ? 'Not synced yet.'
               : 'Last synced ${_relative(last)}.';
-        }(), style: const TextStyle(fontSize: 12, color: Redesign.muted)),
+        }(), style: TextStyle(fontSize: 12, color: mutedNow())),
       ],
     );
   }
@@ -540,9 +541,9 @@ class PartnerScreen extends ConsumerWidget {
           Text('Activity', style: _serif(20)),
           const SizedBox(height: 10),
           if (events.isEmpty)
-            const Text(
+            Text(
               'No activity yet.',
-              style: TextStyle(fontSize: 14, color: Redesign.muted),
+              style: TextStyle(fontSize: 14, color: mutedNow()),
             )
           else
             for (final e in events)
@@ -554,7 +555,7 @@ class PartnerScreen extends ConsumerWidget {
                     Icon(
                       _auditIcon(e.eventType),
                       size: 18,
-                      color: Redesign.muted,
+                      color: mutedNow(),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -563,17 +564,17 @@ class PartnerScreen extends ConsumerWidget {
                         children: [
                           Text(
                             e.detail,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
-                              color: Redesign.ink,
+                              color: inkNow(),
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             _relative(e.createdAt),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: Redesign.muted,
+                              color: mutedNow(),
                             ),
                           ),
                         ],
@@ -656,10 +657,10 @@ class PartnerScreen extends ConsumerWidget {
                   child: Text(
                     'Sharing ends automatically — renewing just sets a new '
                     'end date. Nothing renews itself.',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       height: 1.45,
-                      color: Redesign.muted,
+                      color: mutedNow(),
                     ),
                   ),
                 ),

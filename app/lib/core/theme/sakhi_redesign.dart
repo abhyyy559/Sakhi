@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:sakhi/core/theme/phase_colors.dart';
+import 'package:sakhi/core/theme/theme_aware.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 
 /// Visual system for the 2026 redesign (the attached "core-redesign" artboards).
@@ -183,7 +184,7 @@ class SakhiUpcomingRow extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: const TextStyle(fontSize: 16, color: Redesign.ink),
+            style: TextStyle(fontSize: 16, color: inkOf(context)),
           ),
         ),
         Text(

@@ -81,19 +81,19 @@ class _HealthConnectScreenState extends ConsumerState<HealthConnectScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Disconnect Health Connect?'),
-        content: const Text(
+        title: Text('Disconnect Health Connect?'),
+        content: Text(
           'Sakhi will delete every imported steps, sleep, hydration and '
           'exercise record from this device. Your manual logs are untouched.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep'),
+            child: Text('Keep'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Disconnect'),
+            child: Text('Disconnect'),
           ),
         ],
       ),
@@ -200,8 +200,8 @@ class _HealthConnectScreenState extends ConsumerState<HealthConnectScreen> {
               false))
             OutlinedButton.icon(
               onPressed: _busy ? null : _disconnect,
-              icon: const Icon(Icons.link_off_rounded),
-              label: const Text('Disconnect and delete imported data'),
+              icon: Icon(Icons.link_off_rounded),
+              label: Text('Disconnect and delete imported data'),
             ),
         ],
       ),
@@ -262,10 +262,10 @@ class _TypeRow extends StatelessWidget {
         style: theme.textTheme.bodySmall?.copyWith(color: SakhiColors.muted),
       ),
       trailing: granted
-          ? const Icon(Icons.check_circle_rounded, color: Colors.green)
+          ? Icon(Icons.check_circle_rounded, color: Colors.green)
           : FilledButton.tonal(
               onPressed: busy ? null : onConnect,
-              child: const Text('Connect'),
+              child: Text('Connect'),
             ),
     );
   }

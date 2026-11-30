@@ -11,6 +11,7 @@ import 'package:sakhi/core/lock/widgets/app_lock_gate.dart';
 import 'package:sakhi/core/notifications/reminder_providers.dart';
 import 'package:sakhi/core/routing/app_router.dart';
 import 'package:sakhi/core/theme/app_theme.dart';
+import 'package:sakhi/core/theme/theme_aware.dart';
 import 'package:sakhi/core/utils/stale_temp_files.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/age_range_provider.dart';
 import 'package:sakhi/features/health_connect/presentation/widgets/health_connect_foreground_sync.dart';
@@ -114,6 +115,7 @@ class _SakhiAppState extends ConsumerState<SakhiApp> {
             // cream, light icons on black. Otherwise the clock/battery
             // disappear on partner and log screens.
             final dark = Theme.of(context).brightness == Brightness.dark;
+            currentBrightness = dark ? Brightness.dark : Brightness.light;
             return AnnotatedRegion<SystemUiOverlayStyle>(
               value: dark
                   ? const SystemUiOverlayStyle(

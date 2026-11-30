@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+const p='app/lib/features/partner_mode/presentation/screens/partner_screen.dart';
+let c=fs.readFileSync(p,'utf8');
+c=c.replace('TextStyle _serif(double size) => TextStyle(', 'TextStyle _serif(BuildContext context, double size) => TextStyle(');
+c=c.replace('Widget _softCard(Widget child, {EdgeInsetsGeometry? padding}) => Container(', 'Widget _softCard(BuildContext context, Widget child, {EdgeInsetsGeometry? padding}) => Container(');
+c=c.replace(/_serif\(/g,'_serif(context, ');
+c=c.replace(/_softCard\(/g,'_softCard(context, ');
+c=c.replace(/const Expanded\(/g,'Expanded(');
+c=c.replace(/const Padding\(/g,'Padding(');
+c=c.replace(/const Column\(/g,'Column(');
+c=c.replace(/const Row\(/g,'Row(');
+c=c.replace(/const Container\(/g,'Container(');
+c=c.replace(/const AnimatedContainer\(/g,'AnimatedContainer(');
+fs.writeFileSync(p,c);
+console.log('partner patched');
