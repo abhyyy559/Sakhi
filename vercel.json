@@ -1,8 +1,7 @@
 {
   "version": 2,
-  
   "cleanUrls": true,
   "trailingSlash": false,
-  "outputDirectory": "public", "buildCommand": "npm run vercel-build",
+  "outputDirectory": "public",
   "headers": [ { "source": "/(.*)", "headers": [ { "key": "X-Content-Type-Options", "value": "nosniff" } ] } ]
 }
