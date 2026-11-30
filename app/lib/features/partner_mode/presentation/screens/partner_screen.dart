@@ -131,10 +131,63 @@ class PartnerScreen extends ConsumerWidget {
     );
   }
 
+  /// Supporter/partner landing: connect + view shared. NOT sharing controls.
+  Widget _supporterLanding(
+    BuildContext context,
+    ThemeData theme,
+    WidgetRef ref,
+  ) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Partner', style: _serif(38)),
+          const SizedBox(height: 6),
+          Text(
+            'See what someone shares with you.',
+            style: TextStyle(fontSize: 16, color: mutedNow()),
+          ),
+          const SizedBox(height: 20),
+          const Center(child: _PairIllustration()),
+          const SizedBox(height: 20),
+          Text(
+            'Not connected yet.',
+            textAlign: TextAlign.center,
+            style: _serif(28),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Connect to someone who is tracking. They choose what to share; '
+            'you only see what they approve. You do not need to share '
+            'anything yourself.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 15, height: 1.5, color: mutedNow()),
+          ),
+          const SizedBox(height: 24),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Redesign.rose,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(999),
+              ),
+              padding: const EdgeInsets.symmetric(vertical: 16),
+            ),
+            onPressed: () => context.push('/partner/setup'),
+            child: const Text('Connect to someone'),
+          ),
+        ],
+      ),
+    );
+  }
   // -- No active share ------------------------------------------------------
 
   Widget _landing(BuildContext context, ThemeData theme, WidgetRef ref) {
     final lockOn = ref.watch(appLockProvider).value?.lockEnabled ?? false;
+    final isSupporter =
+        ref.watch(userRoleStateProvider).value == UserRole.supporter;
+    if (isSupporter) return _supporterLanding(context, theme, ref);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
       child: Column(

@@ -278,7 +278,8 @@ void main() {
       // /home redirects to /partner for supporters.
       expect(find.byType(PartnerScreen), findsOneWidget);
       expect(find.byType(HomeScreen), findsNothing);
-      expect(find.text('Share with someone you trust'), findsOneWidget);
+      expect(find.text('Connect to someone'), findsOneWidget);
+      expect(find.text('Share with someone you trust'), findsNothing);
     });
 
     testWidgets('tracker keeps the full app', (tester) async {
