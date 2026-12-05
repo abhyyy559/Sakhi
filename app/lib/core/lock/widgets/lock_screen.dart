@@ -91,8 +91,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     // Restore brute-force state: a lockout in progress when the app was
     // killed must still be enforced.
     _loadPersistedLockout();
-    // Auto-prompt biometrics once, on first show, when enabled.
-    
+    // No automatic biometric prompt on first show; biometrics are explicit tap.
   }
 
   /// Reads the persisted brute-force counters. If a lockout was in force
@@ -152,9 +151,17 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     if (_biometricBusy) return;
     setState(() => _biometricBusy = true);
     final notifier = ref.read(appLockProvider.notifier);
-    final ok = allowDeviceCredential
-        ? await notifier.authenticateForUnlock()
-        : await notifier.authenticateWithBiometrics();
+    notifier.setBiometricInProgress(true);
+    var ok = false;
+    try {
+      ok = allowDeviceCredential
+          ? await notifier.authenticateForUnlock()
+          : await notifier.authenticateWithBiometrics();
+    } catch (_) {
+      ok = false;
+    } finally {
+      notifier.setBiometricInProgress(false);
+    }
     if (!mounted) return;
     setState(() => _biometricBusy = false);
     if (ok) {

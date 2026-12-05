@@ -43,6 +43,9 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
         ..reset()
         ..start();
     } else if (state == AppLifecycleState.resumed) {
+      // System biometric/DeviceCredential UI can trigger paused -> resumed.
+      // Don't re-lock on the resume caused by our own auth prompt.
+      if (ref.read(appLockProvider.notifier).biometricInProgress) return;
       _backgroundStopwatch.stop();
       final away = _backgroundStopwatch.elapsed;
       _backgroundStopwatch.reset();

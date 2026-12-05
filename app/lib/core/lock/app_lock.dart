@@ -124,6 +124,10 @@ class AppLockController extends Notifier<AsyncValue<AppLockSettings>> {
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
+  /// True while a biometric/device-credential prompt is open. AppLockGate
+  /// must not re-lock on resumed triggered by the system auth UI.
+  bool biometricInProgress = false;
+
   @override
   AsyncValue<AppLockSettings> build() {
     _load();
@@ -267,6 +271,10 @@ class AppLockController extends Notifier<AsyncValue<AppLockSettings>> {
     await prefs.setInt(_timeoutKey, timeout.seconds);
     final s = _settings;
     if (s != null) state = AsyncData(s.copyWith(lockTimeout: timeout));
+  }
+
+  void setBiometricInProgress(bool value) {
+    biometricInProgress = value;
   }
 
   /// One-shot biometric unlock attempt. Returns false (never throws) when
