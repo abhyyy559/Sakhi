@@ -169,6 +169,17 @@ ThemeData buildAppTheme() {
     chipTheme: ChipThemeData(
       shape: StadiumBorder(),
       side: BorderSide(color: _cardBorder),
+      backgroundColor: _ink.withValues(alpha: 0.05),
+      selectedColor: sakhiBlushRose.withValues(alpha: 0.16),
+      checkmarkColor: sakhiBlushRose,
+      labelStyle: TextStyle(color: _ink, fontWeight: FontWeight.w600),
+      secondaryLabelStyle: TextStyle(color: _ink, fontWeight: FontWeight.w600),
+      iconTheme: const IconThemeData(color: sakhiBlushRose, size: 16),
+    ),
+    textSelectionTheme: const TextSelectionThemeData(
+      selectionColor: Color(0x33BE185D),
+      selectionHandleColor: sakhiBlushRose,
+      cursorColor: sakhiBlushRose,
     ),
     dividerTheme: DividerThemeData(
       color: _cardBorder,
@@ -345,6 +356,29 @@ ThemeData buildDarkAppTheme() {
           size: 24,
         );
       }),
+    ),
+    // Selected states must NOT become a light block with light text in dark.
+    // Keep surfaces dark; use subtle tint + light label + contrast check.
+    chipTheme: ChipThemeData(
+      shape: StadiumBorder(),
+      side: const BorderSide(color: darkBorder),
+      backgroundColor: darkCard,
+      selectedColor: darkPrimary.withValues(alpha: 0.18),
+      checkmarkColor: darkInk,
+      labelStyle: const TextStyle(
+        color: darkInk,
+        fontWeight: FontWeight.w600,
+      ),
+      secondaryLabelStyle: const TextStyle(
+        color: darkInk,
+        fontWeight: FontWeight.w600,
+      ),
+      iconTheme: const IconThemeData(color: darkInk, size: 16),
+    ),
+    textSelectionTheme: const TextSelectionThemeData(
+      selectionColor: Color(0x5AFFFFFF),
+      selectionHandleColor: Color(0xFFE9A7B3),
+      cursorColor: darkInk,
     ),
     textTheme: const TextTheme().copyWith(
       displayLarge: serifDisplay(40, color: darkInk),

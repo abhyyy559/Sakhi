@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -17,6 +18,7 @@ import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
+import 'package:sakhi/features/settings/user_profile.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
 import 'package:sakhi/features/settings/health_context.dart';
@@ -90,7 +92,11 @@ class _EmptyHome extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
       children: [
-        SakhiDisplay(_greeting(now), size: 40, color: _ink(context)),
+        SakhiDisplay(
+          _greeting(now, ref.watch(userProfileProvider).displayName),
+          size: 40,
+          color: _ink(context),
+        ),
         const SizedBox(height: 4),
         Text(
           DateFormat('EEEE, d MMMM').format(now),
@@ -270,11 +276,15 @@ class _CycleHome extends ConsumerWidget {
   }
 }
 
-String _greeting(DateTime now) {
+String _greeting(DateTime now, String name) {
   final hour = now.hour;
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
+  final base = hour < 12
+      ? 'Good morning'
+      : hour < 17
+      ? 'Good afternoon'
+      : 'Good evening';
+  final who = name.trim();
+  return who.isEmpty ? base : '$base, $who';
 }
 
 /// Greeting + date + round avatar on the phase canvas.
@@ -286,6 +296,7 @@ class _GreetingHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = ref.watch(nowProvider);
+    final profile = ref.watch(userProfileProvider);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -293,7 +304,11 @@ class _GreetingHeader extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SakhiDisplay(_greeting(now), size: 40, color: _ink(context)),
+              SakhiDisplay(
+                _greeting(now, profile.displayName),
+                size: 40,
+                color: _ink(context),
+              ),
               const SizedBox(height: 4),
               Text(
                 DateFormat('EEEE d MMMM').format(now),
@@ -317,11 +332,34 @@ class _GreetingHeader extends ConsumerWidget {
                     : Colors.white.withValues(alpha: 0.72),
                 border: Border.all(color: phase.color.withValues(alpha: 0.45)),
               ),
-              child: Icon(
-                Icons.person_outline_rounded,
-                size: 22,
-                color: phase.color,
-              ),
+              child: profile.photoPath.isNotEmpty &&
+                      File(profile.photoPath).existsSync()
+                  ? ClipOval(
+                      child: Image.file(
+                        File(profile.photoPath),
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Icon(
+                          Icons.person_outline_rounded,
+                          size: 22,
+                          color: phase.color,
+                        ),
+                      ),
+                    )
+                  : profile.avatarEmoji.isNotEmpty
+                  ? Text(
+                      profile.avatarEmoji,
+                      style: const TextStyle(fontSize: 20),
+                    )
+                  : Text(
+                      profile.avatarLetter,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: phase.color,
+                      ),
+                    ),
             ),
           ),
         ),

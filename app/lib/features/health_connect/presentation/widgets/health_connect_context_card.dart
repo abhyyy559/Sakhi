@@ -90,6 +90,19 @@ class HealthConnectContextCard extends ConsumerWidget {
                   source: session.sourceLabel,
                   fresh: session.isFresh,
                 ),
+              const SizedBox(height: 10),
+              Text(
+                'What this means: imported activity is display-only context. '
+                'Steps/water/sleep/workouts do NOT change your cycle day, '
+                'phase, predictions or irregularity checks; your manual logs '
+                'stay the source of truth. Sakhi does not itself record a '
+                'step counter or sleep; read-only Android Health Connect. '
+                'No rest-watch yet. Not medical.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: SakhiColors.muted,
+                  height: 1.4,
+                ),
+              ),
             ],
           ),
         );

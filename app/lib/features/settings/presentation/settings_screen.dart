@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -222,16 +223,63 @@ class _SettingsBody extends ConsumerWidget {
                               imageQuality: 85,
                             );
                             if (picked == null) return;
+                            if (!sheetContext.mounted) return;
+                            // Ask first; don't silently force a shape.
+                            final style = await showDialog<CropStyle>(
+                              context: sheetContext,
+                              builder: (dialogContext) => SimpleDialog(
+                                title: const Text('Crop shape'),
+                                children: [
+                                  SimpleDialogOption(
+                                    onPressed: () =>
+                                        Navigator.of(dialogContext).pop(
+                                      CropStyle.circle,
+                                    ),
+                                    child: const Text('Circle'),
+                                  ),
+                                  SimpleDialogOption(
+                                    onPressed: () =>
+                                        Navigator.of(dialogContext).pop(
+                                      CropStyle.rectangle,
+                                    ),
+                                    child: const Text('Square'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (style == null) return;
+                            final cropped = await ImageCropper().cropImage(
+                              sourcePath: picked.path,
+                              maxWidth: 1024,
+                              maxHeight: 1024,
+                              aspectRatio: const CropAspectRatio(
+                                ratioX: 1,
+                                ratioY: 1,
+                              ),
+                              compressFormat: ImageCompressFormat.jpg,
+                              compressQuality: 85,
+                              uiSettings: [
+                                AndroidUiSettings(
+                                  toolbarTitle: 'Crop profile photo',
+                                  cropStyle: style,
+                                  lockAspectRatio: true,
+                                ),
+                                IOSUiSettings(
+                                  title: 'Crop profile photo',
+                                  cropStyle: style,
+                                  aspectRatioLockEnabled: true,
+                                  resetAspectRatioEnabled: false,
+                                ),
+                              ],
+                            );
+                            if (cropped == null) return;
                             final dir =
                                 await getApplicationDocumentsDirectory();
-                            final ext = picked.path
-                                .split('.')
-                                .last
-                                .toLowerCase();
                             final dest =
-                                '${dir.path}/sakhi_profile_photo.$ext';
-                            final bytes = await picked.readAsBytes();
-                            await File(dest).writeAsBytes(bytes, flush: true);
+                                '${dir.path}/sakhi_profile_photo.jpg';
+                            await File(dest)
+                                .writeAsBytes(await cropped.readAsBytes(),
+                                    flush: true);
                             setSheet(() => photoPath = dest);
                           } catch (_) {
                             if (sheetContext.mounted) {

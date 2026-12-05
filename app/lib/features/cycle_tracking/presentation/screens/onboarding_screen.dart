@@ -27,7 +27,7 @@ import 'package:sakhi/features/health_connect/data/health_connect_gateway.dart';
 import 'package:sakhi/features/health_connect/data/repositories/health_connect_repository.dart';
 import 'package:sakhi/motion/motion.dart';
 
-const _roseTint = Color(0xFFFBE7EA);
+Color get _roseTint => SakhiColors.primaryTint;
 const _softBeige = Color(0xFFF4E9E2);
 const _progressIdle = Color(0xFFE7D9D2);
 
