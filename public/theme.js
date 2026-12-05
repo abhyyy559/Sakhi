@@ -4,6 +4,11 @@
   var root = document.documentElement;
 
   function preferred() {
+    // ?theme=dark|light — shareable and lets screenshots/tests force a theme.
+    try {
+      var q = new URLSearchParams(location.search).get('theme');
+      if (q === 'light' || q === 'dark') return q;
+    } catch (e) {}
     try {
       var saved = localStorage.getItem(KEY);
       if (saved === 'light' || saved === 'dark') return saved;
@@ -25,6 +30,14 @@
 
   function set(theme) {
     try { localStorage.setItem(KEY, theme); } catch (e) {}
+    // Drop a forcing ?theme= param so the next reload keeps the user's choice.
+    try {
+      var url = new URL(location.href);
+      if (url.searchParams.has('theme')) {
+        url.searchParams.delete('theme');
+        history.replaceState(null, '', url.pathname + url.search + url.hash);
+      }
+    } catch (e) {}
     reflect(theme);
   }
 

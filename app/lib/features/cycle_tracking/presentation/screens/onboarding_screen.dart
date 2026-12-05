@@ -31,14 +31,14 @@ Color get _roseTint => SakhiColors.primaryTint;
 const _softBeige = Color(0xFFF4E9E2);
 const _progressIdle = Color(0xFFE7D9D2);
 
-TextStyle _display(double size, {Color color = const Color(0xFF14110F)}) => TextStyle(
+TextStyle _display(double size, {Color? color}) => TextStyle(
   fontFamily: 'Georgia',
   fontFamilyFallback: const ['serif'],
   fontSize: size,
   fontWeight: FontWeight.w600,
   letterSpacing: -0.9,
   height: 1.12,
-  color: color,
+  color: color ?? SakhiColors.text,
 );
 
 TextStyle _bodyText(ThemeData theme) =>
@@ -854,7 +854,9 @@ class _PrivacyPage extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 height: 1.5,
-                color: Redesign.muted,
+                // Card is always light (_softBeige): keep dark text in both
+                // themes, or dark-mode muted grey washes out on cream.
+                color: const Color(0xFF475569),
               ),
             ),
           ),

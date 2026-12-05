@@ -27,6 +27,7 @@ import 'package:sakhi/features/cycle_tracking/presentation/widgets/irregularity_
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/supplies_section.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/symptom_chip.dart';
 import 'package:sakhi/features/health_connect/presentation/providers/health_connect_providers.dart';
+import 'package:sakhi/features/insights/presentation/daily_plan_section.dart';
 import 'package:sakhi/features/settings/health_context.dart';
 import 'package:sakhi/motion/motion.dart';
 
@@ -134,6 +135,8 @@ class _InsightsBody extends ConsumerWidget {
           'Ranked from your own logs. Everything stays on this phone.',
           style: TextStyle(fontSize: 13, height: 1.4, color: _muted(context)),
         ),
+        const SizedBox(height: 18),
+        const DailyPlanSection(),
         const SizedBox(height: 18),
         if (feed.top != null) _InsightHero(insight: feed.top!),
         const SizedBox(height: 12),

@@ -174,6 +174,9 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   }
 
   void _unlock() {
+    // Record the unlock so a lifecycle `resumed` delivered right after a
+    // biometric/PIN unlock cannot immediately re-lock the app.
+    ref.read(appLockProvider.notifier).markUnlocked();
     ref.read(lockedProvider.notifier).state = false;
   }
 

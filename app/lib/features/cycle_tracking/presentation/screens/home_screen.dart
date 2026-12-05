@@ -21,6 +21,7 @@ import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_p
 import 'package:sakhi/features/settings/user_profile.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
+import 'package:sakhi/features/insights/presentation/daily_plan_section.dart';
 import 'package:sakhi/features/settings/health_context.dart';
 import 'package:sakhi/motion/motion.dart';
 
@@ -260,6 +261,8 @@ class _CycleHome extends ConsumerWidget {
                 ),
               ],
               if (!minimalHome) ...[
+                const SizedBox(height: 22),
+                const DailyPlanSection(compact: true),
                 const SizedBox(height: 22),
                 SakhiPrimaryButton(
                   label: 'Log today',

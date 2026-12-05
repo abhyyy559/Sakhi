@@ -24,6 +24,11 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
   final Stopwatch _backgroundStopwatch = Stopwatch();
   bool _coldStartLockApplied = false;
 
+  /// A real `paused` happened since the last resume. `inactive` alone (auth
+  /// sheet, notification shade, permission dialog) must not count as leaving
+  /// the app — that distinction is what stopped the biometric relock loop.
+  bool _sawPaused = false;
+
   @override
   void initState() {
     super.initState();
@@ -39,21 +44,22 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
+      _sawPaused = true;
       _backgroundStopwatch
         ..reset()
         ..start();
     } else if (state == AppLifecycleState.resumed) {
-      // System biometric/DeviceCredential UI can trigger paused -> resumed.
-      // Don't re-lock on the resume caused by our own auth prompt.
-      if (ref.read(appLockProvider.notifier).biometricInProgress) return;
       _backgroundStopwatch.stop();
       final away = _backgroundStopwatch.elapsed;
+      final wasPaused = _sawPaused;
+      _sawPaused = false;
       _backgroundStopwatch.reset();
+
       final lockAsync = ref.read(appLockProvider);
       if (lockAsync.hasError) {
         // Fail closed on resume too: a broken secure store must not leave
         // the app exposed when returning from the background.
-        if (ref.read(lockConfiguredProvider) ?? true) {
+        if (wasPaused && (ref.read(lockConfiguredProvider) ?? true)) {
           ref.read(lockedProvider.notifier).state = true;
         }
         return;
@@ -62,7 +68,20 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
       if (settings == null || !settings.lockEnabled || !settings.hasPin) {
         return;
       }
-      if (away.inSeconds >= settings.lockTimeout.seconds) {
+      // Already locked: nothing to do, and never re-lock the lock screen.
+      if (ref.read(lockedProvider) == true) return;
+
+      final notifier = ref.read(appLockProvider.notifier);
+      final shouldLock = shouldRelockAfterResume(
+        wasPaused: wasPaused,
+        away: away,
+        timeout: settings.lockTimeout,
+        authPromptInProgress: notifier.biometricInProgress,
+        authPromptFinishedAt: notifier.lastAuthPromptFinishedAt,
+        lastUnlockAt: notifier.lastUnlockAt,
+        now: DateTime.now(),
+      );
+      if (shouldLock) {
         ref.read(lockedProvider.notifier).state = true;
       }
     }

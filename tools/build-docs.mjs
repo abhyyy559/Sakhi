@@ -55,18 +55,20 @@ function enableMermaid(html) {
 }
 
 const CSS = `
-.docs-app{display:grid;grid-template-columns:300px minmax(0,1fr);max-width:1240px;margin:0 auto;align-items:start}
-.docs-sidebar{position:sticky;top:0;max-height:none;overflow:visible;scrollbar-width:none;border-right:1px solid var(--line);background:var(--paper-2);padding:14px 12px;font-size:13.5px;word-break:break-word;scroll-behavior:auto}
+.docs-app{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1240px;margin:0 auto;align-items:start}
+.docs-sidebar{position:sticky;top:0;max-height:none;overflow:visible;scrollbar-width:none;border-right:1px solid var(--line);background:var(--paper-2);padding:22px 12px;font-size:13.5px;word-break:break-word;scroll-behavior:auto}
 .docs-sidebar::-webkit-scrollbar{display:none}
 .docs-sidebar a{white-space:normal}
 .docs-sidebar .brand{display:flex;align-items:center;gap:9px;font-family:var(--serif);font-weight:600;font-size:19px;text-decoration:none;margin-bottom:14px}
 .docs-sidebar .brand img{width:26px;height:26px;border-radius:7px}
 .docs-sidebar .docnav{list-style:none}
+.side-label{margin:0 0 10px;padding:0 8px;font-size:10.5px;font-weight:700;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--wine)}
 .docs-sidebar .grp{margin-top:14px;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--wine);padding:0 8px 6px}
 .docs-sidebar a{display:block;text-decoration:none;color:var(--muted);padding:5px 8px;border-radius:8px;line-height:1.35}
 .docs-sidebar a:hover{background:var(--paper);color:var(--ink)}
 .docs-sidebar a[aria-current="page"]{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:inset 2px 0 0 var(--rose)}
-.doc{max-width:760px;padding:clamp(24px,5vw,52px) clamp(18px,4vw,32px) 80px;min-width:0}
+.doc{max-width:820px;margin:0 auto;padding:clamp(24px,5vw,52px) clamp(20px,4vw,36px) 80px;min-width:0}
 .doc h1{font-size:clamp(30px,4.5vw,44px);margin:.2em 0 .5em}
 .doc h2{margin-top:1.8em;font-size:clamp(22px,3vw,30px)}
 .doc h3{margin-top:1.4em}
@@ -84,6 +86,8 @@ const CSS = `
 .doc img{border-radius:12px;margin:14px 0;border:1px solid var(--line);max-width:100%}
 .doc .mermaid{background:var(--paper-2);border-radius:12px;padding:16px;margin-top:14px;text-align:center;overflow-x:auto}
 .doc-note{margin-top:36px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2);font-size:12.5px;color:var(--muted)}
+.nav .logo{display:inline-flex;align-items:center;gap:9px;white-space:nowrap}
+.nav .logo img{display:block;margin:0;border-radius:10px;flex:none}
 @media (max-width:860px){
   .docs-app{grid-template-columns:1fr}
   .docs-sidebar{display:none;position:fixed;top:64px;bottom:0;left:0;width:min(320px,86vw);z-index:40;
@@ -97,7 +101,6 @@ function sidebar(nav, currentOutRel) {
   const groups = {};
   for (const n of nav) (groups[n.group] ||= []).push(n);
   let html = `<aside class="docs-sidebar" aria-label="Documents">
-    <a class="brand" href="${HOME}"><img src="/assets/motion/design/app-icon-rounded.png" alt="Sakhi" width="26" height="26" /><span>Sakhi</span></a>
     <nav><ul class="docnav">`;
   for (const [grp, items] of Object.entries(groups)) {
     html += `<li class="grp">${escapeHtml(grp)}</li>`;

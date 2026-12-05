@@ -8,6 +8,46 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Decides whether returning from the background should re-lock the app.
+///
+/// Kept pure and top-level so the lifecycle edge cases are unit-testable.
+///
+/// The rule that matters: a system biometric/device-credential sheet sends
+/// the app to `paused`/`resumed`. Those lifecycle events are *not* the user
+/// leaving the app, so they must never count towards the lock timeout — with
+/// `LockTimeout.immediately` (`0s`) they otherwise cause an unlock/relock loop.
+bool shouldRelockAfterResume({
+  required bool wasPaused,
+  required Duration away,
+  required LockTimeout timeout,
+  required bool authPromptInProgress,
+  required DateTime? authPromptFinishedAt,
+  required DateTime? lastUnlockAt,
+  required DateTime now,
+  Duration authGrace = const Duration(milliseconds: 2000),
+}) {
+  // `inactive` alone (notification shade, permission dialog, auth sheet) is
+  // not leaving the app.
+  if (!wasPaused) return false;
+  // Auth UI is on screen right now.
+  if (authPromptInProgress) return false;
+  // Android reports `resumed` after the plugin call returns; ignore the
+  // resume that belongs to our own prompt, and the unlock that just happened.
+  if (authPromptFinishedAt != null &&
+      now.difference(authPromptFinishedAt) < authGrace) {
+    return false;
+  }
+  if (lastUnlockAt != null && now.difference(lastUnlockAt) < authGrace) {
+    return false;
+  }
+  // "Immediately" still means "after actually leaving", not after a
+  // sub-second lifecycle blip. One second is the floor.
+  if (timeout.seconds <= 0) {
+    return away >= const Duration(seconds: 1);
+  }
+  return away >= Duration(seconds: timeout.seconds);
+}
+
 /// App lock + discreet-notification settings for Sakhi.
 ///
 /// The PIN is never stored — only a random salt and the SHA-256 hash of
@@ -127,6 +167,22 @@ class AppLockController extends Notifier<AsyncValue<AppLockSettings>> {
   /// True while a biometric/device-credential prompt is open. AppLockGate
   /// must not re-lock on resumed triggered by the system auth UI.
   bool biometricInProgress = false;
+
+  /// When the last auth prompt finished (success, cancel or error).
+  ///
+  /// Android delivers the lifecycle `resumed` callback *after*
+  /// `LocalAuthentication.authenticate` returns, so the in-progress flag is
+  /// already false by then. Without this grace window, `LockTimeout.immediately`
+  /// (`0s`) would re-lock on the resume caused by the fingerprint sheet —
+  /// an infinite unlock → relock loop.
+  DateTime? lastAuthPromptFinishedAt;
+
+  /// When the app last unlocked successfully (PIN, biometric or recovery).
+  DateTime? lastUnlockAt;
+
+  void markUnlocked() {
+    lastUnlockAt = DateTime.now();
+  }
 
   @override
   AsyncValue<AppLockSettings> build() {
@@ -275,6 +331,7 @@ class AppLockController extends Notifier<AsyncValue<AppLockSettings>> {
 
   void setBiometricInProgress(bool value) {
     biometricInProgress = value;
+    if (!value) lastAuthPromptFinishedAt = DateTime.now();
   }
 
   /// One-shot biometric unlock attempt. Returns false (never throws) when
