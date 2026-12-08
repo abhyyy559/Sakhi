@@ -120,18 +120,29 @@
       root.add(tick);
     }
 
-    // phase core: a soft disc behind the seal that takes the colour of the
+    // phase core: a soft radial glow behind the seal (canvas-generated
+    // gradient sprite — no hard disc edge) that takes the colour of the
     // phase the point is currently travelling through
-    coreDisc = new THREE.Mesh(
-      new THREE.CircleGeometry(1.52, 48),
-      new THREE.MeshBasicMaterial({
+    var glowCanvas = document.createElement('canvas');
+    glowCanvas.width = glowCanvas.height = 128;
+    var gctx = glowCanvas.getContext('2d');
+    var grad = gctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.55, 'rgba(255,255,255,0.45)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    gctx.fillStyle = grad;
+    gctx.fillRect(0, 0, 128, 128);
+    coreDisc = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: new THREE.CanvasTexture(glowCanvas),
         color: new THREE.Color(palette.menstrual),
         transparent: true,
-        opacity: 0.12,
+        opacity: 0.14,
         depthWrite: false
       })
     );
-    coreDisc.position.z = -0.08;
+    coreDisc.scale.set(2.5, 2.5, 1);
+    coreDisc.position.z = -0.12;
     root.add(coreDisc);
 
     // the data point
@@ -231,13 +242,13 @@
       s.position.set(p[0], p[1], p[2]);
       cloud.add(s);
     });
-    cloud.position.set(3.55, 0.55, -0.6);
+    cloud.position.set(3.02, 0.5, -0.6);
     root.add(cloud);
 
     var pts = [
       new THREE.Vector3(2.25, 0.2, 0),
-      new THREE.Vector3(3.2, 0.45, -0.3),
-      new THREE.Vector3(3.35, 0.55, -0.55)
+      new THREE.Vector3(2.72, 0.42, -0.3),
+      new THREE.Vector3(2.9, 0.5, -0.55)
     ];
     var lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
     cloudLine = new THREE.Line(
@@ -258,9 +269,9 @@
     // phase-coloured spine. They never leave the ring's orbit — computed
     // here, shown here, kept here.
     var cardDefs = [
-      { pos: [-2.5, 1.45, -0.25], phase: 'follicular', spin: 0.1 },
-      { pos: [2.55, 1.3, -0.25], phase: 'ovulatory', spin: -0.08 },
-      { pos: [0.4, -2.5, -0.25], phase: 'luteal', spin: 0.04 }
+      { pos: [-2.32, 1.28, -0.2], phase: 'follicular', spin: 0.1 },
+      { pos: [2.38, 1.16, -0.2], phase: 'ovulatory', spin: -0.08 },
+      { pos: [0.35, -2.28, -0.2], phase: 'luteal', spin: 0.04 }
     ];
     cardDefs.forEach(function (def, ci) {
       var card = new THREE.Group();
@@ -416,12 +427,24 @@
     pointer.ty = 0;
   });
 
+  // Aspect-aware framing: the stage column can be near-square or portrait,
+  // so the camera distance grows as the canvas narrows. EXTENT is the
+  // half-size that must always fit (ring 2.2 + ticks + cards at ~2.8);
+  // with fov 38 the visible half-height at distance z is z*tan(19deg).
+  var EXTENT = 3.05;
+  var frameZ = EXTENT / Math.tan((38 * Math.PI) / 360);
+  var framedOnce = false;
   function resize() {
     var w = canvas.clientWidth || 480;
     var h = canvas.clientHeight || 480;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    frameZ = EXTENT / Math.tan((38 * Math.PI) / 360) / Math.min(1, camera.aspect);
+    if (!framedOnce) {
+      framedOnce = true;
+      camera.position.z = frameZ;
+    }
   }
   if (window.ResizeObserver) {
     new ResizeObserver(resize).observe(canvas);
@@ -482,7 +505,7 @@
           segFloat - segIdx
         );
       coreDisc.material.opacity =
-        0.09 + Math.min(1, Math.max(0, current + 0.4)) * 0.06;
+        0.1 + Math.min(1, Math.max(0, current + 0.4)) * 0.08;
     }
 
     // phase arcs light up as the point moves
@@ -522,8 +545,8 @@
       cloud.children.forEach(function (c) {
         c.material.opacity = 0.22 * (1 - away);
       });
-      cloud.position.x = 3.55 + away * 0.9;
-      cloud.position.y = 0.55 + Math.sin(t * 0.8) * 0.055 * (1 - away);
+      cloud.position.x = 3.02 + away * 0.9;
+      cloud.position.y = 0.5 + Math.sin(t * 0.8) * 0.055 * (1 - away);
       cloud.visible = away < 0.995;
     }
     if (cloudLine) {
@@ -531,8 +554,9 @@
       cloudLine.visible = away < 0.995;
     }
 
-    // camera breathes with the step, never jumps
-    var camZ = 7.4 - Math.min(current, 2) * 0.18 + away * 0.5;
+    // camera breathes with the step, never jumps (frameZ keeps the whole
+    // ring + cards in view at any canvas aspect)
+    var camZ = frameZ - Math.min(current, 2) * 0.18 + away * 0.5;
     camera.position.z += (camZ - camera.position.z) * 0.04;
     pointer.x += (pointer.tx - pointer.x) * 0.05;
     pointer.y += (pointer.ty - pointer.y) * 0.05;
