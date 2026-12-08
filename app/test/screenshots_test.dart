@@ -188,6 +188,10 @@ void main() {
       await tester.drag(find.byType(PageView), const Offset(-540, 0));
       await tester.pumpAndSettle();
     }
+    // The Health Connect opt-in resolves its availability asynchronously;
+    // give that future one more frame turn so the golden is deterministic
+    // regardless of how much the isolate was loaded beforehand.
+    await tester.pump(const Duration(milliseconds: 500));
 
     await expectLater(
       find.byType(MaterialApp),

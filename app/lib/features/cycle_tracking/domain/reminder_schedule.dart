@@ -26,10 +26,14 @@ class ScheduledReminder {
   final DateTime dateTime;
 }
 
+/// The kinds of reminder the user can independently turn on or off.
+enum ReminderKind { period, fertile, pms, logNudge }
+
 /// Stable notification ids for each reminder kind.
 abstract final class ReminderIds {
   static const int periodDue = 100;
   static const int fertileWindow = 101;
+  static const int pms = 102;
 
   /// Log nudges occupy [logNudgeBase] .. [logNudgeBase] + 6 (one per day).
   static const int logNudgeBase = 200;
@@ -87,6 +91,10 @@ List<ScheduledReminder> computeReminders({
   int logNudgeDays = 7,
   bool discreet = true,
   ReminderTone tone = ReminderTone.gentle,
+  bool periodReminders = true,
+  bool fertileReminders = true,
+  bool pmsReminders = true,
+  bool logNudges = true,
 }) {
   final reminders = <ScheduledReminder>[];
 
@@ -119,7 +127,7 @@ List<ScheduledReminder> computeReminders({
   const discreetTitle = 'Sakhi';
   const discreetBody = 'A gentle reminder is waiting for you.';
 
-  if (nextPeriodStart != null) {
+  if (periodReminders && nextPeriodStart != null) {
     final fireAt = actionableMorning(
       nextPeriodStart.subtract(const Duration(days: 2)),
     );
@@ -144,7 +152,7 @@ List<ScheduledReminder> computeReminders({
     }
   }
 
-  if (fertileWindowStart != null) {
+  if (fertileReminders && fertileWindowStart != null) {
     final fireAt = actionableMorning(
       fertileWindowStart.subtract(const Duration(days: 1)),
     );
@@ -171,8 +179,35 @@ List<ScheduledReminder> computeReminders({
     }
   }
 
+  // PMS check-in: three days before the expected period, when premenstrual
+  // symptoms commonly show up. It is a comfort prompt, not a prediction of
+  // your symptoms and not a medical assessment.
+  if (pmsReminders && nextPeriodStart != null) {
+    final fireAt = actionableMorning(
+      nextPeriodStart.subtract(const Duration(days: 3)),
+    );
+    if (fireAt != null) {
+      final days = daysUntil(fireAt, nextPeriodStart);
+      reminders.add(
+        ScheduledReminder(
+          id: ReminderIds.pms,
+          title: discreet ? discreetTitle : 'PMS check-in',
+          body: discreet
+              ? discreetBody
+              : tone == ReminderTone.playful
+              ? 'PMS may be around the corner. Cravings, naps and a hot '
+                    'water bag are all valid. Your period is expected in '
+                    '$days day${days == 1 ? '' : 's'}. \u{1F49B}'
+              : 'PMS symptoms can show up in the few days before your '
+                    'period. Be extra kind to yourself.',
+          dateTime: fireAt,
+        ),
+      );
+    }
+  }
+
   final today = DateTime(now.year, now.month, now.day);
-  for (var i = 0; i < logNudgeDays; i++) {
+  for (var i = 0; i < (logNudges ? logNudgeDays : 0); i++) {
     final fireAt = at(20, 0, today.add(Duration(days: i)));
     if (fireAt.isAfter(now)) {
       reminders.add(

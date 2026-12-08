@@ -233,13 +233,18 @@ void main() {
     testWidgets('supporter settings also has the role switch', (tester) async {
       await setPrefs(role: 'supporter');
       await pumpSettings(tester);
+      // The settings list grew (Reminders + Backup), so the role card is
+      // now below the fold on a phone-sized viewport.
+      await tester.scrollUntilVisible(find.text('Your role'), 300);
       expect(find.text('Your role'), findsOneWidget);
       expect(find.text('Supporting someone I trust'), findsOneWidget);
     });
     testWidgets('settings has a role switch that opens the picker', (tester) async {
       await setPrefs(role: 'tracker');
     
-      await pumpSettings(tester);  expect(find.text('Your role'), findsOneWidget);
+      await pumpSettings(tester);
+      await tester.scrollUntilVisible(find.text('Your role'), 300);
+      expect(find.text('Your role'), findsOneWidget);
       await tester.tap(find.text('Tracking my own cycle'));
       await tester.pumpAndSettle();
       expect(find.text('Switch role'), findsOneWidget);

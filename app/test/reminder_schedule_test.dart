@@ -154,6 +154,88 @@ void main() {
     });
   });
 
+  group('pms reminder', () {
+    test('fires three days before the expected period at 9am', () {
+      final reminders = computeReminders(
+        now: DateTime(2026, 1, 1, 12),
+        nextPeriodStart: DateTime(2026, 1, 11),
+        logNudgeDays: 0,
+        discreet: false,
+      );
+      final pms = reminders.where((r) => r.id == ReminderIds.pms).single;
+      expect(pms.dateTime, DateTime(2026, 1, 8, 9, 0));
+      expect(pms.title, 'PMS check-in');
+    });
+
+    test('playful copy is a comfort prompt, never a medical claim', () {
+      final reminders = computeReminders(
+        now: DateTime(2026, 1, 1, 12),
+        nextPeriodStart: DateTime(2026, 1, 11),
+        logNudgeDays: 0,
+        discreet: false,
+        tone: ReminderTone.playful,
+      );
+      final pms = reminders.where((r) => r.id == ReminderIds.pms).single;
+      final text = '${pms.title} ${pms.body}'.toLowerCase();
+      expect(text, contains('pms'));
+      for (final banned in ['diagnos', 'cure', 'treat ', 'guarantee']) {
+        expect(text, isNot(contains(banned)));
+      }
+    });
+
+    test('discreet pms reveals nothing about the cycle', () {
+      final reminders = computeReminders(
+        now: DateTime(2026, 1, 1, 12),
+        nextPeriodStart: DateTime(2026, 1, 11),
+        logNudgeDays: 0,
+        discreet: true,
+      );
+      final pms = reminders.where((r) => r.id == ReminderIds.pms).single;
+      expect(pms.title, 'Sakhi');
+      expect(pms.body, 'A gentle reminder is waiting for you.');
+    });
+
+    test('no pms reminder without a next-period estimate', () {
+      final reminders = computeReminders(
+        now: DateTime(2026, 1, 1, 12),
+        logNudgeDays: 0,
+      );
+      expect(reminders.where((r) => r.id == ReminderIds.pms), isEmpty);
+    });
+  });
+
+  group('per-kind switches', () {
+    test('each kind can be turned off independently', () {
+      final all = computeReminders(
+        now: DateTime(2026, 1, 1, 12),
+        nextPeriodStart: DateTime(2026, 1, 11),
+        fertileWindowStart: DateTime(2026, 1, 10),
+        logNudgeDays: 2,
+      );
+      expect(
+        all.map((r) => r.id),
+        containsAll([
+          ReminderIds.periodDue,
+          ReminderIds.fertileWindow,
+          ReminderIds.pms,
+          ReminderIds.logNudgeBase,
+          ReminderIds.logNudgeBase + 1,
+        ]),
+      );
+
+      final onlyFertile = computeReminders(
+        now: DateTime(2026, 1, 1, 12),
+        nextPeriodStart: DateTime(2026, 1, 11),
+        fertileWindowStart: DateTime(2026, 1, 10),
+        logNudgeDays: 2,
+        periodReminders: false,
+        pmsReminders: false,
+        logNudges: false,
+      );
+      expect(onlyFertile.map((r) => r.id), [ReminderIds.fertileWindow]);
+    });
+  });
+
   group('discreet mode', () {
     test('revealing copy requires an explicit opt-in', () {
       final now = DateTime(2026, 1, 1, 12);

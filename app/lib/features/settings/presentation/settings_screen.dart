@@ -9,10 +9,14 @@ import 'package:path_provider/path_provider.dart';
 
 import 'package:sakhi/core/lock/app_lock.dart';
 import 'package:sakhi/core/lock/secure_window.dart';
+import 'package:sakhi/core/notifications/reminder_prefs.dart';
+import 'package:sakhi/core/notifications/reminder_providers.dart';
 import 'package:sakhi/core/lock/widgets/pin_pad.dart';
 import 'package:sakhi/core/theme/app_theme_controller.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/core/theme/sakhi_redesign.dart';
+import 'package:sakhi/features/backup/presentation/backup_section.dart';
+import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
@@ -56,6 +60,30 @@ Widget _divider() => const Divider(height: 1, indent: 20, endIndent: 20);
 Widget _sectionTitle(String text) => Padding(
   padding: const EdgeInsets.fromLTRB(4, 16, 4, 10),
   child: Text(text, style: _serif(22)),
+);
+
+/// One per-kind reminder switch. Persists on-device and re-schedules the
+/// local notifications immediately by invalidating the reminder provider.
+Widget _reminderTile(
+  WidgetRef ref,
+  ReminderKind kind,
+  String title,
+  String subtitle,
+) => ValueListenableBuilder<bool>(
+  valueListenable: ReminderPrefs.notifier(kind),
+  builder: (context, on, _) => SwitchListTile(
+    title: Text(title),
+    subtitle: Text(subtitle),
+    value: on,
+    activeThumbColor: Redesign.rose,
+    activeTrackColor: Redesign.rose.withValues(alpha: 0.45),
+    inactiveThumbColor: Colors.white,
+    inactiveTrackColor: Redesign.hairline,
+    onChanged: (v) async {
+      await ReminderPrefs.set(kind, v);
+      ref.invalidate(cycleRemindersProvider);
+    },
+  ),
 );
 
 Widget _caption(String text) => Padding(
@@ -622,6 +650,47 @@ class _SettingsBody extends ConsumerWidget {
           'App lock keeps casual glances out of Sakhi. Your cycle data is '
           'encrypted at rest on this device, and your phone\u2019s lock screen '
           'adds another layer of privacy.',
+        ),
+        _sectionTitle('Reminders'),
+        _card(context, [
+          _reminderTile(
+            ref,
+            ReminderKind.period,
+            'Period coming up',
+            'Two days before your expected period.',
+          ),
+          _divider(),
+          _reminderTile(
+            ref,
+            ReminderKind.fertile,
+            'Fertile window',
+            'The day before your estimated fertile window.',
+          ),
+          _divider(),
+          _reminderTile(
+            ref,
+            ReminderKind.pms,
+            'PMS check-in',
+            'A comfort nudge three days before your period.',
+          ),
+          _divider(),
+          _reminderTile(
+            ref,
+            ReminderKind.logNudge,
+            'Daily log nudge',
+            'A gentle evening reminder to check in.',
+          ),
+        ]),
+        _caption(
+          'Local reminders only — they are scheduled on this phone, never '
+          'sent from a server. Turn off any kind you do not want.',
+        ),
+        _sectionTitle('Backup'),
+        const BackupSection(),
+        _caption(
+          'The file is encrypted with your passphrase before it leaves the '
+          'app. Sakhi cannot read it and cannot recover a forgotten '
+          'passphrase. Partner keys are never included.',
         ),
           _sectionTitle('Appearance'),
           _card(context, [

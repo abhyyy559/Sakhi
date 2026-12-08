@@ -9,6 +9,7 @@ import 'package:sakhi/core/database/database_provider.dart';
 import 'package:sakhi/core/dev/dev_seed.dart';
 import 'package:sakhi/core/database/encrypted_database.dart';
 import 'package:sakhi/core/lock/widgets/app_lock_gate.dart';
+import 'package:sakhi/core/notifications/reminder_prefs.dart';
 import 'package:sakhi/core/notifications/reminder_providers.dart';
 import 'package:sakhi/core/routing/app_router.dart';
 import 'package:sakhi/core/theme/app_theme.dart';
@@ -52,6 +53,7 @@ final devSeedGateProvider = FutureProvider<bool>((ref) async {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SakhiFeedback.init();
+  await ReminderPrefs.init();
   await appThemeController.load();
   runApp(const ProviderScope(child: SakhiApp()));
 }

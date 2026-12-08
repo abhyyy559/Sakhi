@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:sakhi/core/lock/app_lock.dart';
 import 'package:sakhi/core/notifications/notification_service.dart';
+import 'package:sakhi/core/notifications/reminder_prefs.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
@@ -48,6 +49,12 @@ List<ScheduledReminder> cycleReminders(Ref ref) {
     // Discreet mode still wins; when the user opts into visible copy, use
     // the warmer, relatable voice.
     tone: ReminderTone.playful,
+    // Per-kind switches from Settings → Reminders. The settings screen
+    // invalidates this provider after a toggle so the schedule updates.
+    periodReminders: ReminderPrefs.isOn(ReminderKind.period),
+    fertileReminders: ReminderPrefs.isOn(ReminderKind.fertile),
+    pmsReminders: ReminderPrefs.isOn(ReminderKind.pms),
+    logNudges: ReminderPrefs.isOn(ReminderKind.logNudge),
   );
 }
 
