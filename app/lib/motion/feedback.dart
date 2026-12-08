@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Haptics and sound.
 ///
-/// Sound uses the bundled `app/assets/sfx/sakhi-*.wav` (same SFX pack provided).
+/// Sound uses three bundled wavs only (save chime, tap pop, reminder ring).
 /// **Off by default.** User choice persisted on-device; nothing is uploaded.
 class SakhiFeedback {
   static const _prefsKey = 'sakhi_sound_on';
@@ -41,7 +41,7 @@ class SakhiFeedback {
 
   static Future<void> light() => HapticFeedback.lightImpact();
 
-  /// name: tick, tap, pop, drop, tear, thud, ding, chime, bloom, lock-click
+  /// name: pop, ding, chime — the only three sounds shipped.
   ///
   /// No-op when [soundOn] is false. Honest: can't guarantee audio output;
   /// nothing leaves the device.

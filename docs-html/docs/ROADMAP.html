@@ -81,17 +81,17 @@ count. Everything else is a target or a candidate, not a commitment.</p>
 </thead>
 <tbody><tr>
 <td><strong>Local period tracking</strong> — start/end, flow, calendar, history</td>
-<td><strong>Finish the ranked insight feed</strong> — wire the on-device scoring module into Insights, with evidence strings, confidence labels, and a diversity cap</td>
+<td>Shipped in beta — ranked insight feed is live in Insights (on-device scoring, evidence, confidence, diversity cap)</td>
 <td><strong>Optional cloud sync/backup</strong> — E2EE, client-held keys, opt-in, local mode stays complete</td>
 </tr>
 <tr>
-<td><strong>Daily log</strong> — mood, energy, sleep, 12 symptoms with severity, notes</td>
+<td><strong>Daily log</strong> — mood, energy, sleep, 12 symptoms with severity plus user-defined symptoms, notes</td>
 <td><strong>Surface health context</strong> — pregnancy/condition context as <em>context, not diagnosis</em>; pause predictions during pregnancy; no new medical claims</td>
 <td><strong>Community</strong> — only as a separate server-readable product with identity and moderation; never inside the E2EE sync path</td>
 </tr>
 <tr>
 <td><strong>Stats and predictions</strong> — average cycle/period, range, variation, regularity, next period, fertile window, ovulation estimate, phase</td>
-<td><strong>Encrypted local export/import</strong> — a user-controlled backup file with a passphrase; no cloud required</td>
+<td>Shipped in beta — encrypted local export/import (see Shipping now)</td>
 <td><strong>Wearables</strong> — direct read-only integrations (Oura/WHOOP/Fitbit/Apple Watch) if the APIs and privacy review allow</td>
 </tr>
 <tr>
@@ -110,7 +110,7 @@ count. Everything else is a target or a candidate, not a commitment.</p>
 <td><strong>Partner commerce links</strong> — disclosed retailer links, no health data in URLs, no in-app checkout, no ads/tracking</td>
 </tr>
 <tr>
-<td><strong>Local reminders</strong> — period, fertile window, log nudges, partner expiry; discreet default; inexact scheduling</td>
+<td><strong>Local reminders</strong> — period, fertile window, PMS check-in, log nudges, partner expiry; per-kind on/off switches; discreet default; inexact scheduling</td>
 <td><strong>Hindi localization + accessibility audit</strong> — string extraction, TalkBack, large type, contrast, reduced motion</td>
 <td><strong>On-device model</strong> — optional, trained on the user&#39;s own data, no cloud; beta label and limits</td>
 </tr>
@@ -140,6 +140,11 @@ count. Everything else is a target or a candidate, not a commitment.</p>
 <td></td>
 </tr>
 <tr>
+<td><strong>Encrypted local backup</strong> — passphrase-sealed export file (AES-256-GCM + PBKDF2); merge or replace restore with preview; partner keys never included</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
 <td><strong>Encrypted database</strong> — SQLCipher-v4-compatible SQLite3MultipleCiphers; per-install key; fail-closed; key-loss flow</td>
 <td></td>
 <td></td>
@@ -160,8 +165,8 @@ count. Everything else is a target or a candidate, not a commitment.</p>
 <td></td>
 </tr>
 </tbody></table>
-<p><strong>Not in “Shipping now”:</strong> the ranked insight feed, pregnancy/condition context, local
-profile editing, full export/import, custom tags, pregnancy/TTC/perimenopause modes,
+<p><strong>Not in “Shipping now”:</strong> pregnancy/condition context, local
+profile editing, pregnancy/TTC/perimenopause modes,
 wearables beyond Health Connect, iOS HealthKit, localization, accessibility audit, store
 release, cloud sync, community, and any LLM/AI assistant. Some of these exist as
 uncommitted work; that is not shipped.</p>

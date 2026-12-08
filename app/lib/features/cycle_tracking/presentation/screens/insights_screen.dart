@@ -25,6 +25,7 @@ import 'package:sakhi/features/cycle_tracking/presentation/providers/age_range_p
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/irregularity_cards.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/supplies_section.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/widgets/custom_symptoms.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/symptom_chip.dart';
 import 'package:sakhi/features/health_connect/presentation/providers/health_connect_providers.dart';
 import 'package:sakhi/features/insights/presentation/daily_plan_section.dart';
@@ -939,7 +940,10 @@ class _SymptomPatternsCard extends ConsumerWidget {
                 children: [
                   for (final entry in top)
                     _SymptomBar(
-                      label: canonicalSymptoms[entry.key] ?? entry.key,
+                      label: displaySymptomLabel(
+                            entry.key,
+                            customLabel: CustomSymptoms.labelFor(entry.key),
+                          ),
                       count: entry.value,
                       fraction: max == 0 ? 0 : entry.value / max,
                     ),
@@ -1095,7 +1099,15 @@ class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
       final counts = await ref.read(symptomCountsProvider.future);
       final sortedCounts = Map.fromEntries(
         (counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
-            .map((e) => MapEntry(canonicalSymptoms[e.key] ?? e.key, e.value)),
+            .map(
+              (e) => MapEntry(
+                displaySymptomLabel(
+                  e.key,
+                  customLabel: CustomSymptoms.labelFor(e.key),
+                ),
+                e.value,
+              ),
+            ),
       );
       final sortedAsc = widget.cycles;
       final data = DoctorReportData(

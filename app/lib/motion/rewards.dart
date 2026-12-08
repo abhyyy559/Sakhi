@@ -19,17 +19,20 @@ const _asset = <Reward, String>{
   Reward.inkBloom: 'assets/lottie/sakhi-ink-bloom.json',
 };
 
+/// The app ships exactly three sounds (TODO #3): save chime, tap pop,
+/// reminder ring/ding. Every reward moment maps to one of them; anything
+/// else would irritate more than help.
 const _sfx = <Reward, String>{
-  Reward.stepRose: 'tick',
-  Reward.stepGreen: 'tick',
-  Reward.stepOrange: 'tick',
-  Reward.stepLavender: 'tick',
-  Reward.pageTear: 'tear',
-  Reward.privacyLock: 'lock-click',
+  Reward.stepRose: 'pop',
+  Reward.stepGreen: 'pop',
+  Reward.stepOrange: 'pop',
+  Reward.stepLavender: 'pop',
+  Reward.pageTear: 'pop',
+  Reward.privacyLock: 'ding',
   Reward.bellRing: 'ding',
   Reward.allSet: 'chime',
-  Reward.logSaved: 'thud',
-  Reward.inkBloom: 'drop',
+  Reward.logSaved: 'chime',
+  Reward.inkBloom: 'chime',
 };
 
 class SakhiRewards {

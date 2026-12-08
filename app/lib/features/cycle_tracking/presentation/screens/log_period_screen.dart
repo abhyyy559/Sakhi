@@ -16,6 +16,7 @@ import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository
 import 'package:sakhi/features/cycle_tracking/data/repositories/daily_log_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/widgets/custom_symptoms.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/symptom_chip.dart';
 import 'package:sakhi/features/health_connect/presentation/widgets/health_connect_context_card.dart';
@@ -327,6 +328,123 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
     });
   }
 
+  /// Ask for a symptom name and add it to the user's own choices.
+  Future<void> _showAddSymptomDialog() async {
+    final controller = TextEditingController();
+    String? error;
+    final added = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: _paper(context),
+          title: Text(
+            'Add your own symptom',
+            style: TextStyle(color: _ink(context)),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Name it the way you would say it. It joins your log '
+                'choices and stays on this phone.',
+                style: TextStyle(fontSize: 13, color: _muted(context)),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                maxLength: 30,
+                decoration: InputDecoration(
+                  labelText: 'Symptom name',
+                  errorText: error,
+                ),
+                onSubmitted: (_) async {
+                  final ok = await CustomSymptoms.add(controller.text);
+                  if (!context.mounted) return;
+                  if (ok) {
+                    Navigator.of(context).pop(true);
+                  } else {
+                    setDialogState(
+                      () => error = controller.text.trim().isEmpty
+                          ? 'Type a symptom name first.'
+                          : 'That one is already in your list.',
+                    );
+                  }
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Redesign.rose,
+              ),
+              onPressed: () async {
+                final ok = await CustomSymptoms.add(controller.text);
+                if (!context.mounted) return;
+                if (ok) {
+                  Navigator.of(context).pop(true);
+                } else {
+                  setDialogState(
+                    () => error = controller.text.trim().isEmpty
+                        ? 'Type a symptom name first.'
+                        : 'That one is already in your list.',
+                  );
+                }
+              },
+              child: const Text('Add symptom'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    if (added == true && mounted) setState(() {});
+  }
+
+  /// Long-press on a custom chip: confirm removal from the choices. Days
+  /// already logged keep the symptom; it just leaves future log screens.
+  Future<void> _confirmRemoveCustom(String key, String label) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: _paper(context),
+        title: Text(
+          'Remove \u201c$label\u201d?',
+          style: TextStyle(color: _ink(context)),
+        ),
+        content: Text(
+          'It disappears from your symptom choices. Days you already '
+          'logged keep it.',
+          style: TextStyle(fontSize: 13, color: _muted(context)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Keep it'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Redesign.roseDark,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await CustomSymptoms.remove(key);
+      if (!mounted) return;
+      setState(() => _symptoms.remove(key));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final today = dateOnly(ref.watch(nowProvider));
@@ -491,6 +609,29 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
                                     )
                                   : null,
                             ),
+                          // The user's own symptoms, after the canonical
+                          // twelve. Long-press removes a custom choice.
+                          for (final custom in CustomSymptoms.items)
+                            GestureDetector(
+                              onLongPress: () =>
+                                  _confirmRemoveCustom(custom.$1, custom.$2),
+                              child: _SymptomChip(
+                                label: custom.$2,
+                                selected: _symptoms.containsKey(custom.$1),
+                                severity: _symptoms[custom.$1] ?? 1,
+                                accent: accent,
+                                onTap: () => _toggleSymptom(custom.$1),
+                                onSeverityTap: _symptoms.containsKey(custom.$1)
+                                    ? (level) => setState(
+                                        () => _symptoms[custom.$1] = level,
+                                      )
+                                    : null,
+                              ),
+                            ),
+                          _AddSymptomChip(
+                            accent: accent,
+                            onTap: _showAddSymptomDialog,
+                          ),
                         ],
                       ),
                     ],
@@ -1092,6 +1233,48 @@ class _EnergyBar extends StatelessWidget {
           if (v < 5) const SizedBox(width: 10),
         ],
       ],
+    );
+  }
+}
+
+/// Idle-style pill that opens the "add your own symptom" dialog.
+class _AddSymptomChip extends StatelessWidget {
+  const _AddSymptomChip({required this.accent, required this.onTap});
+
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Add your own symptom',
+      child: PopOnTap(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          decoration: BoxDecoration(
+            color: _isDark(context) ? Redesign.nightCard : Colors.white,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: Redesign.hairline),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.add_rounded, size: 16, color: accent),
+              const SizedBox(width: 6),
+              Text(
+                'Add your own',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: _muted(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

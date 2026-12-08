@@ -19,6 +19,7 @@ import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/hormone_cycle_chart.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/widgets/custom_symptoms.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/symptom_chip.dart';
 import 'package:sakhi/features/settings/health_context.dart';
 import 'package:sakhi/motion/motion.dart';
@@ -995,7 +996,10 @@ class _SymptomSummary extends ConsumerWidget {
                   ),
                 ),
                 child: Text(
-                  canonicalSymptoms[s.symptomType] ?? s.symptomType,
+                  displaySymptomLabel(
+                      s.symptomType,
+                      customLabel: CustomSymptoms.labelFor(s.symptomType),
+                    ),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,

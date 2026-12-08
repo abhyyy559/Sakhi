@@ -19,6 +19,36 @@ const Map<String, String> canonicalSymptoms = {
   'spotting': 'Spotting',
 };
 
+/// Storage key for a user-entered symptom label (\"Lower back ache\" →
+/// \"lower_back_ache\"). Lowercase alphanumerics joined by single underscores,
+/// capped at 24 chars. Returns '' when nothing usable remains.
+String symptomKeyFromLabel(String label) {
+  final slug = label
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+      .replaceAll(RegExp(r'^_+|_+$'), '');
+  if (slug.length <= 24) return slug;
+  return slug.substring(0, 24).replaceAll(RegExp(r'_+$'), '');
+}
+
+/// Human label reconstructed from a slug key (\"back_ache\" → \"Back ache\").
+/// Used when the user's own label is unavailable (e.g. a restored backup on a
+/// fresh install, or a custom symptom later removed from the choices).
+String symptomLabelFromKey(String key) {
+  final words = key.split('_').where((w) => w.isNotEmpty).toList();
+  if (words.isEmpty) return key;
+  words[0] = words[0][0].toUpperCase() + words[0].substring(1);
+  return words.join(' ');
+}
+
+/// The label to show for any symptom [key]: canonical label first, then the
+/// user's custom label, then a reconstructed label from the key itself.
+String displaySymptomLabel(String key, {String? customLabel}) =>
+    canonicalSymptoms[key] ??
+    (customLabel != null && customLabel.isNotEmpty
+        ? customLabel
+        : symptomLabelFromKey(key));
+
 /// A selectable symptom chip with a 1–4 severity dot row.
 ///
 /// - Tap the chip body → [onTap] (toggle selection).
