@@ -233,6 +233,7 @@ h1 em{font-style:italic;font-weight:420;color:var(--wine)}
 .journey-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
 .dot-you{background:var(--ovulatory)}
 .dot-seal{background:var(--follicular)}
+.dot-card{background:#FDF7F4;border-radius:2px}
 .journey-visual{position:relative}
 .journey-visual svg{width:100%;height:auto;display:block;overflow:visible}
 .j-label{font-family:var(--sans);font-size:10px;font-weight:600;letter-spacing:.15em;
@@ -544,7 +545,7 @@ html.no-js .hero-orb{display:none}
       <li><a href="#privacy">Privacy</a></li>
       <li><a href="#roadmap">Roadmap</a></li>
       <li><a href="#never">Our promise</a></li>
-      <li><a href="docs.html">Docs</a></li>
+      <li><a href="docs-html/README.html">Docs</a></li>
       <li><a href="research.html">Research</a></li>
     </ul>
   </nav>
@@ -648,31 +649,32 @@ html.no-js .hero-orb{display:none}
             <li>
               <button type="button" class="story-step is-active" data-story-step="0" aria-current="step">
                 <span class="story-num">01</span>
-                <span class="story-body"><b>You log it</b><em>One tap. It lands in an encrypted database on this phone.</em></span>
+                <span class="story-body"><b>You log it</b><em>Period start, flow, mood, energy, sleep, symptoms — one tap on the day it happens. The entry is written to an encrypted database that lives only on this phone. That bright point on the ring is your data point, joining the four phases around it.</em></span>
               </button>
             </li>
             <li>
               <button type="button" class="story-step" data-story-step="1">
                 <span class="story-num">02</span>
-                <span class="story-body"><b>Sakhi computes</b><em>Cycle day, phase and predictions are calculated on the device.</em></span>
+                <span class="story-body"><b>Sakhi computes</b><em>Right here on the device, your logged days become cycle day, current phase, next-period and fertile-window estimates, plus the ranked insights and patterns on the Insights screen. The point travels the ring as the phases light up — a model built from your own dates, not a measurement.</em></span>
               </button>
             </li>
             <li>
               <button type="button" class="story-step" data-story-step="2">
                 <span class="story-num">03</span>
-                <span class="story-body"><b>It gets sealed</b><em>Encrypted at rest with a key Android Keystore holds, not us.</em></span>
+                <span class="story-body"><b>It gets sealed</b><em>At rest, everything sits in an encrypted database. The key is generated per-install and held by Android Keystore on this phone — Sakhi has no copy of it, and there is no server-side key to lose, leak, or be compelled to hand over. The point spirals into the seal at the centre.</em></span>
               </button>
             </li>
             <li>
               <button type="button" class="story-step" data-story-step="3">
                 <span class="story-num">04</span>
-                <span class="story-body"><b>Nothing is sent</b><em>No account, no cloud sync, no analytics. There is nowhere for it to go.</em></span>
+                <span class="story-body"><b>Nothing is sent</b><em>No account, no cloud sync, no analytics, no ads. The ghost cloud is every other tracker’s architecture — Sakhi deliberately has no copy of it, so there is nowhere for your data to go. The only outbound path is the optional partner mode you switch on yourself, over your own Wi-Fi.</em></span>
               </button>
             </li>
           </ol>
           <ul class="journey-legend" aria-hidden="true">
             <li><i class="dot-you"></i>Your data</li>
             <li><i class="dot-seal"></i>The seal</li>
+            <li><i class="dot-card"></i>Your insights — kept here too</li>
           </ul>
         </div>
 
@@ -690,7 +692,7 @@ html.no-js .hero-orb{display:none}
               <circle cx="198" cy="120" r="5" fill="#E8A87C"/>
             </svg>
           </div>
-          <p class="story-hint">Tap a step. The ring is a model, not a measurement.</p>
+          <p class="story-hint">Tap a step to replay that stage — log, compute, seal, never sent. The ring is a model, not a measurement.</p>
         </div>
       </div>
     </div>
@@ -951,9 +953,7 @@ html.no-js .hero-orb{display:none}
         <a class="btn btn-download" id="download" href="apk.html">Download beta APK · arm64
           <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
-        <p class="apk-note small">Android 8+ · ~42.7 MB · not on Google Play · you may need to allow installs from unknown sources. Beta build: expect rough edges. Core tracking needs no account and no internet.
-          <span class="apk-sha">SHA-256 <code id="apkSha">E35CC8E3B3DA1A6BCD4A8EE109D3B27450762D83688F957724310C5F4202652C</code></span>
-        </p>
+        <p class="apk-note small">Android 8+ · ~42.7 MB · not on Google Play · you may need to allow installs from unknown sources. Beta build: expect rough edges. Core tracking needs no account and no internet.</p>
         <a class="cta-source" href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source on GitHub
           <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>

@@ -38,7 +38,7 @@ Future<void> _pumpSection(WidgetTester tester) async {
 
 void main() {
   group('SuppliesSection', () {
-    testWidgets('renders title, all five categories, and retailer names', (
+    testWidgets('renders title, all six categories, hints, and retailers', (
       tester,
     ) async {
       await _pumpSection(tester);
@@ -47,9 +47,11 @@ void main() {
       expect(find.text('Sanitary pads'), findsOneWidget);
       expect(find.text('Tampons'), findsOneWidget);
       expect(find.text('Menstrual cups'), findsOneWidget);
+      expect(find.text('Period underwear'), findsOneWidget);
       expect(find.text('Heating pads'), findsOneWidget);
       expect(find.text('Pain relief'), findsOneWidget);
-      expect(find.text('Flipkart'), findsNWidgets(5));
+      expect(find.text('Washable and reusable'), findsOneWidget);
+      expect(find.text('Flipkart'), findsNWidgets(6));
     });
 
     testWidgets('required privacy copy is present verbatim', (tester) async {
@@ -97,7 +99,7 @@ void main() {
         'gclid',
         'msclkid',
       };
-      expect(kSuppliesLinks, hasLength(5));
+      expect(kSuppliesLinks, hasLength(6));
       for (final link in kSuppliesLinks) {
         final uri = Uri.parse(link.url);
         expect(uri.scheme, 'https');

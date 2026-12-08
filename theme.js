@@ -74,6 +74,24 @@
         btn.setAttribute('aria-expanded', String(open));
       });
     });
+    function closeDocs() {
+      var app = document.querySelector('.docs-app');
+      if (app) app.classList.remove('sidebar-open');
+      document.querySelectorAll('[data-docs-toggle]').forEach(function (btn) {
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    }
+    document.querySelectorAll('[data-docs-scrim]').forEach(function (scrim) {
+      if (scrim.dataset.bound) return;
+      scrim.dataset.bound = '1';
+      scrim.addEventListener('click', closeDocs);
+    });
+    if (!window.__sakhiDocsKeys) {
+      window.__sakhiDocsKeys = '1';
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeDocs();
+      });
+    }
   }
 
   if (document.readyState === 'loading') {

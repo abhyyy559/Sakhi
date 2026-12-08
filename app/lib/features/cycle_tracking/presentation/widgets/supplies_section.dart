@@ -12,13 +12,19 @@ import 'package:sakhi/core/theme/sakhi_design.dart';
 class SuppliesLink {
   const SuppliesLink({
     required this.label,
+    required this.hint,
     required this.retailer,
     required this.url,
     required this.icon,
+    required this.tint,
   });
 
   /// Category name, e.g. 'Sanitary pads'.
   final String label;
+
+  /// One quiet, descriptive line under the label. Factual only — never a
+  /// recommendation, never health-derived.
+  final String hint;
 
   /// Retailer display name (text only — never presented as an endorsement).
   final String retailer;
@@ -27,43 +33,65 @@ class SuppliesLink {
   final String url;
 
   final IconData icon;
+
+  /// Soft chip colour for this category's icon.
+  final Color tint;
 }
 
 /// Hand-picked Indian retail category pages.
 ///
-/// All five URLs returned HTTP 200 when verified on 2026-09-26. Amazon.in
-/// blocks automated checks from sandboxes (anti-bot 503s), so only Flipkart
-/// links ship — a verified-200 link beats an unverifiable one.
+/// All six URLs returned HTTP 200 when verified (five on 2026-09-26, period
+/// underwear added 2026-12-08). Amazon.in blocks automated checks from
+/// sandboxes (anti-bot 503s), so only Flipkart links ship — a verified-200
+/// link beats an unverifiable one.
 const List<SuppliesLink> kSuppliesLinks = [
   SuppliesLink(
     label: 'Sanitary pads',
+    hint: 'Everyday absorbency, many sizes',
     retailer: 'Flipkart',
     url: 'https://www.flipkart.com/search?q=sanitary+pads',
-    icon: Icons.shopping_bag_outlined,
+    icon: Icons.layers_outlined,
+    tint: Color(0xFFE7A6B7),
   ),
   SuppliesLink(
     label: 'Tampons',
+    hint: 'Internal protection, worn inside',
     retailer: 'Flipkart',
     url: 'https://www.flipkart.com/search?q=tampons',
-    icon: Icons.shopping_bag_outlined,
+    icon: Icons.straighten_outlined,
+    tint: Color(0xFF9DB8E8),
   ),
   SuppliesLink(
     label: 'Menstrual cups',
+    hint: 'Reusable, worn inside',
     retailer: 'Flipkart',
     url: 'https://www.flipkart.com/search?q=menstrual+cup',
-    icon: Icons.shopping_bag_outlined,
+    icon: Icons.coffee_outlined,
+    tint: Color(0xFF9BD3B4),
+  ),
+  SuppliesLink(
+    label: 'Period underwear',
+    hint: 'Washable and reusable',
+    retailer: 'Flipkart',
+    url: 'https://www.flipkart.com/search?q=period+underwear',
+    icon: Icons.checkroom_outlined,
+    tint: Color(0xFFD3B7E8),
   ),
   SuppliesLink(
     label: 'Heating pads',
+    hint: 'Warmth on crampy days',
     retailer: 'Flipkart',
     url: 'https://www.flipkart.com/search?q=heating+pad',
     icon: Icons.heat_pump_outlined,
+    tint: Color(0xFFF2B880),
   ),
   SuppliesLink(
     label: 'Pain relief',
+    hint: 'Over-the-counter options',
     retailer: 'Flipkart',
     url: 'https://www.flipkart.com/search?q=pain+relief',
     icon: Icons.medication_outlined,
+    tint: Color(0xFFA8C8E0),
   ),
 ];
 
@@ -165,7 +193,18 @@ class _SuppliesRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 9),
           child: Row(
             children: [
-              Icon(link.icon, size: 20, color: SakhiColors.muted),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: link.tint.withValues(
+                    alpha: SakhiColors.isDark ? 0.22 : 0.16,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: Icon(link.icon, size: 19, color: link.tint),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -179,7 +218,7 @@ class _SuppliesRow extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      link.retailer,
+                      link.hint,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: SakhiColors.muted,
                       ),
@@ -187,6 +226,13 @@ class _SuppliesRow extends StatelessWidget {
                   ],
                 ),
               ),
+              Text(
+                link.retailer,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: SakhiColors.muted,
+                ),
+              ),
+              const SizedBox(width: 6),
               Icon(
                 Icons.open_in_new_rounded,
                 size: 18,
