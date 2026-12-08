@@ -4,6 +4,9 @@
   "trailingSlash": false,
   "buildCommand": "",
   "outputDirectory": "public",
-  "redirects": [ { "source": "/docs.html", "destination": "/docs-html/README.html", "permanent": true } ],
+  "redirects": [
+    { "source": "/docs.html", "destination": "/docs-html/README.html", "permanent": true },
+    { "source": "/docs", "destination": "/docs-html/README.html", "permanent": true }
+  ],
   "headers": [ { "source": "/(.*)", "headers": [ { "key": "X-Content-Type-Options", "value": "nosniff" } ] } ]
 }
