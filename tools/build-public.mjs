@@ -25,7 +25,7 @@ async function main() {
   await rm(OUT, { recursive: true, force: true });
   await mkdir(OUT, { recursive: true });
 
-  const rootFiles = ['index.html','landing.html','apk.html','architecture.html','research.html','changelog.html','site.css','theme.js','sakhi-story.js','robots.txt','sitemap.xml','Sakhi-launch-film.mp4','Sakhi-release-arm64.apk','Sakhi-release-arm64.apk.sha256'];
+  const rootFiles = ['index.html','landing.html','apk.html','architecture.html','changelog.html','site.css','theme.js','sakhi-story.js','robots.txt','sitemap.xml','Sakhi-launch-film.mp4','Sakhi-release-arm64.apk','Sakhi-release-arm64.apk.sha256'];
   for (const f of rootFiles) { if (existsSync(join(ROOT, f))) await copyFile(join(ROOT, f), join(OUT, f)); }
 
   await mkdir(join(OUT, 'assets/motion/design'), { recursive: true });

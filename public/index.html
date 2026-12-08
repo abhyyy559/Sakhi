@@ -29,7 +29,7 @@
 <script src="vendor/gsap.min.js" defer></script>
 <script src="vendor/ScrollTrigger.min.js" defer></script>
 <script src="vendor/three.min.js" defer></script>
-<script src="sakhi-story.js?v=4" defer></script>
+<script src="sakhi-story.js?v=5" defer></script>
 <style>
 :root{
   --paper:#FDF7F4;
@@ -263,6 +263,21 @@ h1 em{font-style:italic;font-weight:420;color:var(--wine)}
 .story-static .story-fallback{display:block;max-width:420px;margin:0 auto}
 .story-fallback svg{width:100%;height:auto}
 .story-hint{font-size:11px;line-height:1.4;color:rgba(232,205,214,.6);text-align:center;margin-top:4px}
+.cycle-controls{display:flex;align-items:center;gap:12px;margin-top:12px}
+.cycle-play{flex:none;background:rgba(253,247,244,.1);color:#FDF7F4;border:1px solid rgba(253,247,244,.35);
+  border-radius:999px;padding:8px 16px;font:600 13px var(--sans,Inter,Arial,sans-serif);cursor:pointer}
+.cycle-play:hover{background:rgba(253,247,244,.18)}
+.cycle-controls input[type=range]{flex:1;accent-color:var(--ovulatory,#E8A87C);min-width:0}
+.cycle-day{flex:none;font-size:12.5px;font-weight:600;color:#FDF7F4;min-width:118px;text-align:right}
+.cycle-caption{font-size:13.5px;line-height:1.55;color:#F0DEE4;margin-top:10px;min-height:44px}
+.cycle-meters{display:flex;gap:22px;margin-top:8px;flex-wrap:wrap}
+.cycle-meter{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;color:rgba(232,205,214,.85)}
+.meter-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.cycle-meter .meter{width:92px;height:6px;border-radius:3px;background:rgba(253,247,244,.14);display:inline-block;overflow:hidden}
+.cycle-meter .meter i{display:block;height:100%;width:20%;border-radius:3px;transition:width .25s}
+#meterE{background:#7BC9A6}
+#meterP{background:#9B8EC4}
+@media (max-width:560px){.cycle-day{min-width:0}.cycle-caption{min-height:0}.cycle-play{padding:8px 12px}}
 @media (max-width:899px){
   .story-steps{margin-top:20px}
   #story3d{max-height:420px}
@@ -543,7 +558,6 @@ html.no-js .hero-orb{display:none}
       <li><a href="#privacy">The cycle</a></li>
       <li><a href="#features">Features</a></li>
       <li><a href="docs-html/README.html">Docs</a></li>
-      <li><a href="research.html">Research</a></li>
     </ul>
   </nav>
   <a class="nav-cta" href="apk.html">Get the beta
@@ -641,56 +655,72 @@ html.no-js .hero-orb{display:none}
             <span class="jt jt-a">Four phases,</span>
             <span class="jt jt-b">one rhythm<em>.</em></span>
           </h2>
-          <p class="journey-sub">A typical 28-day pattern, modelled — your real cycle will vary. The two curves outside the ring are typical estrogen (green) and progesterone (purple) shapes. Nothing here is measured; Sakhi estimates phases from your logged dates.</p>
+          <p class="journey-sub">A cartoon x-ray of what actually happens inside the body across a typical 28-day cycle — from egg release to the next period. Typical patterns, not measurements; real cycles vary, and Sakhi estimates phases from your logged dates.</p>
           <ol class="story-steps" aria-label="The four phases of a typical menstrual cycle">
             <li>
               <button type="button" class="story-step is-active" data-story-step="0" aria-current="step">
                 <span class="story-num">01</span>
-                <span class="story-body"><b>Menstrual · days 1–5</b><em>Your uterine lining sheds — that’s your period. Estrogen and progesterone are at their lowest and the lining disc shrinks away. Energy often dips and cramps are common; rest is a reasonable plan.</em></span>
+                <span class="story-body"><b>Menstrual · days 1–5</b><em>The thickened lining sheds and flows out through the cervix — that’s your period (watch the red lining shrink and droplets fall). Hormones are at their lowest; energy often dips with them.</em></span>
               </button>
             </li>
             <li>
               <button type="button" class="story-step" data-story-step="1">
                 <span class="story-num">02</span>
-                <span class="story-body"><b>Follicular · days 6–13</b><em>FSH nudges follicles in an ovary to grow (watch the green sphere swell). Estrogen climbs — the green curve rises — and rebuilds the lining. Many people feel energy and focus returning.</em></span>
+                <span class="story-body"><b>Follicular · days 6–13</b><em>Inside the ovary, a follicle grows around an egg (the green ball). Estrogen climbs and rebuilds the uterine lining, ready for a possible pregnancy. Many people feel energy returning.</em></span>
               </button>
             </li>
             <li>
               <button type="button" class="story-step" data-story-step="2">
                 <span class="story-num">03</span>
-                <span class="story-body"><b>Ovulation · around day 14</b><em>An LH surge (the orange flash) triggers the mature follicle to release its egg — see it travel out to the ring. The fertile window is the few days before plus ovulation day; here it is estimated from cycle length, never guaranteed.</em></span>
+                <span class="story-body"><b>Ovulation · around day 14</b><em>An LH surge (the orange flash) makes the follicle release its egg. The tube’s finger-like ends sweep it in, and it begins travelling down the tube. This is the peak of the fertile window — estimated, never guaranteed.</em></span>
               </button>
             </li>
             <li>
               <button type="button" class="story-step" data-story-step="3">
                 <span class="story-num">04</span>
-                <span class="story-body"><b>Luteal · days 16–28</b><em>The follicle becomes the corpus luteum and progesterone takes over (the purple curve) to maintain the lining. Without pregnancy both hormones fall at the end — and the cycle starts again. PMS symptoms can appear in this phase.</em></span>
+                <span class="story-body"><b>Luteal · days 16–28</b><em>The egg dissolves if not fertilised. The follicle becomes the corpus luteum and progesterone maintains the thick lining — then both hormones fall, and the lining starts to shed again. PMS symptoms can appear here.</em></span>
               </button>
             </li>
           </ol>
           <ul class="journey-legend" aria-hidden="true">
-            <li><i class="dot-you"></i>Day marker</li>
-            <li><i style="background:#7BC9A6"></i>Estrogen (typical)</li>
-            <li><i style="background:#9B8EC4"></i>Progesterone (typical)</li>
+            <li><i style="background:#D95F7E"></i>Uterine lining</li>
+            <li><i style="background:#7BC9A6"></i>Growing follicle</li>
+            <li><i style="background:#FFF3D6"></i>The egg</li>
           </ul>
         </div>
 
         <div class="journey-visual story-stage">
-          <canvas id="story3d" aria-label="Interactive 3D model of a typical menstrual cycle: four phase arcs, estrogen and progesterone curves, a growing follicle that releases an egg at ovulation, and a uterine lining that sheds and rebuilds."></canvas>
+          <canvas id="story3d" aria-label="Interactive cartoon 3D anatomy of a typical menstrual cycle: uterus with shedding and rebuilding lining, fallopian tubes, ovaries with a growing follicle, and an egg released at ovulation travelling down the tube."></canvas>
           <div class="story-fallback" aria-hidden="true">
-            <svg viewBox="0 0 240 240" role="presentation">
-              <g transform="rotate(-90 120 120)">
-                <circle cx="120" cy="120" r="82" fill="none" stroke="#C9A2B1" stroke-opacity=".35" stroke-width="6"/>
-                <circle cx="120" cy="120" r="82" fill="none" stroke="#C97B84" stroke-width="7" stroke-dasharray="92 423"/>
-                <circle cx="120" cy="120" r="82" fill="none" stroke="#7BC9A6" stroke-width="7" stroke-dasharray="147 368" stroke-dashoffset="-92"/>
-                <circle cx="120" cy="120" r="82" fill="none" stroke="#E8A87C" stroke-width="7" stroke-dasharray="37 478" stroke-dashoffset="-239"/>
-                <circle cx="120" cy="120" r="82" fill="none" stroke="#9B8EC4" stroke-width="7" stroke-dasharray="239 276" stroke-dashoffset="-276"/>
-              </g>
-              <circle cx="120" cy="120" r="26" fill="#C97B84" fill-opacity=".35"/>
-              <circle cx="120" cy="38" r="5" fill="#FDF7F4"/>
+            <svg viewBox="0 0 360 330" role="presentation">
+              <path d="M292 108 C262 88 238 92 222 116 C210 134 214 152 228 162" fill="none" stroke="#F0A8BC" stroke-width="9" stroke-linecap="round" opacity=".7"/>
+              <path d="M68 108 C98 88 122 92 138 116 C150 134 146 152 132 162" fill="none" stroke="#F0A8BC" stroke-width="9" stroke-linecap="round" opacity=".7"/>
+              <path d="M180 52 C138 52 124 100 134 146 C141 180 156 202 168 218 L192 218 C204 202 219 180 226 146 C236 100 222 52 180 52Z" fill="#F0A8BC" fill-opacity=".45"/>
+              <path d="M180 72 C148 72 138 108 146 146 C152 172 164 194 180 202 C196 194 208 172 214 146 C222 108 212 72 180 72Z" fill="#D95F7E" fill-opacity=".85"/>
+              <rect x="172" y="216" width="16" height="18" rx="6" fill="#DE8FA5"/>
+              <path d="M170 234 L190 234 L198 292 L162 292 Z" fill="#D98CA3"/>
+              <ellipse cx="76" cy="172" rx="30" ry="21" fill="#F6C79A"/>
+              <ellipse cx="284" cy="172" rx="30" ry="21" fill="#F6C79A"/>
+              <circle cx="272" cy="160" r="11" fill="#7BC9A6"/>
+              <circle cx="246" cy="128" r="5" fill="#FFF3D6"/>
+              <text x="180" y="34" text-anchor="middle" fill="#FDF7F4" font-size="13" font-family="Inter,Arial">Fallopian tube</text>
+              <text x="62" y="120" text-anchor="middle" fill="#FDF7F4" font-size="13" font-family="Inter,Arial">Ovary</text>
+              <text x="298" y="120" text-anchor="middle" fill="#FDF7F4" font-size="13" font-family="Inter,Arial">Ovary</text>
+              <text x="180" y="140" text-anchor="middle" fill="#FDF7F4" font-size="13" font-family="Inter,Arial">Uterus</text>
+              <text x="180" y="312" text-anchor="middle" fill="#FDF7F4" font-size="13" font-family="Inter,Arial">Cervix → vagina</text>
             </svg>
           </div>
-          <p class="story-hint">Tap a phase to jump to it. A typical 28-day model — real cycles vary, and nothing here is measured.</p>
+          <div class="cycle-controls">
+            <button type="button" id="cyclePlay" class="cycle-play" aria-pressed="false">▶ Play the cycle</button>
+            <input type="range" id="cycleDay" min="1" max="28" step="0.1" value="3" aria-label="Cycle day" />
+            <span id="cycleDayLabel" class="cycle-day">Day 3 · Menstrual</span>
+          </div>
+          <p id="cycleCaption" class="cycle-caption" aria-live="polite">Period days: the thickened lining sheds and flows out through the cervix. Estrogen and progesterone are low.</p>
+          <div class="cycle-meters" aria-hidden="true">
+            <span class="cycle-meter"><i class="meter-dot" style="background:#7BC9A6"></i>Estrogen<span class="meter"><i id="meterE"></i></span></span>
+            <span class="cycle-meter"><i class="meter-dot" style="background:#9B8EC4"></i>Progesterone<span class="meter"><i id="meterP"></i></span></span>
+          </div>
+          <p class="story-hint">Press play, drag the day slider, or tap a phase. A typical 28-day model — real cycles vary, and nothing here is measured.</p>
         </div>
       </div>
     </div>
