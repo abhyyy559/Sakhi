@@ -29,7 +29,7 @@
 <script src="vendor/gsap.min.js" defer></script>
 <script src="vendor/ScrollTrigger.min.js" defer></script>
 <script src="vendor/three.min.js" defer></script>
-<script src="sakhi-story.js?v=3" defer></script>
+<script src="sakhi-story.js?v=4" defer></script>
 <style>
 :root{
   --paper:#FDF7F4;
@@ -97,8 +97,8 @@ a{color:inherit}
 .logo-mark::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--paper)}
 .logo b{font-family:var(--serif);font-weight:500;font-size:25px;letter-spacing:-.01em}
 .nav-links{display:flex;gap:26px;list-style:none}
-.nav-links a{text-decoration:none;font-size:14px;font-weight:500;color:var(--muted);transition:color .2s}
-.nav-links a:hover{color:var(--ink)}
+.nav-links a{text-decoration:none;font-size:14px;font-weight:500;color:var(--muted);padding:8px 14px;border-radius:999px;transition:color .2s,background .18s}
+.nav-links a:hover{color:var(--ink);background:rgba(253,247,244,.08)}
 .nav-cta{display:inline-flex;align-items:center;gap:7px;text-decoration:none;font-size:14px;font-weight:600;
   color:var(--on-solid);background:var(--solid);padding:11px 18px;border-radius:999px;
   transition:transform .2s,background .2s}
@@ -540,11 +540,8 @@ html.no-js .hero-orb{display:none}
   <a class="logo" href="#" aria-label="Sakhi home"><img src="assets/motion/design/app-icon-rounded.png" alt="Sakhi" width="28" height="28" style="border-radius:7px;vertical-align:middle" /><b aria-label="Sakhi">Sakh<span class="logo-i">ı</span></b></a>
   <nav aria-label="Main">
     <ul class="nav-links">
-      <li><a href="#phases">Your cycle</a></li>
+      <li><a href="#privacy">The cycle</a></li>
       <li><a href="#features">Features</a></li>
-      <li><a href="#privacy">Privacy</a></li>
-      <li><a href="#roadmap">Roadmap</a></li>
-      <li><a href="#never">Our promise</a></li>
       <li><a href="docs-html/README.html">Docs</a></li>
       <li><a href="research.html">Research</a></li>
     </ul>
@@ -564,7 +561,7 @@ html.no-js .hero-orb{display:none}
         <h1 id="hero-title">Your cycle,<br /><em>held close.</em></h1>
         <p class="hero-sub">Sakhi learns your rhythm and keeps it where it belongs — <strong>on your phone</strong>. Predictions, gentle reminders and phase-aware insights. No account, no cloud by default, nothing to sell.</p>
         <div class="hero-ctas">
-          <a class="btn btn-primary" href="#phases">See how it works
+          <a class="btn btn-primary" href="#privacy">See the cycle in 3D
             <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h9M8.5 3.5 13 8l-4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </a>
           <a class="btn btn-ghost" href="apk.html">Get the beta APK</a>
@@ -639,60 +636,61 @@ html.no-js .hero-orb{display:none}
     <div class="journey-pin">
       <div class="wrap journey-layout">
         <div class="journey-copy">
-          <p class="band-label">The journey of one data point</p>
+          <p class="band-label">A typical menstrual cycle, in 3D</p>
           <h2 class="journey-title" id="privacy-title">
-            <span class="jt jt-a">Most trackers send it away.</span>
-            <span class="jt jt-b">Sakhi keeps it here<em>.</em></span>
+            <span class="jt jt-a">Four phases,</span>
+            <span class="jt jt-b">one rhythm<em>.</em></span>
           </h2>
-          <p class="journey-sub">No account. No cloud sync. No analytics. Your cycle is computed and stored on your device — there is nowhere else for it to go.</p>
-          <ol class="story-steps" aria-label="What happens to one data point">
+          <p class="journey-sub">A typical 28-day pattern, modelled — your real cycle will vary. The two curves outside the ring are typical estrogen (green) and progesterone (purple) shapes. Nothing here is measured; Sakhi estimates phases from your logged dates.</p>
+          <ol class="story-steps" aria-label="The four phases of a typical menstrual cycle">
             <li>
               <button type="button" class="story-step is-active" data-story-step="0" aria-current="step">
                 <span class="story-num">01</span>
-                <span class="story-body"><b>You log it</b><em>Period start, flow, mood, energy, sleep, symptoms — one tap on the day it happens. The entry is written to an encrypted database that lives only on this phone. That bright point on the ring is your data point, joining the four phases around it.</em></span>
+                <span class="story-body"><b>Menstrual · days 1–5</b><em>Your uterine lining sheds — that’s your period. Estrogen and progesterone are at their lowest and the lining disc shrinks away. Energy often dips and cramps are common; rest is a reasonable plan.</em></span>
               </button>
             </li>
             <li>
               <button type="button" class="story-step" data-story-step="1">
                 <span class="story-num">02</span>
-                <span class="story-body"><b>Sakhi computes</b><em>Right here on the device, your logged days become cycle day, current phase, next-period and fertile-window estimates, plus the ranked insights and patterns on the Insights screen. The point travels the ring as the phases light up — a model built from your own dates, not a measurement.</em></span>
+                <span class="story-body"><b>Follicular · days 6–13</b><em>FSH nudges follicles in an ovary to grow (watch the green sphere swell). Estrogen climbs — the green curve rises — and rebuilds the lining. Many people feel energy and focus returning.</em></span>
               </button>
             </li>
             <li>
               <button type="button" class="story-step" data-story-step="2">
                 <span class="story-num">03</span>
-                <span class="story-body"><b>It gets sealed</b><em>At rest, everything sits in an encrypted database. The key is generated per-install and held by Android Keystore on this phone — Sakhi has no copy of it, and there is no server-side key to lose, leak, or be compelled to hand over. The point spirals into the seal at the centre.</em></span>
+                <span class="story-body"><b>Ovulation · around day 14</b><em>An LH surge (the orange flash) triggers the mature follicle to release its egg — see it travel out to the ring. The fertile window is the few days before plus ovulation day; here it is estimated from cycle length, never guaranteed.</em></span>
               </button>
             </li>
             <li>
               <button type="button" class="story-step" data-story-step="3">
                 <span class="story-num">04</span>
-                <span class="story-body"><b>Nothing is sent</b><em>No account, no cloud sync, no analytics, no ads. The ghost cloud is every other tracker’s architecture — Sakhi deliberately has no copy of it, so there is nowhere for your data to go. The only outbound path is the optional partner mode you switch on yourself, over your own Wi-Fi.</em></span>
+                <span class="story-body"><b>Luteal · days 16–28</b><em>The follicle becomes the corpus luteum and progesterone takes over (the purple curve) to maintain the lining. Without pregnancy both hormones fall at the end — and the cycle starts again. PMS symptoms can appear in this phase.</em></span>
               </button>
             </li>
           </ol>
           <ul class="journey-legend" aria-hidden="true">
-            <li><i class="dot-you"></i>Your data</li>
-            <li><i class="dot-seal"></i>The seal</li>
-            <li><i class="dot-card"></i>Your insights — kept here too</li>
+            <li><i class="dot-you"></i>Day marker</li>
+            <li><i style="background:#7BC9A6"></i>Estrogen (typical)</li>
+            <li><i style="background:#9B8EC4"></i>Progesterone (typical)</li>
           </ul>
         </div>
 
         <div class="journey-visual story-stage">
-          <canvas id="story3d" aria-label="Interactive 3D ring of four cycle phases. A data point travels into a sealed centre while a cloud fades away."></canvas>
+          <canvas id="story3d" aria-label="Interactive 3D model of a typical menstrual cycle: four phase arcs, estrogen and progesterone curves, a growing follicle that releases an egg at ovulation, and a uterine lining that sheds and rebuilds."></canvas>
           <div class="story-fallback" aria-hidden="true">
             <svg viewBox="0 0 240 240" role="presentation">
-              <circle cx="120" cy="120" r="86" fill="none" stroke="#C97B84" stroke-width="7" stroke-dasharray="122 418"/>
-              <circle cx="120" cy="120" r="86" fill="none" stroke="#7BC9A6" stroke-width="7" stroke-dasharray="122 418" stroke-dashoffset="-135"/>
-              <circle cx="120" cy="120" r="86" fill="none" stroke="#E8A87C" stroke-width="7" stroke-dasharray="122 418" stroke-dashoffset="-270"/>
-              <circle cx="120" cy="120" r="86" fill="none" stroke="#9B8EC4" stroke-width="7" stroke-dasharray="122 418" stroke-dashoffset="-405"/>
-              <circle cx="120" cy="120" r="32" fill="none" stroke="#FDF7F4" stroke-opacity=".55" stroke-width="1.4"/>
-              <rect x="112" y="115" width="16" height="12" rx="2" fill="#FDF7F4"/>
-              <path d="M115 115v-3a5 5 0 0 1 10 0v3" fill="none" stroke="#FDF7F4" stroke-width="2"/>
-              <circle cx="198" cy="120" r="5" fill="#E8A87C"/>
+              <g transform="rotate(-90 120 120)">
+                <circle cx="120" cy="120" r="82" fill="none" stroke="#C9A2B1" stroke-opacity=".35" stroke-width="6"/>
+                <circle cx="120" cy="120" r="82" fill="none" stroke="#C97B84" stroke-width="7" stroke-dasharray="92 423"/>
+                <circle cx="120" cy="120" r="82" fill="none" stroke="#7BC9A6" stroke-width="7" stroke-dasharray="147 368" stroke-dashoffset="-92"/>
+                <circle cx="120" cy="120" r="82" fill="none" stroke="#E8A87C" stroke-width="7" stroke-dasharray="37 478" stroke-dashoffset="-239"/>
+                <circle cx="120" cy="120" r="82" fill="none" stroke="#9B8EC4" stroke-width="7" stroke-dasharray="239 276" stroke-dashoffset="-276"/>
+              </g>
+              <circle cx="120" cy="120" r="26" fill="#C97B84" fill-opacity=".35"/>
+              <circle cx="120" cy="38" r="5" fill="#FDF7F4"/>
             </svg>
           </div>
-          <p class="story-hint">Tap a step to replay that stage — log, compute, seal, never sent. The ring is a model, not a measurement.</p>
+          <p class="story-hint">Tap a phase to jump to it. A typical 28-day model — real cycles vary, and nothing here is measured.</p>
         </div>
       </div>
     </div>

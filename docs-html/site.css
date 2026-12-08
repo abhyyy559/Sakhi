@@ -44,7 +44,18 @@ footer a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--li
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 /* theme + mobile menu controls (present on every page) */
-.nav{position:relative}
+/* sticky blurred bar: always reachable, links are pills with a clear
+   current-page state, and the beta download is a solid CTA */
+.nav{position:sticky;top:0;z-index:60;min-height:64px;padding-top:10px;padding-bottom:10px;
+  background:var(--paper);background:color-mix(in srgb,var(--paper) 86%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.nav-links{gap:6px}
+.nav-links a{padding:8px 14px;border-radius:999px;font-weight:500;transition:background .18s,color .18s}
+.nav-links a:hover{background:var(--paper-2)}
+.nav-links a.is-active,.nav-links a[aria-current="page"]{background:var(--paper-2);color:var(--ink);font-weight:600}
+.nav-cta{display:inline-flex;align-items:center;gap:7px;text-decoration:none;font-size:13.5px;font-weight:600;
+  background:var(--solid);color:var(--on-solid);padding:9px 16px;border-radius:999px;transition:background .18s}
+.nav-cta:hover{background:var(--solid-hover)}
 .nav-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
 .theme-toggle,.menu-toggle,.docs-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;
   min-height:38px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);
@@ -63,8 +74,10 @@ footer a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--li
 
 @media (max-width:899px){
   .nav-links{display:none;position:absolute;top:100%;left:0;right:0;z-index:30;flex-direction:column;
-    gap:12px;padding:16px 20px;background:var(--paper);border-bottom:1px solid var(--line)}
+    gap:6px;padding:12px 16px 16px;background:var(--paper);border-bottom:1px solid var(--line);
+    box-shadow:0 18px 32px rgba(36,19,24,.10)}
   .nav.is-open .nav-links{display:flex}
+  .nav-links a{display:block;padding:11px 14px}
   .menu-toggle{display:inline-flex}
 }
 /* docs: no inner scrollbar, no clipped labels, mobile sidebar drawer */

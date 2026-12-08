@@ -1,11 +1,16 @@
-/* Sakhi — "one data point" story.
+/* Sakhi — "a typical menstrual cycle, in 3D".
  *
- * A small, self-contained Three.js scene: four phase arcs, one data point,
- * a seal at the centre, and a ghost cloud that fades out. Four step buttons
- * drive it; it also advances once while visible, then stops learning nothing.
+ * A small, self-contained Three.js model of a typical 28-day menstrual
+ * cycle: four proportional phase arcs (menstrual, follicular, ovulation,
+ * luteal), a day marker travelling the ring, estrogen and progesterone
+ * curves riding outside it, a follicle that grows, releases an egg at
+ * ovulation, then becomes the corpus luteum, and a uterine lining disc
+ * that sheds, rebuilds, and thins again. Four phase buttons drive it; it
+ * also advances once while visible, then stops.
  *
- * No network, no analytics, no external assets. Falls back to a static SVG
- * when WebGL is missing or the user prefers reduced motion.
+ * Education, not measurement: a typical pattern, honestly labelled. Real
+ * cycles vary. No network, no analytics, no external assets. Falls back
+ * to a static SVG when WebGL is missing or the user prefers reduced motion.
  */
 (function () {
   var canvas = document.getElementById('story3d');
@@ -43,7 +48,7 @@
 
   var scene = new THREE.Scene();
   var camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-  camera.position.set(0, 0.55, 7.4);
+  camera.position.set(0, 0.55, 9);
 
   var root = new THREE.Group();
   root.rotation.x = -0.52;
@@ -67,19 +72,78 @@
   }
   readTokens();
 
-  var order = ['menstrual', 'follicular', 'ovulatory', 'luteal'];
+  // ---- cycle model -------------------------------------------------------
+  var R = 2.2;
+  var PHASES = [
+    { key: 'menstrual', label: 'Menstrual', days: 'days 1–5', start: 1, len: 5, mid: 3 },
+    { key: 'follicular', label: 'Follicular', days: 'days 6–13', start: 6, len: 8, mid: 9.5 },
+    { key: 'ovulatory', label: 'Ovulation', days: 'around day 14', start: 14, len: 2, mid: 14.5 },
+    { key: 'luteal', label: 'Luteal', days: 'days 16–28', start: 16, len: 13, mid: 22 }
+  ];
+  // Day the traveller rests at for each phase step.
+  var stepDays = [3, 9.5, 14.5, 22];
+  // Typical hormone shapes (normalised 0..1), control points [day, value].
+  var ESTROGEN = [[1, .15], [5, .18], [8, .42], [11, .68], [13, .9], [14, .97], [16, .55], [19, .5], [22, .6], [25, .45], [28, .16]];
+  var PROGESTERONE = [[1, .08], [5, .06], [13, .1], [15, .25], [18, .85], [21, .95], [24, .8], [27, .35], [28, .12]];
+
+  function angleForDay(d) {
+    return -Math.PI / 2 + ((d - 1) / 28) * Math.PI * 2;
+  }
+
+  // Smooth keyframe interpolation (cosine ease between control points).
+  function track(day, points) {
+    if (day <= points[0][0]) return points[0][1];
+    for (var i = 1; i < points.length; i++) {
+      if (day <= points[i][0]) {
+        var d0 = points[i - 1][0], v0 = points[i - 1][1];
+        var d1 = points[i][0], v1 = points[i][1];
+        var t = (day - d0) / (d1 - d0);
+        var s = (1 - Math.cos(t * Math.PI)) / 2;
+        return v0 + (v1 - v0) * s;
+      }
+    }
+    return points[points.length - 1][1];
+  }
+
+  function ringPoint(day, radius, z) {
+    var a = angleForDay(day);
+    return new THREE.Vector3(Math.cos(a) * radius, Math.sin(a) * radius, z || 0);
+  }
+
   var segments = [];
-  var guide, dot, dotGlow, seal, sealGlow, cloud, cloudLine, particles;
-  var trail, coreDisc, cards = [];
-  // Per-step base tilt of the whole ring (radians on X): the camera drifts
-  // a little at each stage so steps feel like chapters, never hard cuts.
-  var stepTilts = [-0.52, -0.66, -0.46, -0.56];
+  var dot, dotGlow, lining, follicle, egg, lhGlow;
+  var eCurve, pCurve, eMarker, pMarker, particles;
+  var labelSprites = [];
+
+  function makeLabel(text, colorHex) {
+    var c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 128;
+    var ctx = c.getContext('2d');
+    ctx.font = '600 54px Inter, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(text, 256, 64);
+    var tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 4;
+    var spr = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: tex,
+        color: new THREE.Color(colorHex),
+        transparent: true,
+        opacity: 0.9,
+        depthWrite: false
+      })
+    );
+    spr.scale.set(1.45, 0.36, 1);
+    return spr;
+  }
 
   function build() {
-    var R = 2.2;
-
-    guide = new THREE.Mesh(
-      new THREE.TorusGeometry(R, 0.006, 6, 180),
+    // guide ring
+    var guide = new THREE.Mesh(
+      new THREE.TorusGeometry(R, 0.006, 6, 200),
       new THREE.MeshBasicMaterial({
         color: new THREE.Color(palette.onSolid),
         transparent: true,
@@ -88,64 +152,129 @@
     );
     root.add(guide);
 
-    order.forEach(function (key, i) {
+    // proportional phase arcs
+    PHASES.forEach(function (ph) {
+      var arc = (ph.len / 28) * Math.PI * 2 - 0.05;
       var mat = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(palette[key]),
+        color: new THREE.Color(palette[ph.key]),
         transparent: true,
         opacity: 0.4
       });
-      var mesh = new THREE.Mesh(
-        new THREE.TorusGeometry(R, 0.032, 8, 96, Math.PI / 2 - 0.1),
-        mat
-      );
-      mesh.rotation.z = i * (Math.PI / 2) + 0.05;
+      var mesh = new THREE.Mesh(new THREE.TorusGeometry(R, 0.034, 8, 96, arc), mat);
+      mesh.rotation.z = angleForDay(ph.start);
+      mesh.userData.phase = ph.key;
       root.add(mesh);
       segments.push(mesh);
     });
 
-    // hour ticks, so the ring reads as a cycle rather than a logo
+    // day ticks (28), longer at phase starts
     var tickMat = new THREE.MeshBasicMaterial({
       color: new THREE.Color(palette.onSolid),
       transparent: true,
       opacity: 0.22
     });
-    for (var i = 0; i < 28; i++) {
-      var a = (i / 28) * Math.PI * 2;
+    var phaseStarts = { 1: 1, 6: 1, 14: 1, 16: 1 };
+    for (var i = 1; i <= 28; i++) {
+      var a = angleForDay(i);
       var tick = new THREE.Mesh(
-        new THREE.BoxGeometry(0.012, i % 7 === 0 ? 0.13 : 0.06, 0.012),
+        new THREE.BoxGeometry(0.012, phaseStarts[i] ? 0.14 : 0.06, 0.012),
         tickMat
       );
-      tick.position.set(Math.cos(a) * (R + 0.18), Math.sin(a) * (R + 0.18), 0);
+      tick.position.set(Math.cos(a) * (R + 0.16), Math.sin(a) * (R + 0.16), 0);
       tick.rotation.z = a - Math.PI / 2;
       root.add(tick);
     }
 
-    // phase core: a soft radial glow behind the seal (canvas-generated
-    // gradient sprite — no hard disc edge) that takes the colour of the
-    // phase the point is currently travelling through
-    var glowCanvas = document.createElement('canvas');
-    glowCanvas.width = glowCanvas.height = 128;
-    var gctx = glowCanvas.getContext('2d');
-    var grad = gctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.55, 'rgba(255,255,255,0.45)');
-    grad.addColorStop(1, 'rgba(255,255,255,0)');
-    gctx.fillStyle = grad;
-    gctx.fillRect(0, 0, 128, 128);
-    coreDisc = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: new THREE.CanvasTexture(glowCanvas),
+    // hormone curves riding outside the ring
+    function hormoneTube(points, baseOffset) {
+      var pts = [];
+      for (var d = 1; d <= 28; d++) {
+        pts.push(ringPoint(d, R + baseOffset + track(d, points) * 0.55, 0));
+      }
+      var curve = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.6);
+      return new THREE.TubeGeometry(curve, 220, 0.014, 6, true);
+    }
+    eCurve = new THREE.Mesh(
+      hormoneTube(ESTROGEN, 0.3),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(palette.follicular),
+        transparent: true,
+        opacity: 0.85
+      })
+    );
+    root.add(eCurve);
+    pCurve = new THREE.Mesh(
+      hormoneTube(PROGESTERONE, 1.02),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(palette.luteal),
+        transparent: true,
+        opacity: 0.85
+      })
+    );
+    root.add(pCurve);
+
+    // hormone markers riding the curves at the current day
+    eMarker = new THREE.Mesh(
+      new THREE.SphereGeometry(0.05, 16, 16),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(palette.onSolid) })
+    );
+    root.add(eMarker);
+    pMarker = new THREE.Mesh(
+      new THREE.SphereGeometry(0.05, 16, 16),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(palette.luteal) })
+    );
+    root.add(pMarker);
+
+    // LH-surge flash at the ovulation point of the estrogen curve
+    lhGlow = new THREE.Mesh(
+      new THREE.SphereGeometry(0.1, 18, 18),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(palette.ovulatory),
+        transparent: true,
+        opacity: 0
+      })
+    );
+    lhGlow.position.copy(ringPoint(14, R + 0.3 + track(14, ESTROGEN) * 0.55, 0.05));
+    root.add(lhGlow);
+
+    // uterine lining: sheds, rebuilds, thins
+    lining = new THREE.Mesh(
+      new THREE.CircleGeometry(0.95, 48),
+      new THREE.MeshBasicMaterial({
         color: new THREE.Color(palette.menstrual),
         transparent: true,
-        opacity: 0.14,
+        opacity: 0.5,
         depthWrite: false
       })
     );
-    coreDisc.scale.set(2.5, 2.5, 1);
-    coreDisc.position.z = -0.12;
-    root.add(coreDisc);
+    lining.position.z = -0.06;
+    root.add(lining);
 
-    // the data point
+    // follicle, upper-right of centre; grows, releases, becomes corpus luteum
+    follicle = new THREE.Mesh(
+      new THREE.SphereGeometry(0.5, 24, 24),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(palette.follicular),
+        transparent: true,
+        opacity: 0.9
+      })
+    );
+    follicle.position.set(0.52, 0.6, 0.12);
+    root.add(follicle);
+
+    // the egg, released at ovulation
+    egg = new THREE.Mesh(
+      new THREE.SphereGeometry(0.1, 18, 18),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(palette.onSolid),
+        transparent: true,
+        opacity: 0
+      })
+    );
+    egg.position.copy(follicle.position);
+    root.add(egg);
+
+    // the day traveller on the ring
     dot = new THREE.Mesh(
       new THREE.SphereGeometry(0.095, 24, 24),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(palette.onSolid) })
@@ -161,171 +290,21 @@
     root.add(dot);
     root.add(dotGlow);
 
-    // trail: the logged days behind the point, strung along the ring
-    var trailPos = new Float32Array(28 * 3);
-    var trailGeo = new THREE.BufferGeometry();
-    trailGeo.setAttribute(
-      'position',
-      new THREE.BufferAttribute(trailPos, 3).setUsage(THREE.DynamicDrawUsage)
-    );
-    trail = new THREE.Points(
-      trailGeo,
-      new THREE.PointsMaterial({
-        color: new THREE.Color(palette.onSolid),
-        size: 0.055,
-        transparent: true,
-        opacity: 0.5,
-        depthWrite: false
-      })
-    );
-    root.add(trail);
-
-    // central seal
-    seal = new THREE.Group();
-    var ring1 = new THREE.Mesh(
-      new THREE.TorusGeometry(0.62, 0.022, 8, 96),
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(palette.faint),
-        transparent: true,
-        opacity: 0.8
-      })
-    );
-    var ring2 = new THREE.Mesh(
-      new THREE.TorusGeometry(0.44, 0.012, 6, 96),
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(palette.onSolid),
-        transparent: true,
-        opacity: 0.35
-      })
-    );
-    seal.add(ring1);
-    seal.add(ring2);
-    // padlock body + shackle
-    var body = new THREE.Mesh(
-      new THREE.BoxGeometry(0.26, 0.2, 0.06),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(palette.onSolid) })
-    );
-    body.position.y = -0.06;
-    seal.add(body);
-    var shackle = new THREE.Mesh(
-      new THREE.TorusGeometry(0.095, 0.022, 8, 40, Math.PI),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(palette.onSolid) })
-    );
-    shackle.position.y = 0.06;
-    seal.add(shackle);
-    root.add(seal);
-
-    sealGlow = new THREE.Mesh(
-      new THREE.TorusGeometry(0.92, 0.008, 6, 96),
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(palette.menstrual),
-        transparent: true,
-        opacity: 0
-      })
-    );
-    root.add(sealGlow);
-
-    // ghost cloud, only ever decorative: it fades to nothing
-    cloud = new THREE.Group();
-    var cloudMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(palette.faint),
-      transparent: true,
-      opacity: 0.22
-    });
-    [
-      [0, 0, 0, 0.34],
-      [0.36, 0.06, 0, 0.26],
-      [-0.36, 0.02, 0, 0.24],
-      [0.1, 0.22, 0, 0.24]
-    ].forEach(function (p) {
-      var s = new THREE.Mesh(new THREE.SphereGeometry(p[3], 18, 18), cloudMat);
-      s.position.set(p[0], p[1], p[2]);
-      cloud.add(s);
-    });
-    cloud.position.set(3.02, 0.5, -0.6);
-    root.add(cloud);
-
-    var pts = [
-      new THREE.Vector3(2.25, 0.2, 0),
-      new THREE.Vector3(2.72, 0.42, -0.3),
-      new THREE.Vector3(2.9, 0.5, -0.55)
-    ];
-    var lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
-    cloudLine = new THREE.Line(
-      lineGeo,
-      new THREE.LineDashedMaterial({
-        color: new THREE.Color(palette.faint),
-        dashSize: 0.08,
-        gapSize: 0.09,
-        transparent: true,
-        opacity: 0.35
-      })
-    );
-    cloudLine.computeLineDistances();
-    root.add(cloudLine);
-
-    // insight cards: what the compute step builds from your days. Three
-    // quiet cards float just outside the ring from step 02 on, each with a
-    // phase-coloured spine. They never leave the ring's orbit — computed
-    // here, shown here, kept here.
-    var cardDefs = [
-      { pos: [-2.32, 1.28, -0.2], phase: 'follicular', spin: 0.1 },
-      { pos: [2.38, 1.16, -0.2], phase: 'ovulatory', spin: -0.08 },
-      { pos: [0.35, -2.28, -0.2], phase: 'luteal', spin: 0.04 }
-    ];
-    cardDefs.forEach(function (def, ci) {
-      var card = new THREE.Group();
-      var face = new THREE.Mesh(
-        new THREE.BoxGeometry(0.86, 0.54, 0.045),
-        new THREE.MeshBasicMaterial({
-          color: new THREE.Color(palette.onSolid),
-          transparent: true,
-          opacity: 0
-        })
-      );
-      var spine = new THREE.Mesh(
-        new THREE.BoxGeometry(0.09, 0.54, 0.055),
-        new THREE.MeshBasicMaterial({
-          color: new THREE.Color(palette[def.phase]),
-          transparent: true,
-          opacity: 0
-        })
-      );
-      spine.position.x = -0.385;
-      var line1 = new THREE.Mesh(
-        new THREE.BoxGeometry(0.52, 0.055, 0.05),
-        new THREE.MeshBasicMaterial({
-          color: new THREE.Color(palette.menstrual),
-          transparent: true,
-          opacity: 0
-        })
-      );
-      line1.position.set(0.06, 0.1, 0.002);
-      var line2 = new THREE.Mesh(
-        new THREE.BoxGeometry(0.38, 0.05, 0.05),
-        new THREE.MeshBasicMaterial({
-          color: new THREE.Color(palette.menstrual),
-          transparent: true,
-          opacity: 0
-        })
-      );
-      line2.position.set(-0.01, -0.08, 0.002);
-      card.add(face);
-      card.add(spine);
-      card.add(line1);
-      card.add(line2);
-      card.position.set(def.pos[0], def.pos[1], def.pos[2]);
-      card.rotation.z = def.spin;
-      card.userData = { baseY: def.pos[1], phaseOff: ci * 2.1, spin: def.spin, phase: def.phase };
-      root.add(card);
-      cards.push(card);
+    // phase labels just inside the ring
+    PHASES.forEach(function (ph) {
+      var spr = makeLabel(ph.label, palette[ph.key]);
+      var p = ringPoint(ph.mid, 1.72, 0.1);
+      spr.position.copy(p);
+      spr.userData.phase = ph.key;
+      root.add(spr);
+      labelSprites.push(spr);
     });
 
     // dust (fewer points on small screens so phones stay smooth)
     var N = window.innerWidth < 680 ? 240 : 520;
     var pos = new Float32Array(N * 3);
     for (var j = 0; j < N; j++) {
-      var r = 2.8 + Math.random() * 2.6;
+      var r = 3.1 + Math.random() * 2.4;
       var t = Math.random() * Math.PI * 2;
       pos[j * 3] = Math.cos(t) * r;
       pos[j * 3 + 1] = Math.sin(t) * r * 0.62;
@@ -348,27 +327,25 @@
   build();
 
   function paint() {
-    if (segments[0]) {
-      segments[0].material.color.set(palette.menstrual);
-      segments[1].material.color.set(palette.follicular);
-      segments[2].material.color.set(palette.ovulatory);
-      segments[3].material.color.set(palette.luteal);
-    }
+    segments.forEach(function (m) {
+      m.material.color.set(palette[m.userData.phase]);
+    });
+    if (eCurve) eCurve.material.color.set(palette.follicular);
+    if (pCurve) pCurve.material.color.set(palette.luteal);
+    if (pMarker) pMarker.material.color.set(palette.luteal);
+    if (lhGlow) lhGlow.material.color.set(palette.ovulatory);
+    if (lining) lining.material.color.set(palette.menstrual);
     if (dot) dot.material.color.set(palette.onSolid);
     if (dotGlow) dotGlow.material.color.set(palette.onSolid);
     if (particles) particles.material.color.set(palette.faint);
-    if (sealGlow) sealGlow.material.color.set(palette.menstrual);
-    if (trail) trail.material.color.set(palette.onSolid);
-    cards.forEach(function (card) {
-      card.children[1].material.color.set(palette[card.userData.phase]);
-      card.children[2].material.color.set(palette.faint);
-      card.children[3].material.color.set(palette.faint);
+    labelSprites.forEach(function (s) {
+      s.material.color.set(palette[s.userData.phase]);
     });
   }
 
-  // step state
-  var step = 0;          // integer target
-  var current = 0;       // eased float
+  // ---- step state ---------------------------------------------------------
+  var step = 0;
+  var currentDay = stepDays[0];
   var autoTimer = null;
   var userTookOver = false;
   var visible = false;
@@ -396,7 +373,7 @@
         return;
       }
       setStep(step + 1, false);
-    }, 3600);
+    }, 4200);
   }
   function stopAuto() {
     if (autoTimer) {
@@ -409,7 +386,7 @@
     btn.addEventListener('click', function () { setStep(idx, true); });
   });
 
-  // pointer parallax, gentle and clamped
+  // pointer parallax, gentle and clamped (fine pointers only)
   var pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   function onMove(e) {
     var r = canvas.getBoundingClientRect();
@@ -418,7 +395,6 @@
     pointer.tx = Math.max(-0.5, Math.min(0.5, px));
     pointer.ty = Math.max(-0.4, Math.min(0.4, py));
   }
-  // parallax only where a precise pointer exists (not touch-only phones)
   if (window.matchMedia('(pointer:fine)').matches) {
     canvas.addEventListener('pointermove', onMove, { passive: true });
   }
@@ -429,10 +405,10 @@
 
   // Aspect-aware framing: the stage column can be near-square or portrait,
   // so the camera distance grows as the canvas narrows. EXTENT is the
-  // half-size that must always fit (ring 2.2 + ticks + cards at ~2.8);
-  // with fov 38 the visible half-height at distance z is z*tan(19deg).
-  var EXTENT = 3.05;
-  var frameZ = EXTENT / Math.tan((38 * Math.PI) / 360);
+  // half-size that must always fit (progesterone curve reaches ~3.8).
+  var EXTENT = 3.95;
+  var HALF_FOV_TAN = Math.tan((38 * Math.PI) / 360);
+  var frameZ = EXTENT / HALF_FOV_TAN;
   var framedOnce = false;
   function resize() {
     var w = canvas.clientWidth || 480;
@@ -440,7 +416,7 @@
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    frameZ = EXTENT / Math.tan((38 * Math.PI) / 360) / Math.min(1, camera.aspect);
+    frameZ = (EXTENT / HALF_FOV_TAN) / Math.min(1, camera.aspect);
     if (!framedOnce) {
       framedOnce = true;
       camera.position.z = frameZ;
@@ -457,6 +433,14 @@
   var raf = 0;
   var _cA = new THREE.Color();
   var _cB = new THREE.Color();
+  var eggTarget = ringPoint(14, R, 0.1);
+
+  function phaseIndexForDay(day) {
+    for (var i = PHASES.length - 1; i >= 0; i--) {
+      if (day >= PHASES[i].start) return i;
+    }
+    return 0;
+  }
 
   function frame() {
     if (!visible || document.hidden) {
@@ -464,109 +448,75 @@
       return;
     }
     var t = clock.getElapsedTime();
-    var ease = 0.055;
-    current += (step - current) * ease;
-    if (Math.abs(step - current) < 0.001) current = step;
 
-    // dot: orbit, then spiral into the seal
-    var span = Math.max(0, current);
-    var angle = -Math.PI / 2 + span * 1.22 * Math.PI + t * 0.06;
-    var radius = current < 1 ? 2.2 : 2.2 * Math.max(0, 1 - (current - 1));
-    dot.position.set(
-      Math.cos(angle) * radius,
-      Math.sin(angle) * radius,
-      0.02
-    );
-    dotGlow.position.copy(dot.position);
+    // ease the traveller toward the step's day
+    var target = stepDays[step];
+    currentDay += (target - currentDay) * 0.045;
+    if (Math.abs(target - currentDay) < 0.01) currentDay = target;
+    var day = currentDay;
+    var phaseIdx = phaseIndexForDay(day);
+
+    // traveller on the ring
+    var dp = ringPoint(day, R, 0.02);
+    dot.position.copy(dp);
+    dotGlow.position.copy(dp);
     dot.scale.setScalar(1 + Math.sin(t * 2.4) * 0.07);
     dotGlow.scale.setScalar(1 + Math.sin(t * 2.4) * 0.12);
 
-    // trail of logged days strung behind the point along the ring; it
-    // dissolves as the point spirals into the seal
-    if (trail) {
-      var tp = trail.geometry.attributes.position;
-      for (var j = 0; j < 28; j++) {
-        var ta = angle - j * 0.05;
-        tp.setXYZ(j, Math.cos(ta) * radius, Math.sin(ta) * radius, 0.02);
-      }
-      tp.needsUpdate = true;
-      var sealAmt = Math.max(0, Math.min(1, current - 1.5));
-      trail.material.opacity = 0.5 * (1 - sealAmt);
-    }
-
-    // phase core takes the colour of the phase being travelled through
-    if (coreDisc) {
-      var segFloat = Math.max(0, Math.min(2.999, current));
-      var segIdx = Math.floor(segFloat);
-      coreDisc.material.color
-        .copy(_cA.set(palette[order[segIdx]]))
-        .lerp(
-          _cB.set(palette[order[Math.min(3, segIdx + 1)]]),
-          segFloat - segIdx
-        );
-      coreDisc.material.opacity =
-        0.1 + Math.min(1, Math.max(0, current + 0.4)) * 0.08;
-    }
-
-    // phase arcs light up as the point moves
-    for (var i = 0; i < segments.length; i++) {
-      var lit = Math.max(0, Math.min(1, current + 0.4 - i * 0.55));
-      segments[i].material.opacity = 0.44 + lit * 0.5;
-    }
-
-    // insight cards fade in as computing begins, then stay hovering —
-    // computed here, shown here, kept here
-    var cardIn = Math.max(0, Math.min(1, current - 0.55));
-    var cardDim = 1 - Math.max(0, Math.min(1, current - 2.3)) * 0.45;
-    cards.forEach(function (card) {
-      var o = cardIn * cardDim;
-      card.children[0].material.opacity = o * 0.88;
-      card.children[1].material.opacity = o * 0.95;
-      card.children[2].material.opacity = o * 0.3;
-      card.children[3].material.opacity = o * 0.2;
-      card.position.y =
-        card.userData.baseY +
-        Math.sin(t * 0.85 + card.userData.phaseOff) * 0.07;
-      card.rotation.z =
-        card.userData.spin +
-        Math.sin(t * 0.5 + card.userData.phaseOff) * 0.02;
-      card.visible = o > 0.01;
+    // phase arcs: the current phase glows, neighbours stay quiet
+    segments.forEach(function (m, i) {
+      var on = i === phaseIdx;
+      m.material.opacity += ((on ? 0.95 : 0.38) - m.material.opacity) * 0.08;
     });
 
-    // seal closes as the point arrives
-    var sealed = Math.max(0, Math.min(1, current - 1.6));
-    seal.scale.setScalar(0.86 + sealed * 0.14 + Math.sin(t * 2) * 0.008 * sealed);
-    sealGlow.material.opacity = sealed * (0.25 + Math.sin(t * 1.8) * 0.08);
-    sealGlow.scale.setScalar(1 + sealed * 0.05);
+    // hormone markers ride their curves at the current day
+    eMarker.position.copy(
+      ringPoint(day, R + 0.3 + track(day, ESTROGEN) * 0.55, 0)
+    );
+    pMarker.position.copy(
+      ringPoint(day, R + 1.02 + track(day, PROGESTERONE) * 0.55, 0)
+    );
 
-    // cloud and its dashed link leave when the point stays home
-    var away = Math.max(0, Math.min(1, current - 2));
-    if (cloud) {
-      cloud.children.forEach(function (c) {
-        c.material.opacity = 0.22 * (1 - away);
-      });
-      cloud.position.x = 3.02 + away * 0.9;
-      cloud.position.y = 0.5 + Math.sin(t * 0.8) * 0.055 * (1 - away);
-      cloud.visible = away < 0.995;
-    }
-    if (cloudLine) {
-      cloudLine.material.opacity = 0.35 * (1 - away);
-      cloudLine.visible = away < 0.995;
-    }
+    // LH flash around ovulation
+    var lh = Math.max(0, 1 - Math.abs(day - 14) / 1.6);
+    lhGlow.material.opacity = lh * (0.55 + Math.sin(t * 6) * 0.2);
+    lhGlow.scale.setScalar(1 + lh * (0.5 + Math.sin(t * 6) * 0.15));
 
-    // camera breathes with the step, never jumps (frameZ keeps the whole
-    // ring + cards in view at any canvas aspect)
-    var camZ = frameZ - Math.min(current, 2) * 0.18 + away * 0.5;
+    // lining: sheds (days 1-5), rebuilds, holds, thins late luteal
+    var liningScale = track(day, [[1, 0.95], [3, 0.62], [5, 0.38], [8, 0.66], [13, 0.92], [15, 0.98], [24, 0.95], [28, 0.7]]);
+    lining.scale.set(liningScale, liningScale, 1);
+    lining.material.opacity = 0.34 + liningScale * 0.22;
+
+    // follicle: grows through follicular phase, then corpus luteum
+    var folScale = track(day, [[1, 0.02], [5, 0.05], [8, 0.3], [11, 0.55], [13, 0.78], [14, 0.82], [16, 0.6], [20, 0.52], [28, 0.3]]);
+    follicle.scale.setScalar(Math.max(0.02, folScale));
+    var lutealBlend = track(day, [[13, 0], [15, 1]]);
+    follicle.material.color
+      .copy(_cA.set(palette.follicular))
+      .lerp(_cB.set(palette.luteal), lutealBlend);
+    follicle.material.opacity = 0.25 + folScale * 0.75;
+
+    // egg release: follicle -> ring point at day 14, then gone
+    var ep = Math.max(0, Math.min(1, (day - 13.7) / 1.2));
+    egg.position.lerpVectors(follicle.position, eggTarget, ep);
+    egg.position.z += Math.sin(ep * Math.PI) * 0.35;
+    egg.material.opacity =
+      day > 13.4 && day < 15.6 ? Math.sin(((day - 13.4) / 2.2) * Math.PI) : 0;
+    egg.scale.setScalar(0.7 + ep * 0.5);
+
+    // phase labels: current phase fully lit, others quiet
+    labelSprites.forEach(function (s, i) {
+      var targetO = i === phaseIdx ? 1 : 0.42;
+      s.material.opacity += (targetO - s.material.opacity) * 0.08;
+    });
+
+    // camera breathes with the step, never jumps
+    var camZ = frameZ - phaseIdx * 0.15;
     camera.position.z += (camZ - camera.position.z) * 0.04;
     pointer.x += (pointer.tx - pointer.x) * 0.05;
     pointer.y += (pointer.ty - pointer.y) * 0.05;
     root.rotation.z = pointer.x * 0.18;
-    var tiltIdx = Math.max(0, Math.min(2, Math.floor(current)));
-    var tiltFrac = Math.max(0, Math.min(1, current - tiltIdx));
-    var tilt =
-      stepTilts[tiltIdx] +
-      (stepTilts[tiltIdx + 1] - stepTilts[tiltIdx]) * tiltFrac;
-    root.rotation.x = tilt + pointer.y * 0.14;
+    root.rotation.x = -0.52 + pointer.y * 0.14;
     particles.rotation.z = t * 0.012;
 
     renderer.render(scene, camera);
