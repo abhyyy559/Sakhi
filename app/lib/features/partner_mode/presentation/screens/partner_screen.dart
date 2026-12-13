@@ -130,7 +130,7 @@ class PartnerScreen extends ConsumerWidget {
             : _landing(context, theme, ref),
       ),
       // Every role gets the tab bar: supporters see Partner · Settings;
-      // trackers see the full five-tab bar with Partner selected, so the
+      // trackers see the full six-tab bar with Partner selected, so the
       // Partner tab is never a dead end (go_router replaces the stack, so
       // without this the system back button would exit the app).
       bottomNavigationBar: role == null
@@ -164,12 +164,7 @@ class PartnerScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Partner', style: _serif(38)),
-          const SizedBox(height: 6),
-          Text(
-            'See what someone shares with you.',
-            style: TextStyle(fontSize: 16, color: mutedNow()),
-          ),
+          Text('Shared with you', style: _serif(36)),
           const SizedBox(height: 20),
           const Center(child: _PairIllustration()),
           const SizedBox(height: 20),
@@ -183,9 +178,8 @@ class PartnerScreen extends ConsumerWidget {
           const SizedBox(height: 10),
           Text(
             share == null
-                ? 'Connect to someone who is tracking. They choose what to share; '
-                      'you only see what they approve. You do not need to share '
-                      'anything yourself.'
+                ? 'Ask the person tracking to share their code. Only the details '
+                      'they approve will appear here.'
                 : 'Open the saved summary, or connect to their phone to receive an update.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 15, height: 1.5, color: mutedNow()),
@@ -221,35 +215,18 @@ class PartnerScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Partner', style: _serif(38)),
-          const SizedBox(height: 6),
-          Text(
-            'Who can see your cycle.',
-            style: TextStyle(fontSize: 16, color: mutedNow()),
-          ),
+          Text('Sharing is off', style: _serif(36)),
           const SizedBox(height: 20),
           const Center(child: _PairIllustration()),
           const SizedBox(height: 20),
           Text(
-            'Nobody sees your cycle.',
+            'Share with someone you trust',
             textAlign: TextAlign.center,
-            style: _serif(30),
+            style: _serif(27),
           ),
           const SizedBox(height: 10),
           Text(
-            'Share with someone you trust',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: Redesign.rose,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Sharing is off. When you turn it on, one person you choose '
-            'can see parts of your cycle — only the summaries you approve, '
-            'only for as long as you allow.',
+            'Choose one person, the details they can see and when sharing ends.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 15, height: 1.5, color: mutedNow()),
           ),
@@ -270,10 +247,9 @@ class PartnerScreen extends ConsumerWidget {
                 ),
                 _landingLine(
                   theme,
-                  'Sharing ends automatically after '
-                  'the time you pick.',
+                  'Expiry stops future updates. A copy they already received stays on their phone.',
                 ),
-                _landingLine(theme, 'You can stop it anytime with one tap.'),
+                _landingLine(theme, 'You can stop future updates at any time.'),
               ],
             ),
             padding: const EdgeInsets.all(20),
@@ -282,7 +258,9 @@ class PartnerScreen extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: _mintSoft,
+              color: theme.brightness == Brightness.dark
+                  ? const Color(0xff20332a)
+                  : _mintSoft,
               borderRadius: BorderRadius.circular(Redesign.radius),
             ),
             child: Row(
@@ -304,52 +282,27 @@ class PartnerScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 54,
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: SakhiColors.accentText,
-                      side: BorderSide(color: lineNow()),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      textStyle: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    onPressed: () => context.push('/partner/view'),
-                    child: Text('View a shared cycle'),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: SizedBox(
-                  height: 54,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Redesign.rose,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      textStyle: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    onPressed: () => context.push('/partner/setup'),
-                    child: Text('Start sharing'),
-                  ),
-                ),
-              ),
-            ],
+          FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 52),
+              backgroundColor: Redesign.rose,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => context.push('/partner/setup'),
+            child: const Text('Start sharing', textAlign: TextAlign.center),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              foregroundColor: SakhiColors.accentText,
+              side: BorderSide(color: lineNow()),
+            ),
+            onPressed: () => context.push('/partner/view'),
+            child: const Text(
+              'View a shared cycle',
+              textAlign: TextAlign.center,
+            ),
           ),
           const SizedBox(height: 16),
           Text(

@@ -229,6 +229,43 @@ void main() {
   });
 
   testWidgets(
+    'partner consent steps resist double taps and support large text',
+    (tester) async {
+      final container = await start(tester, width: 320, dark: true, scale: 2);
+      final router = container.read(appRouterProvider);
+      router.go('/partner');
+      await tester.pumpAndSettle();
+      await choose(tester, 'Start sharing');
+      await tester.drag(
+        find.byType(SingleChildScrollView).first,
+        const Offset(0, -290),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose what they see'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Choose what they see')).dy,
+        greaterThan(0),
+      );
+      await choose(tester, 'Continue');
+      await choose(tester, 'Continue');
+      await choose(tester, 'Continue');
+      expect(find.text('Enter the name they should see.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Asha');
+      await choose(tester, 'Continue');
+      expect(find.text('Review before you share'), findsOneWidget);
+      expect(find.text('Generate pairing code'), findsOneWidget);
+      await tester.tap(find.byTooltip('Previous step'));
+      await tester.pumpAndSettle();
+      expect(find.text('Asha'), findsOneWidget);
+      await choose(tester, 'Quick exit');
+      expect(find.byType(HomeScreen), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'large type on a narrow dark screen keeps the core views usable',
     (tester) async {
       final container = await start(tester, width: 320, dark: true, scale: 2);
