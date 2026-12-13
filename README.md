@@ -145,7 +145,7 @@ Standing contribution rules:
 
 ## Verification history
 
-The [release review](docs/RELEASE_CHECKLIST.md) records the checks run on 13 December 2026 and the remaining device and store requirements. On Flutter 3.47.6, 401 tests passed with zero skips before the iOS dependency fix. Two additional file-picker tests passed after the fix. The suite includes PDF text assertions with `pdftotext` installed. Formatting and analysis passed. Earlier reports in the repository describe older builds.
+The [release review](docs/RELEASE_CHECKLIST.md) records the checks run on 13 December 2026 and the remaining device and store requirements. On Flutter 3.47.6, 403 tests passed with zero skips, including two new file-picker tests. The suite includes PDF text assertions with `pdftotext` installed. Formatting and analysis passed. Earlier reports in the repository describe older builds.
 
 **Download version.** The checked-in arm64 APK is version 0.1.0+1. It predates the changes in this review. A signed rebuild, upgrade test and checksum update are required before distributing these changes.
 

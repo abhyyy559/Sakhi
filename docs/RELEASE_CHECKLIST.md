@@ -1,7 +1,7 @@
 # Sakhi release review
 
-**13 December 2026 · Hold production distribution.** Review baseline
-`3498fc4` on `main`. Changes are in [pull request 1](https://github.com/abhyyy559/Sakhi/pull/1).
+**13 December 2026 · Hold production distribution.** Initial baseline
+`3498fc4`, including the later homepage revision `e72eb01` from `main`. Changes are in [pull request 1](https://github.com/abhyyy559/Sakhi/pull/1).
 See the [current build checks](https://github.com/abhyyy559/Sakhi/pull/1/checks)
 for the exact revision under review.
 
@@ -44,10 +44,10 @@ third-party code, binary asset, historical document or runtime path.
 | Check | Evidence |
 |---|---|
 | Flutter 3.47.6 and locked packages | Dependency resolution, Riverpod and Drift generation, formatting and analysis completed. |
-| Automated app suite | 403 cases including two new picker tests. See the latest Android CI run for the complete pass count. Includes screenshot comparisons, SQLite transactions, backup encryption, permission state, routing and PDF assertions with `pdftotext` available. |
+| Automated app suite | 403 passed, zero skipped, including two new picker tests. Includes screenshot comparisons, SQLite transactions, backup encryption, permission state, routing and PDF assertions with `pdftotext` available. |
 | Android and iOS | Native compilation runs separately in GitHub Actions. Check both jobs on the latest revision. An Android debug APK and an unsigned iOS simulator build cannot establish signed-device behavior. |
 | Website | The production build rendered 40 documentation pages and five site pages. Local link, fragment and APK checksum tests passed. |
-| Browser | Chromium at 390 × 844 with reduced motion and 1280 × 850 with WebGL. Checked navigation, theme, discreet preview, cycle controls, docs and the actual downloaded file's digest. No page exceptions were observed. |
+| Browser | Chromium at 390 × 844 with reduced motion and 1280 × 850 with WebGL. Checked navigation, theme, cycle controls, docs and the actual downloaded file's digest. No page exceptions were observed. |
 | Gallery | Flutter widget renders at 360 × 800 logical pixels with synthetic records and substitute local fonts. Device typography and platform UI may differ. |
 | Film project | Clean install, TypeScript, audio script syntax, bundling, composition registration and a temporary FFmpeg mix checked. The existing video was retained. Its editorial claims and a full rerender are outside this technical check. |
 
