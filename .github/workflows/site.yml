@@ -22,3 +22,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Verify public build, links, anchors and Android checksum
         run: npm test
+      - name: Check the launch film sources
+        working-directory: video
+        run: |
+          npm ci --ignore-scripts
+          npm run check

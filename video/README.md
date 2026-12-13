@@ -33,4 +33,4 @@ No "zero data retention". No medical/diagnosis/guarantee language. No "store-rea
 ```powershell
 pwsh .\video\build.ps1
 ```
-Output `Sakhi-launch-film.mp4`. The script installs the dependencies in `video/package.json` locally and uses the Remotion browser. FFmpeg and FFprobe must be on PATH.
+Output `Sakhi-launch-film.mp4`. For a clean dependency and source check, run `npm ci` and `npm run check` inside `video/`. The build script uses the lockfile and Remotion browser. FFmpeg and FFprobe must be on PATH.

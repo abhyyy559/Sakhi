@@ -6,12 +6,15 @@ Set-Location $PSScriptRoot
 
 $repo = Split-Path -Parent $PSScriptRoot
 if (-not (Test-Path 'node_modules/@remotion/cli')) {
-  npm install
+  npm ci
   if ($LASTEXITCODE -ne 0) { throw 'Could not install the video dependencies.' }
 }
 
-# copy real screenshots used by the film
-Copy-Item "$repo\app\test\screenshots\*.png" "$PSScriptRoot\public\" -Force
+npm run check
+if ($LASTEXITCODE -ne 0) { throw 'Video source validation failed.' }
+
+# Refresh only the Flutter test image that the film references.
+Copy-Item "$repo\app\test\screenshots\partner_mirror.png" "$PSScriptRoot\public\partner_mirror.png" -Force
 Copy-Item "$repo\assets\motion\design\app-icon-1024.png" "$PSScriptRoot\public\app-icon.png" -Force
 
 # 1. render silent 1080p30 master
