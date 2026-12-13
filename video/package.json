@@ -4,15 +4,20 @@
   "private": true,
   "description": "Sakhi public-beta launch film — SaaS-style motion graphics built with Remotion.",
   "scripts": {
-    "render": "remotion render src/index.ts SakhiLaunch out/Sakhi-launch-film.mp4"
+    "render": "remotion render src/index.ts SakhiLaunch out/Sakhi-launch-film.mp4",
+    "check": "tsc --noEmit && node --check audio.mjs && node --check sfxgen.mjs"
   },
   "dependencies": {
     "remotion": "4.0.484",
-    "@remotion/transitions": "4.0.484"
+    "@remotion/transitions": "4.0.484",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@remotion/bundler": "4.0.484",
     "@remotion/cli": "4.0.484",
-    "typescript": "^5.6.0"
+    "typescript": "^5.6.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0"
   }
 }

@@ -30,10 +30,7 @@ void main() {
   /// Errors (predicted − actual, days) for every prediction the app could
   /// have made along the fixture: predict start[i+1] from starts[0..i].
   List<int> backtestErrors(List<int> lengths, {DateTime? start}) {
-    final starts = startsFromLengths(
-      lengths,
-      start ?? DateTime(2026, 1, 1),
-    );
+    final starts = startsFromLengths(lengths, start ?? DateTime(2026, 1, 1));
     final errors = <int>[];
     for (var i = 0; i < lengths.length; i++) {
       final known = [
@@ -103,10 +100,9 @@ void main() {
 
   test('first-ever prediction uses the 28-day fallback', () {
     final start = DateTime(2026, 3, 10);
-    final predicted = predictedNextPeriod(
-      [PeriodCycle(startDate: start)],
-      from: start,
-    );
+    final predicted = predictedNextPeriod([
+      PeriodCycle(startDate: start),
+    ], from: start);
     expect(predicted, DateTime(2026, 4, 7));
   });
 
@@ -125,7 +121,10 @@ void main() {
       cycleLength: avg,
     );
     final ovulation = starts.last.add(const Duration(days: 14));
-    expect(window.start.isBefore(ovulation) || window.start == ovulation, isTrue);
+    expect(
+      window.start.isBefore(ovulation) || window.start == ovulation,
+      isTrue,
+    );
     expect(window.end.isAfter(ovulation) || window.end == ovulation, isTrue);
 
     final next = predictedNextPeriod(known, from: starts.last);

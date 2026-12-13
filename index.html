@@ -8,17 +8,17 @@
 <title>Sakhi — the cycle, opened up</title>
 <meta name="description" content="Sakhi is a privacy-first cycle tracker for Android. Watch a typical cycle in 3D, log in twenty seconds, and keep every entry on your phone. No account, no cloud by default, no analytics, no ads." />
 <meta property="og:title" content="Sakhi — the cycle, opened up" />
-<meta property="og:description" content="A day-by-day model of what happens inside the body, and a cycle tracker that never sends it anywhere. Not medical." />
+<meta property="og:description" content="A day-by-day model of what happens inside the body, and a cycle tracker that works offline. Not medical." />
 <meta property="og:type" content="website" />
-<meta property="og:url" content="https://sakhii54.vercel.app/" />
+<meta property="og:url" content="https://your-domain/" />
 <meta name="twitter:card" content="summary" />
 <meta name="robots" content="index,follow" />
-<link rel="canonical" href="https://sakhii54.vercel.app/" />
+<link rel="canonical" href="https://your-domain/" />
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
-{"@type":"WebSite","name":"Sakhi","url":"https://sakhii54.vercel.app/","description":"Privacy-first, on-device cycle tracker for Android. Not medical."},
-{"@type":"Organization","name":"Sakhi (working title)","url":"https://sakhii54.vercel.app/"},
-{"@type":"SoftwareApplication","name":"Sakhi","applicationCategory":"HealthApplication","operatingSystem":"Android","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"isAccessibleForFree":true,"url":"https://sakhii54.vercel.app/","downloadUrl":"https://sakhii54.vercel.app/apk.html","description":"Local-first cycle tracker. No account, no cloud by default, no analytics, no ads. Not medical; no diagnosis or guarantee. Public beta; limited access; not on Google Play."}
+{"@type":"WebSite","name":"Sakhi","url":"https://your-domain/","description":"Privacy-first, on-device cycle tracker for Android. Not medical."},
+{"@type":"Organization","name":"Sakhi (working title)","url":"https://your-domain/"},
+{"@type":"SoftwareApplication","name":"Sakhi","applicationCategory":"HealthApplication","operatingSystem":"Android","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"isAccessibleForFree":true,"url":"https://your-domain/","downloadUrl":"https://your-domain/apk.html","description":"Local-first cycle tracker. No account, no cloud by default, no analytics, no ads. Not medical; no diagnosis or guarantee. Public beta; limited access; not on Google Play."}
 ]}
 </script>
 <link rel="icon" href="assets/motion/design/app-icon-rounded.png" />
@@ -27,7 +27,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
 <script>document.documentElement.classList.replace('no-js','js');</script>
 <script src="vendor/three.min.js" defer></script>
-<script src="sakhi-story.js?v=18" defer></script>
+<script src="sakhi-story.js?v=19" defer></script>
 <style>
 /* ============================================================
    Sakhi — landing. A dark anatomy theatre, then daylight.
@@ -178,7 +178,7 @@ h1 em,h2 em,h3 em{font-style:italic;font-weight:400}
 .story-static #story3d{display:none}
 .story-static .story-fallback{display:flex;align-items:center;justify-content:center;height:100%;padding:24px}
 .story-fallback svg{width:min(420px,80%);height:auto}
-.story-static .stage-ui,.story-static .stage-readout{display:none}
+.story-static #cyclePlay,.story-static .stage-readout{display:none}
 .stage-readout{position:absolute;top:clamp(18px,2.4vw,30px);left:clamp(18px,2.4vw,30px);z-index:3;
   pointer-events:none;user-select:none;color:var(--cream);display:flex;flex-direction:column}
 .stage-readout span{font-size:10px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:rgba(247,239,232,.5)}
@@ -688,17 +688,17 @@ html.no-js [data-reveal]{opacity:1;transform:none}
           <div class="row-copy">
             <p class="row-kicker">Partner</p>
             <h3>Five fields, shared on purpose.</h3>
-            <p>Partner mode sends a small summary you choose, over your own Wi-Fi, for as long as you choose. One tap revokes it and deletes the keys.</p>
+            <p>Send up to five fields over local Wi-Fi. Stopping access blocks future updates. Your partner can keep summaries already received.</p>
             <ul class="row-tags"><li>Local Wi-Fi only</li><li>X25519 key exchange</li><li>AES-256-GCM</li></ul>
           </div>
           <figure class="row-shot">
-            <div class="shot-frame"><img src="assets/screens/partner.png" alt="Sakhi partner view showing only the fields the user chose to share" width="1080" height="2400" loading="lazy" /></div>
+            <div class="shot-frame"><img src="assets/screens/partner.png" alt="Sakhi partner setup explaining which fields can be shared" width="1080" height="2400" loading="lazy" /></div>
             <figcaption><b>Partner view</b><span>sample data</span></figcaption>
           </figure>
         </article>
       </div>
 
-      <p class="app-note"><span aria-hidden="true">✓</span><span>Screenshots come from a test build with sample data. Nothing on them is a real person's cycle, and nothing was uploaded to make them.</span></p>
+      <p class="app-note"><span aria-hidden="true">✓</span><span>These previews use sample entries from the reviewed source. The downloadable beta was built earlier.</span></p>
     </div>
   </section>
 
@@ -723,7 +723,7 @@ html.no-js [data-reveal]{opacity:1;transform:none}
   <section class="privacy" id="privacy" aria-labelledby="privacy-title">
     <div class="wrap">
       <div class="privacy-head">
-        <h2 id="privacy-title" data-reveal>It never leaves<br /><em>this phone.</em></h2>
+        <h2 id="privacy-title" data-reveal>Your history.<br /><em>Your phone.</em></h2>
         <p data-reveal>No account. No cloud by default. No analytics or ad SDKs. Your cycle history is computed and stored in an encrypted database on the device. <b>There is no backend to send it to.</b></p>
       </div>
 
@@ -747,8 +747,8 @@ html.no-js [data-reveal]{opacity:1;transform:none}
         </svg>
         <div class="seal-legend">
           <div><b>Your logs live here</b>Encrypted at rest, keyed by Android Keystore.</div>
-          <div><b>Nothing goes out</b>No sync, no upload, no analytics call.</div>
-          <div><b>There is no copy</b>No server account to breach or hand over.</div>
+          <div><b>You choose what to share</b>Export a PDF or encrypted backup, or send a partner summary.</div>
+          <div><b>No Sakhi server copy</b>Recipients can keep files you share.</div>
         </div>
       </div>
 
@@ -783,7 +783,7 @@ html.no-js [data-reveal]{opacity:1;transform:none}
         <li><span class="never-x" aria-hidden="true">✕</span><p>Make an <b>account mandatory</b>. Local mode needs none, ever.</p></li>
         <li><span class="never-x" aria-hidden="true">✕</span><p><b>Sell your data</b> or share it with advertisers.</p></li>
         <li><span class="never-x" aria-hidden="true">✕</span><p>Turn on <b>cloud sync</b> without you choosing it.</p></li>
-        <li><span class="never-x" aria-hidden="true">✕</span><p>Ship <b>analytics, crash-reporting SDKs or ads</b> inside the app.</p></li>
+        <li><span class="never-x" aria-hidden="true">✕</span><p>Use cycle history for <b>analytics or advertising</b>.</p></li>
         <li><span class="never-x" aria-hidden="true">✕</span><p><b>Diagnose a condition</b>, score your risk, or promise an outcome.</p></li>
         <li><span class="never-x" aria-hidden="true">✕</span><p>Gate <b>core tracking</b> behind a payment.</p></li>
       </ul>

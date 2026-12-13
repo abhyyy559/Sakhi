@@ -29,10 +29,12 @@ abstract final class SakhiColors {
       isDark ? const Color(0xFFE9A7B3) : const Color(0xFFBE185D);
 
   /// Headline / body text.
-  static Color get text => isDark ? const Color(0xFFFFFFFF) : const Color(0xFF0F172A);
+  static Color get text =>
+      isDark ? const Color(0xFFFFFFFF) : const Color(0xFF0F172A);
 
   /// Secondary text.
-  static Color get muted => isDark ? const Color(0xFFB0B0B0) : const Color(0xFF475569);
+  static Color get muted =>
+      isDark ? const Color(0xFFB0B0B0) : const Color(0xFF475569);
 
   /// Card borders / dividers.
   static Color get border =>

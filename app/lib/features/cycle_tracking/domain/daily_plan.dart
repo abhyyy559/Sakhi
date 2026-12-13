@@ -116,7 +116,11 @@ class PlanCandidate {
 }
 
 class DailyPlan {
-  const DailyPlan({required this.items, required this.summary, required this.basis});
+  const DailyPlan({
+    required this.items,
+    required this.summary,
+    required this.basis,
+  });
 
   final List<PlanCandidate> items;
 
@@ -137,6 +141,7 @@ DailyPlan buildDailyPlan(PlanSignals s, {int limit = 3}) {
   final candidates = <PlanCandidate>[];
   for (final action in _library) {
     if (s.pregnant && action.excludePregnant) continue;
+    if (action.needsIrregular && (!s.irregular || s.pregnant)) continue;
     if (!s.pregnant && action.onlyPregnant) continue;
     if (action.excludeConditions.any(s.conditions.contains)) continue;
     candidates.add(_score(action, s));
@@ -166,18 +171,14 @@ DailyPlan buildDailyPlan(PlanSignals s, {int limit = 3}) {
     }
   }
 
-  return DailyPlan(
-    items: picked,
-    summary: _summary(s),
-    basis: _basis(s),
-  );
+  return DailyPlan(items: picked, summary: _summary(s), basis: _basis(s));
 }
 
 PlanCandidate _score(PlanAction a, PlanSignals s) {
   var score = a.strength;
   final reasons = <String>[];
 
-  if (a.phaseFit.contains(s.phase)) {
+  if (!s.pregnant && a.phaseFit.contains(s.phase)) {
     score += 1.2;
     reasons.add('${s.phase.displayName.toLowerCase()} phase');
   }
@@ -188,7 +189,7 @@ PlanCandidate _score(PlanAction a, PlanSignals s) {
   }
   if (a.needsLowEnergy && (s.energy ?? 5) <= 2) {
     score += 1.1;
-    reasons.add('low energy yesterday');
+    reasons.add('low energy in your latest log');
   }
   if (a.needsShortSleep &&
       s.sleepHours != null &&
@@ -204,7 +205,8 @@ PlanCandidate _score(PlanAction a, PlanSignals s) {
     score += 0.8;
     reasons.add('your cycles vary');
   }
-  if ((s.mood ?? 5) <= 2 && (a.kind == PlanKind.soothe || a.kind == PlanKind.care)) {
+  if ((s.mood ?? 5) <= 2 &&
+      (a.kind == PlanKind.soothe || a.kind == PlanKind.care)) {
     score += 0.5;
     if (!reasons.contains('low mood')) reasons.add('low mood logged');
   }
@@ -238,6 +240,9 @@ String _symptomLabel(String key) {
 }
 
 String _summary(PlanSignals s) {
+  if (s.pregnant) {
+    return 'Pregnancy mode is on. Cycle predictions are paused.';
+  }
   final day = s.cycleDay;
   final dayText = day == null ? '' : 'Day $day. ';
   switch (s.phase) {
@@ -257,12 +262,12 @@ String _summary(PlanSignals s) {
 }
 
 String _basis(PlanSignals s) {
-  final bits = <String>['cycle phase'];
+  final bits = <String>[if (!s.pregnant) 'cycle phase'];
   if (s.symptoms.isNotEmpty) bits.add('symptoms you logged in the last 3 days');
   if (s.energy != null) bits.add('your latest energy');
   if (s.sleepHours != null) bits.add('your latest sleep');
   if (s.steps != null) bits.add('imported steps');
-  if (s.irregular) bits.add('your cycle variation');
+  if (s.irregular && !s.pregnant) bits.add('your cycle variation');
   if (s.pregnant) bits.add('pregnancy mode');
   if (s.conditions.isNotEmpty) bits.add('self-reported conditions');
   bits.add('what you save or dismiss');
@@ -312,7 +317,8 @@ const List<PlanAction> _library = [
   PlanAction(
     id: 'pregnancy_move',
     title: 'Keep today’s movement comfortable',
-    detail: 'Short, easy movement and rest when needed. Ask your clinician '
+    detail:
+        'Short, easy movement and rest when needed. Ask your clinician '
         'what is right for your pregnancy.',
     kind: PlanKind.move,
     onlyPregnant: true,
@@ -321,7 +327,8 @@ const List<PlanAction> _library = [
   PlanAction(
     id: 'pelvic_rest',
     title: 'Skip high-impact training today',
-    detail: 'Swap jumping or heavy lifting for walking or mobility if you are '
+    detail:
+        'Swap jumping or heavy lifting for walking or mobility if you are '
         'bleeding heavily or in pain.',
     kind: PlanKind.move,
     phaseFit: {CyclePhase.menstrual},
@@ -333,7 +340,8 @@ const List<PlanAction> _library = [
   PlanAction(
     id: 'iron_vitc',
     title: 'Put iron and vitamin C on the plate',
-    detail: 'Lentils, beans or leafy greens with citrus, peppers or tomato. '
+    detail:
+        'Lentils, beans or leafy greens with citrus, peppers or tomato. '
         'Food only; supplements are a clinician question.',
     kind: PlanKind.eat,
     phaseFit: {CyclePhase.menstrual},
@@ -342,7 +350,8 @@ const List<PlanAction> _library = [
   PlanAction(
     id: 'steady_meals',
     title: 'Eat at steady times today',
-    detail: 'Three meals, a protein at each. This is the simplest buffer '
+    detail:
+        'Three meals, a protein at each. This is the simplest buffer '
         'against cravings and energy dips.',
     kind: PlanKind.eat,
     phaseFit: {CyclePhase.luteal},
@@ -352,7 +361,8 @@ const List<PlanAction> _library = [
   PlanAction(
     id: 'water_bottle',
     title: 'Keep water within reach',
-    detail: 'Fill a bottle now and finish it before evening. More if you are '
+    detail:
+        'Fill a bottle now and finish it before evening. More if you are '
         'bleeding, hot or active.',
     kind: PlanKind.eat,
     symptoms: {'headache', 'bloating', 'fatigue'},
@@ -361,7 +371,8 @@ const List<PlanAction> _library = [
   PlanAction(
     id: 'fibre_plate',
     title: 'Add a fibre source to one meal',
-    detail: 'Fruit, vegetables, whole grains or beans. Helpful for the '
+    detail:
+        'Fruit, vegetables, whole grains or beans. Helpful for the '
         'sluggish, bloated days.',
     kind: PlanKind.eat,
     symptoms: {'bloating'},
@@ -370,7 +381,8 @@ const List<PlanAction> _library = [
   PlanAction(
     id: 'caffeine_cut',
     title: 'Last coffee before 2pm',
-    detail: 'If sleep has been patchy, move caffeine earlier rather than '
+    detail:
+        'If sleep has been patchy, move caffeine earlier rather than '
         'adding more.',
     kind: PlanKind.eat,
     symptoms: {'insomnia'},
@@ -382,7 +394,8 @@ const List<PlanAction> _library = [
   PlanAction(
     id: 'lights_out',
     title: 'Lights out 30 minutes earlier',
-    detail: 'Set an alarm for wind-down, not just wake-up. Screens down, '
+    detail:
+        'Set an alarm for wind-down, not just wake-up. Screens down, '
         'room dark.',
     kind: PlanKind.rest,
     needsShortSleep: true,
@@ -394,7 +407,8 @@ const List<PlanAction> _library = [
   PlanAction(
     id: 'nap_short',
     title: 'A 20-minute nap, before 3pm',
-    detail: 'Short and early. Longer or late naps tend to make the night worse.',
+    detail:
+        'Short and early. Longer or late naps tend to make the night worse.',
     kind: PlanKind.rest,
     needsLowEnergy: true,
     symptoms: {'fatigue'},
@@ -403,7 +417,8 @@ const List<PlanAction> _library = [
   PlanAction(
     id: 'say_no',
     title: 'Drop one optional thing',
-    detail: 'Pick the least important item on today’s list and move it. '
+    detail:
+        'Pick the least important item on today’s list and move it. '
         'Rest is an action, not a reward.',
     kind: PlanKind.rest,
     needsLowEnergy: true,
@@ -415,7 +430,8 @@ const List<PlanAction> _library = [
   PlanAction(
     id: 'heat_pad',
     title: 'Heat on the lower belly',
-    detail: 'A heat pack or warm bath for 20 minutes. Many people find this '
+    detail:
+        'A heat pack or warm bath for 20 minutes. Many people find this '
         'eases period pain; it is comfort, not treatment.',
     kind: PlanKind.soothe,
     phaseFit: {CyclePhase.menstrual},
@@ -425,7 +441,8 @@ const List<PlanAction> _library = [
   PlanAction(
     id: 'breathe_2',
     title: 'Two minutes of slow breathing',
-    detail: 'In for four, out for six. Do it before the thing you are dreading, '
+    detail:
+        'In for four, out for six. Do it before the thing you are dreading, '
         'not after.',
     kind: PlanKind.soothe,
     symptoms: {'headache', 'fatigue'},
@@ -435,7 +452,8 @@ const List<PlanAction> _library = [
   PlanAction(
     id: 'headache_dark',
     title: 'Give a headache a dark, quiet ten',
-    detail: 'Water, a dim room, no screen. If headaches are new, severe or '
+    detail:
+        'Water, a dim room, no screen. If headaches are new, severe or '
         'keep returning, that is a clinician conversation.',
     kind: PlanKind.soothe,
     symptoms: {'headache'},
@@ -452,7 +470,8 @@ const List<PlanAction> _library = [
   PlanAction(
     id: 'skin_simple',
     title: 'Keep skincare simple today',
-    detail: 'Gentle cleanser, moisturiser, no new actives. Less is more on a '
+    detail:
+        'Gentle cleanser, moisturiser, no new actives. Less is more on a '
         'flare-prone week.',
     kind: PlanKind.soothe,
     symptoms: {'acne'},
@@ -463,7 +482,8 @@ const List<PlanAction> _library = [
   PlanAction(
     id: 'log_mood',
     title: 'Log mood and energy once today',
-    detail: 'Ten seconds. Two weeks of this is what makes the pattern '
+    detail:
+        'Ten seconds. Two weeks of this is what makes the pattern '
         'personal instead of generic.',
     kind: PlanKind.track,
     strength: 0.64,
@@ -477,8 +497,10 @@ const List<PlanAction> _library = [
   ),
   PlanAction(
     id: 'log_bleed_end',
+    excludePregnant: true,
     title: 'Close out this bleed when it ends',
-    detail: 'An end date keeps the calendar honest and stops a two-day bleed '
+    detail:
+        'An end date keeps the calendar honest and stops a two-day bleed '
         'being painted as five.',
     kind: PlanKind.track,
     phaseFit: {CyclePhase.menstrual},
@@ -497,7 +519,8 @@ const List<PlanAction> _library = [
   PlanAction(
     id: 'care_variation',
     title: 'If the variation continues, book a check-in',
-    detail: 'Bring the export from Insights. Sakhi can show the pattern; only '
+    detail:
+        'Bring the export from Insights. Sakhi can show the pattern; only '
         'a clinician can assess it.',
     kind: PlanKind.care,
     needsIrregular: true,
@@ -506,7 +529,8 @@ const List<PlanAction> _library = [
   PlanAction(
     id: 'care_pain',
     title: 'Pain that stops your day is worth raising',
-    detail: 'Not a diagnosis. If pain repeatedly interferes with work, school '
+    detail:
+        'Not a diagnosis. If pain repeatedly interferes with work, school '
         'or sleep, that deserves a proper appointment.',
     kind: PlanKind.care,
     symptoms: {'cramps'},
@@ -516,7 +540,8 @@ const List<PlanAction> _library = [
   PlanAction(
     id: 'care_pregnancy',
     title: 'Keep pregnancy questions with your clinician',
-    detail: 'Sakhi pauses cycle predictions in pregnancy mode. It cannot '
+    detail:
+        'Sakhi pauses cycle predictions in pregnancy mode. It cannot '
         'check you or your baby.',
     kind: PlanKind.care,
     onlyPregnant: true,

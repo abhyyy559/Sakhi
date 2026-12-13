@@ -24,7 +24,7 @@ final healthConnectGatewayProvider = Provider<HealthConnectGateway>(
 );
 
 /// Shared repository instance.
-@riverpod
+@Riverpod(keepAlive: true)
 HealthConnectRepository healthConnectRepository(Ref ref) {
   return HealthConnectRepository(
     dao: ref.watch(appDatabaseProvider).healthConnectDao,
@@ -139,6 +139,40 @@ class HealthConnectRepository {
   final HealthConnectGateway _gateway;
   final Future<SharedPreferences> _prefsFuture;
 
+  // Serialize reconciliation and consent changes so a slow read cannot write
+  // back rows after a disconnect has finished.
+  Future<void> _pending = Future.value();
+
+  Future<T> _serialized<T>(Future<T> Function() operation) {
+    final next = _pending.then((_) => operation());
+    _pending = next.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return next;
+  }
+
+  static const _enabledKey = 'health_connect.enabled_types';
+
+  Future<Set<HealthConnectDataType>> _enabledTypes() async {
+    final prefs = await _prefsFuture;
+    final enabled = prefs.getStringList(_enabledKey);
+    if (enabled != null) {
+      return HealthConnectDataType.values
+          .where((t) => enabled.contains(t.name))
+          .toSet();
+    }
+    // Older versions stored the result of successful OS grants per type.
+    // Preserve their established imports. A new installation starts empty.
+    return {
+      for (final type in HealthConnectDataType.values)
+        if (prefs.getString(_syncKey(type)) != null ||
+            prefs.getString(_statusKey(type)) ==
+                HealthConnectPermissionState.granted.name)
+          type,
+    };
+  }
+
+  Future<bool> get hasImportDataOrConsent async =>
+      (await _enabledTypes()).isNotEmpty || await _dao.countAll() > 0;
+
   static String _statusKey(HealthConnectDataType type) =>
       'health_connect.status.${type.name}';
   static String _syncKey(HealthConnectDataType type) =>
@@ -174,10 +208,23 @@ class HealthConnectRepository {
   /// window and upsert (dedup via the table's unique key). Ungranted types
   /// are skipped without querying — Android throws on those. Never throws:
   /// any failure degrades to "no new data", never a crash or a block.
-  Future<HealthConnectSyncReport> reconcile({DateTime? now}) async {
+  Future<HealthConnectSyncReport> reconcile({DateTime? now}) =>
+      _serialized(() => _reconcile(now: now));
+
+  Future<HealthConnectSyncReport> _reconcile({DateTime? now}) async {
     final at = now ?? DateTime.now();
     try {
+      final enabled = await _enabledTypes();
+      if (enabled.isEmpty) {
+        return const HealthConnectSyncReport(
+          types: [],
+          skippedForUnavailable: false,
+        );
+      }
       if (!await _gateway.isAvailable()) {
+        for (final type in enabled) {
+          await _persist(type, HealthConnectPermissionState.unavailable);
+        }
         return const HealthConnectSyncReport(
           types: [],
           skippedForUnavailable: true,
@@ -187,7 +234,7 @@ class HealthConnectRepository {
         const Duration(days: healthConnectBackfillDays),
       );
       final results = <HealthConnectTypeSync>[];
-      for (final type in HealthConnectDataType.values) {
+      for (final type in enabled) {
         HealthConnectPermissionState state;
         int imported = 0;
         try {
@@ -198,7 +245,7 @@ class HealthConnectRepository {
               start: start,
               end: at,
             );
-            imported = await _dao.upsertAll([
+            final changed = await _dao.reconcileWindow(type.name, start, at, [
               for (final r in records)
                 HealthConnectRecordsCompanion.insert(
                   dataType: r.dataType.name,
@@ -210,6 +257,14 @@ class HealthConnectRepository {
                   sourceAppName: Value(r.sourceAppName),
                 ),
             ]);
+            if (changed == null) {
+              state = await _gateway.permissionState(type);
+              if (state == HealthConnectPermissionState.granted) {
+                state = HealthConnectPermissionState.unknown;
+              }
+            } else {
+              imported = changed;
+            }
           }
         } catch (_) {
           // Per-type isolation: one failing type (revoked mid-read,
@@ -241,30 +296,45 @@ class HealthConnectRepository {
     }
   }
 
-  /// Ask the OS for one data type. Returns true only if the OS reports it
-  /// granted afterwards. On success, runs a reconcile so the new data
-  /// appears immediately.
-  Future<bool> connectType(HealthConnectDataType type) async {
-    final granted = await _gateway.requestPermission(type);
-    if (granted) {
-      await reconcile();
-    } else {
-      await _persist(type, await _gateway.permissionState(type));
-    }
-    return granted;
-  }
+  /// Only the selected categories may be imported, even if OS permissions
+  /// from a previous connection are still active.
+  Future<bool> connectType(HealthConnectDataType type) => _connect({type});
 
-  /// Disconnect: drops every imported row and resets per-type state.
-  /// The OS-side grant is left alone — the user revokes that in the
-  /// Health Connect system UI; here we just forget what we imported.
-  Future<void> disconnect() async {
-    await _dao.clearAll();
+  Future<bool> connectAll() => _connect(HealthConnectDataType.values.toSet());
+
+  Future<bool> _connect(Set<HealthConnectDataType> requested) =>
+      _serialized(() async {
+        final granted = await _gateway.requestPermissions(requested);
+        final enabled = await _enabledTypes();
+        for (final type in requested) {
+          if (granted.contains(type)) {
+            enabled.add(type);
+          } else {
+            await _persist(type, HealthConnectPermissionState.denied);
+          }
+        }
+        final prefs = await _prefsFuture;
+        await prefs.setStringList(
+          _enabledKey,
+          enabled.map((t) => t.name).toList(),
+        );
+        if (granted.isNotEmpty) await _reconcile();
+        return granted.isNotEmpty;
+      });
+
+  /// Forget the imported cache and stop future imports. OS grants are
+  /// independent of Sakhi's consent and may still exist after this action.
+  Future<void> disconnect() => _serialized(() async {
     final prefs = await _prefsFuture;
+    if (!await prefs.setStringList(_enabledKey, [])) {
+      throw StateError('Could not save the disconnect preference.');
+    }
+    await _dao.clearAll();
     for (final type in HealthConnectDataType.values) {
       await prefs.remove(_statusKey(type));
       await prefs.remove(_syncKey(type));
     }
-  }
+  });
 
   /// Whether [day]'s data for [type] may be presented as fresh: the type
   /// is currently granted AND synced today. Revocation therefore flips
@@ -317,18 +387,11 @@ class HealthConnectRepository {
       day,
     );
     // Sleep: sessions that ENDED on this day = "last night".
-    final sleepRows =
-        (await _dao.recordsForDay(HealthConnectDataType.sleep.name, day)).where(
-          (r) {
-            final endLocal = DateTime.fromMillisecondsSinceEpoch(
-              r.endTimeUtcMs,
-              isUtc: true,
-            ).toLocal();
-            return endLocal.year == day.year &&
-                endLocal.month == day.month &&
-                endLocal.day == day.day;
-          },
-        ).toList();
+    final sleepRows = await _dao.recordsForDay(
+      HealthConnectDataType.sleep.name,
+      day,
+      byEnd: true,
+    );
     final exerciseRows = await _dao.recordsForDay(
       HealthConnectDataType.exercise.name,
       day,

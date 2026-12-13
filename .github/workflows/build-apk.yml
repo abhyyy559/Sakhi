@@ -1,11 +1,11 @@
-# Builds the Sakhi release APK in the cloud and attaches it as an artifact.
-#
-# Used because the dev sandbox denies localhost TCP, which Gradle's build
-# daemon requires — so release APKs are built here instead of locally.
-# Runs on every push to main that touches app/ (plus manual dispatch).
 name: Build Android APK
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - '.github/workflows/build-apk.yml'
   push:
     branches: [main]
     paths:
@@ -13,9 +13,13 @@ on:
       - '.github/workflows/build-apk.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: app
@@ -37,25 +41,30 @@ jobs:
           cache: true
 
       - name: Install dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test
 
       - name: Analyze
-        run: flutter analyze
+        run: flutter analyze --no-pub
 
       - name: Test
-        run: flutter test
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y poppler-utils
+          fi
+          flutter test --no-pub --concurrency=2
 
-      # arm64-only: keeps the APK small for direct phone transfer.
-      # His test device is arm64-v8a; the fat APK tripled native libs.
-      #
-      # SEC-03: release signing + obfuscation. The keystore is stored as
-      # Actions secrets (KEYSTORE_BASE64/KEYSTORE_PASSWORD/KEY_ALIAS/
-      # KEY_PASSWORD) and decoded to a temp file here; build.gradle.kts
-      # picks it up from env, falling back to debug keys only for local
-      # dev (never in CI — the guard below fails the build instead).
-      - name: Build release APK
+      - name: Build Android app for review
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
+        run: flutter build apk --debug --no-pub --target-platform android-arm64
+
+      - name: Build signed release APK
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
-          SAKHI_KEYSTORE_PATH: ${{ github.workspace }}/sakhi-release.jks
+          SAKHI_KEYSTORE_PATH: ${{ runner.temp }}/sakhi-release.jks
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -65,11 +74,14 @@ jobs:
             echo "::error::KEYSTORE_BASE64 secret is not set — refusing to ship a debug-signed release"
             exit 1
           fi
-          echo "$KEYSTORE_BASE64" | base64 -d > "$SAKHI_KEYSTORE_PATH"
-          flutter build apk --release --target-platform android-arm64 \
+          umask 077
+          trap 'rm -f "$SAKHI_KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$SAKHI_KEYSTORE_PATH"
+          flutter build apk --release --no-pub --target-platform android-arm64 \
             --obfuscate --split-debug-info=build/app-debug-info
 
       - name: Upload APK
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: sakhi-release-apk

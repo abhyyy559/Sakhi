@@ -60,6 +60,7 @@
       if (btn.dataset.bound) return;
       btn.dataset.bound = '1';
       btn.addEventListener('click', function () {
+        closeDocs();
         var nav = btn.closest('.nav');
         var open = nav.classList.toggle('is-open');
         btn.setAttribute('aria-expanded', String(open));
@@ -69,10 +70,20 @@
       if (btn.dataset.bound) return;
       btn.dataset.bound = '1';
       btn.addEventListener('click', function () {
+        closeMenu();
         var app = document.querySelector('.docs-app');
         var open = app.classList.toggle('sidebar-open');
         btn.setAttribute('aria-expanded', String(open));
       });
+    });
+    function closeMenu() {
+      document.querySelectorAll('.nav.is-open').forEach(function (nav) {
+        nav.classList.remove('is-open');
+        nav.querySelector('[data-menu-toggle]').setAttribute('aria-expanded', 'false');
+      });
+    }
+    document.querySelectorAll('.nav-links a').forEach(function (a) {
+      a.addEventListener('click', closeMenu);
     });
     function closeDocs() {
       var app = document.querySelector('.docs-app');
@@ -89,7 +100,10 @@
     if (!window.__sakhiDocsKeys) {
       window.__sakhiDocsKeys = '1';
       document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') closeDocs();
+        if (e.key === 'Escape') {
+          closeMenu();
+          closeDocs();
+        }
       });
     }
   }

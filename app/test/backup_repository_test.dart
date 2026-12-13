@@ -17,8 +17,7 @@ void main() {
     addTearDown(db.close);
   });
 
-  DateTime day(int month, int dayOfMonth) =>
-      DateTime(2026, month, dayOfMonth);
+  DateTime day(int month, int dayOfMonth) => DateTime(2026, month, dayOfMonth);
 
   Future<void> seed(AppDatabase target) async {
     await target.cycleDao.insert(
@@ -29,9 +28,7 @@ void main() {
         notes: const Value('first'),
       ),
     );
-    await target.cycleDao.insert(
-      CyclesCompanion.insert(startDate: day(11, 1)),
-    );
+    await target.cycleDao.insert(CyclesCompanion.insert(startDate: day(11, 1)));
     await target.dailyLogDao.upsert(
       DailyLogsCompanion.insert(
         date: day(10, 2),
@@ -50,10 +47,7 @@ void main() {
       ),
     );
     await target.dailyLogDao.upsertSymptom(
-      SymptomsCompanion.insert(
-        dailyLogId: log.id,
-        symptomType: 'headache',
-      ),
+      SymptomsCompanion.insert(dailyLogId: log.id, symptomType: 'headache'),
     );
   }
 
@@ -66,10 +60,8 @@ void main() {
 
     final fresh = AppDatabase(NativeDatabase.memory());
     addTearDown(fresh.close);
-    final result = await BackupRepository(fresh).importPayload(
-      payload,
-      mode: BackupImportMode.merge,
-    );
+    final result = await BackupRepository(fresh)
+        .importPayload(payload, mode: BackupImportMode.merge);
 
     expect(result.cycles, 2);
     expect(result.days, 1);
@@ -82,7 +74,10 @@ void main() {
     expect(restored.sleepHours, 7.5);
     expect(restored.notes, 'slept well');
     final symptoms = await fresh.dailyLogDao.getSymptoms(restored.id);
-    expect(symptoms.map((s) => s.symptomType), containsAll(['cramps', 'headache']));
+    expect(
+      symptoms.map((s) => s.symptomType),
+      containsAll(['cramps', 'headache']),
+    );
   });
 
   test('merge keeps existing entries and does not duplicate', () async {
@@ -112,9 +107,7 @@ void main() {
     await seed(db);
     final payload = await repo.exportPayload();
 
-    await db.cycleDao.insert(
-      CyclesCompanion.insert(startDate: day(12, 1)),
-    );
+    await db.cycleDao.insert(CyclesCompanion.insert(startDate: day(12, 1)));
     await db.dailyLogDao.upsert(
       DailyLogsCompanion.insert(date: day(12, 2), mood: const Value(5)),
     );
@@ -161,27 +154,93 @@ void main() {
     );
   });
 
-  test('out-of-range values are dropped, not imported blindly', () {
-    final payload = BackupPayload.fromJson({
-      'format': 'sakhi-backup',
-      'version': 1,
-      'cycles': [
-        {'startDate': '2026-10-01T00:00:00.000', 'flowIntensity': 9},
-      ],
-      'dailyLogs': [
+  test(
+    'invalid logged values are rejected before replacing existing data',
+    () async {
+      await seed(db);
+      final original = await repo.exportPayload();
+      for (final invalidDay in [
+        {'date': '2026-02-30'},
+        {'date': '2026-10-02', 'mood': 42},
+        {'date': '2026-10-02', 'sleepHours': -3},
+        {'date': '2026-10-02', 'symptoms': 'cramps'},
         {
-          'date': '2026-10-02T00:00:00.000',
-          'mood': 42,
-          'sleepHours': -3,
+          'date': '2026-10-02',
           'symptoms': [
             {'type': 'cramps', 'severity': 99},
           ],
         },
+      ]) {
+        await expectLater(
+          () async => repo.importPayload(
+            BackupPayload.fromJson({
+              ...original.toJson(),
+              'dailyLogs': [invalidDay],
+            }),
+            mode: BackupImportMode.replace,
+          ),
+          throwsA(isA<BackupFormatException>()),
+        );
+      }
+      expect((await repo.exportPayload()).symptomCount, original.symptomCount);
+      expect((await db.cycleDao.getAll()).length, 2);
+    },
+  );
+
+  test('an empty archive cannot erase an existing history', () async {
+    await seed(db);
+    const empty = BackupPayload(exportedAt: null, cycles: [], days: []);
+    await expectLater(
+      repo.importPayload(empty, mode: BackupImportMode.replace),
+      throwsA(isA<BackupFormatException>()),
+    );
+    expect((await repo.exportPayload()).symptomCount, 2);
+    expect(
+      (await repo.importPayload(empty, mode: BackupImportMode.merge)).total,
+      0,
+    );
+  });
+
+  test('a failed insert rolls the entire replacement back', () async {
+    await seed(db);
+    final original = await repo.exportPayload();
+    await db.customStatement(
+      "CREATE TRIGGER simulated_failure BEFORE INSERT ON symptoms "
+      "BEGIN SELECT RAISE(ABORT, 'simulated write failure'); END",
+    );
+    await expectLater(
+      repo.importPayload(original, mode: BackupImportMode.replace),
+      throwsA(isA<Exception>()),
+    );
+    final restored = await repo.exportPayload();
+    expect(restored.toJson()['cycles'], original.toJson()['cycles']);
+    expect(restored.toJson()['dailyLogs'], original.toJson()['dailyLogs']);
+  });
+
+  test('duplicate rows cannot silently overwrite a daily entry', () {
+    expect(
+      () => BackupPayload.fromJson({
+        'format': 'sakhi-backup',
+        'version': 1,
+        'cycles': [],
+        'dailyLogs': [
+          {'date': '2026-10-02', 'mood': 2},
+          {'date': '2026-10-02T00:00:00.000', 'mood': 4},
+        ],
+      }),
+      throwsA(isA<BackupFormatException>()),
+    );
+  });
+
+  test('backup days preserve the written date across timezone offsets', () {
+    final payload = BackupPayload.fromJson({
+      'format': 'sakhi-backup',
+      'version': 1,
+      'cycles': [],
+      'dailyLogs': [
+        {'date': '2026-10-02T00:00:00+05:30'},
       ],
     });
-    expect(payload.cycles.single.flowIntensity, isNull);
-    expect(payload.days.single.mood, isNull);
-    expect(payload.days.single.sleepHours, isNull);
-    expect(payload.days.single.symptoms.single.severity, 1);
+    expect(payload.days.single.date, day(10, 2));
   });
 }

@@ -110,18 +110,21 @@ class SakhiPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
-    height: 58,
-    child: FilledButton(
-      style: FilledButton.styleFrom(
-        backgroundColor: color,
-        foregroundColor: textColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(30),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 58),
+      child: FilledButton(
+        style: FilledButton.styleFrom(
+          backgroundColor: color,
+          foregroundColor: textColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(30),
+          ),
+          textStyle: Theme.of(context).textTheme.labelLarge
+              ?.copyWith(fontSize: 17, fontWeight: FontWeight.w700),
         ),
-        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        onPressed: onPressed,
+        child: Text(label, textAlign: TextAlign.center),
       ),
-      onPressed: onPressed,
-      child: Text(label),
     ),
   );
 }
@@ -188,12 +191,16 @@ class SakhiUpcomingRow extends StatelessWidget {
             style: TextStyle(fontSize: 16, color: inkOf(context)),
           ),
         ),
-        Text(
-          when,
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: Redesign.ink,
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            when,
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: Redesign.ink,
+            ),
           ),
         ),
       ],

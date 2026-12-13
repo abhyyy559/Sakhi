@@ -14,6 +14,7 @@ secrets/
 # Flutter build outputs (app/.gitignore covers more)
 app/build/
 app/.dart_tool/
+app/android/.kotlin/
 
 # IDE / OS noise
 .idea/
@@ -45,3 +46,7 @@ node_modules/
 
 .vercel
 .env*
+
+# Static site output is rebuilt from the root sources and Markdown.
+/public/
+/docs-html/

@@ -9,4 +9,6 @@ secrets/
 .env.*
 !.env.example
 video/
-tools/
+public/
+docs-html/
+Sakhi-release-universal.apk

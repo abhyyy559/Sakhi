@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:sakhi/core/database/device_secure_storage.dart';
 
 /// X25519 private-key storage for partner pairing.
 ///
@@ -32,55 +35,20 @@ abstract class PartnerKeyStore {
 /// a log. A fixed prefix namespaces every entry.
 class SecurePartnerKeyStore implements PartnerKeyStore {
   SecurePartnerKeyStore([FlutterSecureStorage? storage])
-    : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? deviceSecureStorage;
 
   final FlutterSecureStorage _storage;
 
-  static String _encode(List<int> bytes) {
-    const chars =
-        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-    final out = StringBuffer();
-    var acc = 0;
-    var bits = 0;
-    for (final byte in bytes) {
-      acc = (acc << 8) | byte;
-      bits += 8;
-      while (bits >= 6) {
-        bits -= 6;
-        out.write(chars[(acc >> bits) & 63]);
-      }
-    }
-    if (bits > 0) out.write(chars[(acc << (6 - bits)) & 63]);
-    return out.toString();
-  }
-
-  static List<int> _decode(String s) {
-    var acc = 0;
-    var bits = 0;
-    final out = <int>[];
-    for (final ch in s.split('')) {
-      final v =
-          'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
-              .indexOf(ch);
-      if (v < 0) throw const FormatException('Bad key encoding');
-      acc = (acc << 6) | v;
-      bits += 6;
-      if (bits >= 8) {
-        bits -= 8;
-        out.add((acc >> bits) & 255);
-      }
-    }
-    return out;
-  }
-
   @override
-  Future<void> write(String key, List<int> privateKeyBytes) =>
-      _storage.write(key: key, value: _encode(privateKeyBytes));
+  Future<void> write(String key, List<int> privateKeyBytes) => _storage.write(
+    key: key,
+    value: base64Url.encode(privateKeyBytes).replaceAll('=', ''),
+  );
 
   @override
   Future<List<int>?> read(String key) async {
     final raw = await _storage.read(key: key);
-    return raw == null ? null : _decode(raw);
+    return raw == null ? null : base64Url.decode(base64Url.normalize(raw));
   }
 
   @override

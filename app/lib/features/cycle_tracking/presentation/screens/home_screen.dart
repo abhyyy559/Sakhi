@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,7 +12,8 @@ import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/core/utils/clock.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
-import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
+import 'package:sakhi/features/cycle_tracking/domain/cycle_stats.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/cycle_estimates.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
@@ -53,7 +53,9 @@ class HomeScreen extends ConsumerWidget {
       body: SafeArea(
         child: latestAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => _HomeError(error: error),
+          error: (_, _) => _HomeError(
+            onRetry: () => ref.invalidate(latestDisplayCycleProvider),
+          ),
           data: (cycle) =>
               cycle == null ? const _EmptyHome() : _CycleHome(cycle: cycle),
         ),
@@ -64,19 +66,21 @@ class HomeScreen extends ConsumerWidget {
 }
 
 class _HomeError extends StatelessWidget {
-  const _HomeError({required this.error});
+  const _HomeError({required this.onRetry});
 
-  final Object error;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
-        child: Text(
-          'Something went wrong loading your cycles.\n$error',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: _ink(context)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Could not load your cycles.'),
+            TextButton(onPressed: onRetry, child: const Text('Try again')),
+          ],
         ),
       ),
     );
@@ -89,20 +93,10 @@ class _EmptyHome extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final now = ref.watch(nowProvider);
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
       children: [
-        SakhiDisplay(
-          _greeting(now, ref.watch(userProfileProvider).displayName),
-          size: 40,
-          color: _ink(context),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          DateFormat('EEEE, d MMMM').format(now),
-          style: TextStyle(fontSize: 15, color: _muted(context)),
-        ),
+        const _GreetingHeader(),
         const SizedBox(height: 56),
         Center(
           child: Container(
@@ -130,8 +124,8 @@ class _EmptyHome extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          'Log your first period and Sakhi will begin learning '
-          'your unique cycle — predictions get sharper with every month.',
+          'Log your first period to start a calendar. Sakhi estimates '
+          'future dates from the periods you record.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 15, height: 1.5, color: _muted(context)),
         ),
@@ -158,11 +152,14 @@ class _CycleHome extends ConsumerWidget {
     final avgLength = ref.watch(averageCycleLengthValueProvider);
     final cycles = ref.watch(cyclesStreamProvider).value ?? const <Cycle>[];
 
-    if (day == null || phase == null) {
+    final pregnant = ref.watch(healthContextProvider).pregnant;
+    if (!pregnant && (day == null || phase == null)) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final stats = _CycleStats.from(cycles);
+    final stats = CycleStats.from(
+      [...cycles]..sort((a, b) => a.startDate.compareTo(b.startDate)),
+    );
     // Explorer role ("just looking around"): minimal home — the quick-log
     // nudge is hidden. Supporters never reach this screen (router).
     final minimalHome =
@@ -170,7 +167,6 @@ class _CycleHome extends ConsumerWidget {
         UserRole.explorer;
 
     final now = ref.watch(nowProvider);
-    final pregnant = ref.watch(healthContextProvider).pregnant;
     final fertile = predictedFertileWindow(
       periodStart: cycle.startDate,
       cycleLength: avgLength,
@@ -183,21 +179,25 @@ class _CycleHome extends ConsumerWidget {
       children: [
         // Phase-tinted canvas with the soft curved bottom edge.
         Container(
-          decoration: Redesign.phaseSurface(phase.color),
+          decoration: Redesign.phaseSurface(
+            pregnant ? Redesign.rose : phase!.color,
+          ),
           padding: const EdgeInsets.fromLTRB(24, 26, 24, 30),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _GreetingHeader(phase: phase),
-              const SizedBox(height: 22),
-              _HeroRing(day: day, total: avgLength, phase: phase),
+              _GreetingHeader(phase: pregnant ? null : phase),
+              if (!pregnant) ...[
+                const SizedBox(height: 22),
+                _HeroRing(day: day!, total: avgLength, phase: phase!),
+              ],
               const SizedBox(height: 26),
               Text(
                 pregnant
                     ? 'Pregnancy mode is on'
                     : fertileOpen
-                    ? 'Fertile window is open'
-                    : _phaseInsight(phase),
+                    ? 'Estimated fertile window'
+                    : phaseCheckIn(phase!),
                 textAlign: TextAlign.center,
                 style: serifDisplay(
                   26,
@@ -213,7 +213,7 @@ class _CycleHome extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Coming up',
+                'Cycle estimates',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -245,15 +245,19 @@ class _CycleHome extends ConsumerWidget {
                 PopOnTap(
                   onTap: () => context.go('/calendar'),
                   child: SakhiUpcomingRow(
-                    label: 'Fertile window',
-                    when: _fertileWhen(fertile.start, fertile.end, now),
+                    label: 'Estimated fertile window',
+                    when: fertileWindowWhen(
+                      from: now,
+                      start: fertile.start,
+                      end: fertile.end,
+                    ),
                     color: CyclePhase.ovulatory.color,
                   ),
                 ),
                 PopOnTap(
                   onTap: () => context.go('/calendar'),
                   child: SakhiUpcomingRow(
-                    label: 'Next period',
+                    label: 'Estimated next period',
                     when: _periodTitle(nextEta, now),
                     color: CyclePhase.menstrual.color,
                     border: false,
@@ -270,7 +274,7 @@ class _CycleHome extends ConsumerWidget {
                 ),
               ],
               const SizedBox(height: 24),
-              _StatsStrip(stats: stats, avgLength: avgLength),
+              _StatsStrip(stats: stats),
             ],
           ),
         ),
@@ -292,14 +296,15 @@ String _greeting(DateTime now, String name) {
 
 /// Greeting + date + round avatar on the phase canvas.
 class _GreetingHeader extends ConsumerWidget {
-  const _GreetingHeader({required this.phase});
+  const _GreetingHeader({this.phase});
 
-  final CyclePhase phase;
+  final CyclePhase? phase;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = ref.watch(nowProvider);
     final profile = ref.watch(userProfileProvider);
+    final accent = phase?.color ?? Redesign.rose;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -326,16 +331,18 @@ class _GreetingHeader extends ConsumerWidget {
             button: true,
             label: 'Profile settings',
             child: Container(
-              width: 44,
-              height: 44,
+              width: 48,
+              height: 48,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: _isDark(context)
                     ? Colors.white.withValues(alpha: 0.06)
                     : Colors.white.withValues(alpha: 0.72),
-                border: Border.all(color: phase.color.withValues(alpha: 0.45)),
+                border: Border.all(color: accent.withValues(alpha: 0.45)),
               ),
-              child: profile.photoPath.isNotEmpty &&
+              child:
+                  profile.photoPath.isNotEmpty &&
                       File(profile.photoPath).existsSync()
                   ? ClipOval(
                       child: Image.file(
@@ -346,7 +353,7 @@ class _GreetingHeader extends ConsumerWidget {
                         errorBuilder: (_, _, _) => Icon(
                           Icons.person_outline_rounded,
                           size: 22,
-                          color: phase.color,
+                          color: accent,
                         ),
                       ),
                     )
@@ -360,7 +367,7 @@ class _GreetingHeader extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: phase.color,
+                        color: accent,
                       ),
                     ),
             ),
@@ -410,7 +417,7 @@ class _HeroRing extends StatelessWidget {
               ),
               SakhiDisplay('$day', size: 104, color: _ink(context)),
               Text(
-                '${phase.displayName} phase',
+                'Estimated ${phase.displayName.toLowerCase()} phase',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -425,33 +432,8 @@ class _HeroRing extends StatelessWidget {
   }
 }
 
-String _phaseInsight(CyclePhase phase) {
-  switch (phase) {
-    case CyclePhase.menstrual:
-      return 'Rest is productive — your body is renewing itself.';
-    case CyclePhase.follicular:
-      return 'Energy is rising — a good week for new beginnings.';
-    case CyclePhase.ovulatory:
-      return 'You\u2019re at your peak — confidence comes easy today.';
-    case CyclePhase.luteal:
-      return 'Slow down gently — your body is preparing to reset.';
-  }
-}
-
 bool _inWindow(DateTime day, DateTime start, DateTime end) =>
     !day.isBefore(dateOnly(start)) && !day.isAfter(dateOnly(end));
-
-/// Relative label for the fertile window row, from the same engine that
-/// drives reminders ([predictedFertileWindow]).
-String _fertileWhen(DateTime start, DateTime end, DateTime now) {
-  final today = dateOnly(now);
-  if (_inWindow(today, start, end)) return 'now';
-  final target = today.isBefore(dateOnly(start))
-      ? dateOnly(start)
-      : dateOnly(end);
-  final d = daysBetween(today, target).abs();
-  return d == 0 ? 'now' : 'in $d day${d == 1 ? '' : 's'}';
-}
 
 String _periodTitle(DateTime? eta, DateTime now) {
   if (eta == null) return 'Next period';
@@ -464,58 +446,11 @@ String _periodTitle(DateTime? eta, DateTime now) {
   return '$late day${late == 1 ? '' : 's'} late';
 }
 
-/// Aggregate stats computed from the logged cycles.
-class _CycleStats {
-  const _CycleStats({this.avgPeriod, this.regularity});
-
-  final int? avgPeriod;
-  final String? regularity;
-
-  static _CycleStats from(List<Cycle> cycles) {
-    if (cycles.isEmpty) return const _CycleStats();
-
-    // Average bleed length from cycles with a logged end date. The sanity
-    // filter now lives in cycle_math, shared with CycleStats.
-    final bleeds = sanePeriodLengths(
-      cycles.map((c) => PeriodSpan(start: c.startDate, end: c.endDate)),
-    );
-    final avgPeriod = bleeds.isEmpty
-        ? null
-        : (bleeds.reduce((a, b) => a + b) / bleeds.length).round();
-
-    // Regularity from the spread of recent intervals. The interval math is
-    // shared with CycleStats / the flag engine; the stddev-based label here
-    // is intentionally unchanged (Home has its own display wording).
-    // Same cleaned gaps as Insights, flags and the doctor PDF: a duplicate
-    // start must not inflate this surface's regularity label.
-    final intervals = cycleIntervals(
-      collapsePeriodStarts(cycles.map((c) => c.startDate)),
-      dropNonPositive: true,
-    );
-    String? regularity;
-    if (intervals.length >= 2) {
-      final mean = intervals.reduce((a, b) => a + b) / intervals.length;
-      final variance =
-          intervals.map((d) => math.pow(d - mean, 2)).reduce((a, b) => a + b) /
-          intervals.length;
-      final sd = math.sqrt(variance);
-      regularity = sd <= 3
-          ? 'Regular'
-          : sd <= 7
-          ? 'Fairly regular'
-          : 'Irregular';
-    }
-
-    return _CycleStats(avgPeriod: avgPeriod, regularity: regularity);
-  }
-}
-
 /// Restrained stats row: avg cycle · avg period · regularity.
 class _StatsStrip extends StatelessWidget {
-  const _StatsStrip({required this.stats, required this.avgLength});
+  const _StatsStrip({required this.stats});
 
-  final _CycleStats stats;
-  final int avgLength;
+  final CycleStats stats;
 
   @override
   Widget build(BuildContext context) {
@@ -526,16 +461,20 @@ class _StatsStrip extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _StatItem(value: '$avgLength', unit: 'days', label: 'AVG CYCLE'),
+          _StatItem(
+            value: stats.avgCycle?.toString() ?? '–',
+            unit: stats.avgCycle == null ? '' : 'days',
+            label: 'AVG CYCLE',
+          ),
           _verticalDivider(),
           _StatItem(
-            value: stats.avgPeriod?.toString() ?? '–',
+            value: stats.avgPeriod?.toStringAsFixed(1) ?? '–',
             unit: stats.avgPeriod == null ? '' : 'days',
             label: 'AVG PERIOD',
           ),
           _verticalDivider(),
           _StatItem(
-            value: stats.regularity ?? '–',
+            value: stats.regularityLabel,
             unit: '',
             label: 'REGULARITY',
             small: true,

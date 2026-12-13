@@ -16,6 +16,7 @@ import 'package:sakhi/features/cycle_tracking/data/repositories/daily_log_reposi
 import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/cycle_estimates.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/hormone_cycle_chart.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
@@ -84,12 +85,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       body: SafeArea(
         child: cyclesAsync.when(
           data: (cycles) {
-            final sorted = List<Cycle>.from(cycles)
-              ..sort((a, b) => a.startDate.compareTo(b.startDate));
-            // Starts logged less than ten days apart are one bleeding episode.
-            // Using every raw start reset the phase to "day 1" mid-period and
-            // painted a ten-day menstrual smear (seen with a 6-day gap).
-            final displayCycles = _displayCycles(sorted);
+            final displayCycles = collapseCycleEpisodes(
+              cycles,
+              (c) => c.startDate,
+            );
             final periodCycles = displayCycles
                 .map(
                   (c) => PeriodCycle(
@@ -119,24 +118,27 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             }
             final avgLength = ref.watch(averageCycleLengthValueProvider);
             final pregnant = ref.watch(healthContextProvider).pregnant;
-            final fertile = displayCycles.isEmpty || pregnant
+            final showPredictions = displayCycles.isNotEmpty && !pregnant;
+            final fertile = covering == null || !showPredictions
                 ? null
                 : predictedFertileWindow(
-                    periodStart: displayCycles.last.startDate,
+                    periodStart: covering.startDate,
                     cycleLength: avgLength,
                   );
 
             return ListView(
               padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
               children: [
-                _CalendarHero(
-                  date: selectedDay,
-                  phase: phase,
-                  dayNum: dayNum,
-                  cycleLength: avgLength,
-                  fertileStart: fertile?.start,
-                  fertileEnd: fertile?.end,
-                ),
+                if (showPredictions)
+                  _CalendarHero(
+                    date: selectedDay,
+                    phase: phase,
+                    dayNum: dayNum,
+                    cycleLength: avgLength,
+                    showPredictions: showPredictions,
+                    fertileStart: fertile?.start,
+                    fertileEnd: fertile?.end,
+                  ),
                 const SizedBox(height: 22),
                 Container(
                   decoration: _isDark(context)
@@ -174,53 +176,43 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         predictedStart: predicted,
                         selectedDate: _selectedDate,
                         today: today,
-                        showPredictions: !pregnant,
+                        showPredictions: showPredictions,
                         onDayTap: _onDayTap,
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 12),
-                _LegendRow(showPredictions: !pregnant),
+                _LegendRow(showPredictions: showPredictions),
                 const SizedBox(height: 18),
                 _DaySummary(
                   date: _selectedDate,
-                  sortedCycles: displayCycles,
+                  sortedCycles: pregnant ? const [] : displayCycles,
                   onLogTap: () =>
                       context.push('/log?date=${_queryDate(_selectedDate)}'),
                   isToday: isSameDay(_selectedDate, today),
                 ),
                 const SizedBox(height: 22),
                 HormoneCycleChart(
-                  day: dayNum,
-                  phase: phase,
+                  day: pregnant ? null : dayNum,
+                  phase: pregnant ? null : phase,
                   showRoles: false,
                 ),
               ],
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('Could not load cycles: $e')),
+          error: (_, _) => Center(
+            child: TextButton(
+              onPressed: () => ref.invalidate(cyclesStreamProvider),
+              child: const Text('Could not load your calendar. Try again'),
+            ),
+          ),
         ),
       ),
       bottomNavigationBar: const SakhiNavBar(currentIndex: 1),
     );
   }
-}
-
-/// One row per bleeding episode: a start less than [minPeriodStartGapDays]
-/// after the previous kept start is the same period (or a mistyped date), so
-/// it must not reset the phase to day 1 mid-period.
-List<Cycle> _displayCycles(List<Cycle> sortedAsc) {
-  final result = <Cycle>[];
-  for (final cycle in sortedAsc) {
-    if (result.isEmpty ||
-        daysBetween(result.last.startDate, cycle.startDate) >=
-            minPeriodStartGapDays) {
-      result.add(cycle);
-    }
-  }
-  return result;
 }
 
 /// Latest cycle (by start) whose start is on or before [day], or null.
@@ -244,6 +236,7 @@ class _CalendarHero extends StatelessWidget {
     required this.phase,
     required this.dayNum,
     required this.cycleLength,
+    required this.showPredictions,
     required this.fertileStart,
     required this.fertileEnd,
   });
@@ -252,6 +245,7 @@ class _CalendarHero extends StatelessWidget {
   final CyclePhase? phase;
   final int? dayNum;
   final int cycleLength;
+  final bool showPredictions;
   final DateTime? fertileStart;
   final DateTime? fertileEnd;
 
@@ -304,84 +298,56 @@ class _CalendarHero extends StatelessWidget {
                     ),
                     if (dayNum case final day?)
                       Text(
-                        day > cycleLength
-                            ? 'Day $day · ${day - cycleLength} '
-                                  'day${day - cycleLength == 1 ? '' : 's'} late'
-                            : 'Day $day of $cycleLength',
+                        showPredictions && day <= cycleLength
+                            ? 'Day $day of $cycleLength'
+                            : 'Day $day',
                         style: TextStyle(fontSize: 14, color: _muted(context)),
                       ),
                   ],
                 ),
               ],
             ),
-            const SizedBox(height: 18),
-            Text(
-              fertileOpen
-                  ? 'Your fertile window is open.'
-                  : _phaseHeading(phase!),
-              style: serifDisplay(
-                26,
-                color: _ink(context),
-              ).copyWith(height: 1.18),
-            ),
-            const SizedBox(height: 10),
-            SakhiUpcomingRow(
-              label: 'Fertile window',
-              when: _relative(date, fertileStart, fertileEnd),
-              color: CyclePhase.ovulatory.color,
-            ),
-            SakhiUpcomingRow(
-              label: 'Next period',
-              when: _relative(
-                date,
-                null,
-                null,
-                fallback: _nextPeriodWhen(date, cycleLength, dayNum),
+            if (showPredictions) ...[
+              const SizedBox(height: 18),
+              Text(
+                fertileOpen ? 'Estimated fertile window' : phaseCheckIn(phase!),
+                style: serifDisplay(
+                  26,
+                  color: _ink(context),
+                ).copyWith(height: 1.18),
               ),
-              color: CyclePhase.menstrual.color,
-              border: false,
-            ),
+              const SizedBox(height: 10),
+              if (fertileStart != null && fertileEnd != null)
+                SakhiUpcomingRow(
+                  label: 'Estimated fertile window',
+                  when: fertileWindowWhen(
+                    from: date,
+                    start: fertileStart!,
+                    end: fertileEnd!,
+                  ),
+                  color: CyclePhase.ovulatory.color,
+                ),
+              SakhiUpcomingRow(
+                label: 'Next period',
+                when: _nextPeriodWhen(),
+                color: CyclePhase.menstrual.color,
+                border: false,
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
-  String _phaseHeading(CyclePhase p) {
-    switch (p) {
-      case CyclePhase.menstrual:
-        return 'Rest is productive — your body is renewing itself.';
-      case CyclePhase.follicular:
-        return 'Energy is rising — a good week for new beginnings.';
-      case CyclePhase.ovulatory:
-        return 'You\u2019re at your peak — confidence comes easy today.';
-      case CyclePhase.luteal:
-        return 'Slow down gently — your body is preparing to reset.';
-    }
-  }
-
-  String _relative(
-    DateTime from,
-    DateTime? start,
-    DateTime? end, {
-    String? fallback,
-  }) {
-    if (start == null || end == null) return fallback ?? '—';
-    final a = dateOnly(start);
-    final b = dateOnly(end);
-    final d = dateOnly(from);
-    if (!d.isBefore(a) && !d.isAfter(b)) return 'now';
-    final target = d.isBefore(a) ? a : b;
-    final days = daysBetween(d, target).abs();
-    return days == 0 ? 'now' : 'in $days day${days == 1 ? '' : 's'}';
-  }
-
-  /// Rough next-period countdown from the day-of-cycle and cycle length,
-  /// used only when the predictor has no window for this date.
-  String _nextPeriodWhen(DateTime from, int length, int? dayNum) {
+  String _nextPeriodWhen() {
     if (dayNum == null) return '—';
-    final remaining = length - dayNum;
-    if (remaining <= 0) return 'any day now';
+    final remaining = cycleLength + 1 - dayNum!;
+    if (remaining == 0) return 'due today';
+    if (remaining < -21) return 'overdue';
+    if (remaining < 0) {
+      return '${-remaining} day${remaining == -1 ? '' : 's'} late';
+    }
     return 'in $remaining day${remaining == 1 ? '' : 's'}';
   }
 }
@@ -571,7 +537,11 @@ class _MonthGrid extends StatelessWidget {
       focusedMonth.month + 1,
       0,
     ).day;
-    final predictedEnd = predictedStart.add(const Duration(days: 5));
+    final predictedEnd = DateTime(
+      predictedStart.year,
+      predictedStart.month,
+      predictedStart.day + 5,
+    );
 
     return GridView.builder(
       shrinkWrap: true,
@@ -588,7 +558,7 @@ class _MonthGrid extends StatelessWidget {
         final day = DateTime(focusedMonth.year, focusedMonth.month, dayNum);
 
         final cycle = _cycleForDay(sortedCycles, day);
-        final phase = cycle == null
+        final phase = cycle == null || !showPredictions
             ? null
             : phaseForDay(
                 cycleStart: dateOnly(cycle.startDate),
@@ -597,7 +567,13 @@ class _MonthGrid extends StatelessWidget {
                   PeriodSpan(start: cycle.startDate, end: cycle.endDate),
                 ),
               );
-        final isPeriodDay = phase == CyclePhase.menstrual;
+        final isPeriodDay =
+            phase == CyclePhase.menstrual ||
+            (cycle != null &&
+                !showPredictions &&
+                (isSameDay(day, cycle.startDate) ||
+                    (cycle.endDate != null &&
+                        !day.isAfter(dateOnly(cycle.endDate!)))));
         final isPredicted =
             showPredictions &&
             !day.isBefore(predictedStart) &&
@@ -997,9 +973,9 @@ class _SymptomSummary extends ConsumerWidget {
                 ),
                 child: Text(
                   displaySymptomLabel(
-                      s.symptomType,
-                      customLabel: CustomSymptoms.labelFor(s.symptomType),
-                    ),
+                    s.symptomType,
+                    customLabel: CustomSymptoms.labelFor(s.symptomType),
+                  ),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,

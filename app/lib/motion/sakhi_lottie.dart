@@ -3,7 +3,12 @@ import 'package:lottie/lottie.dart';
 
 /// Plays a Lottie file once. With reduce-motion on, it jumps to the end frame.
 class SakhiLottie extends StatefulWidget {
-  const SakhiLottie({super.key, required this.asset, this.size = 280, this.onDone});
+  const SakhiLottie({
+    super.key,
+    required this.asset,
+    this.size = 280,
+    this.onDone,
+  });
   final String asset;
   final double size;
   final VoidCallback? onDone;
@@ -12,7 +17,8 @@ class SakhiLottie extends StatefulWidget {
   State<SakhiLottie> createState() => _SakhiLottieState();
 }
 
-class _SakhiLottieState extends State<SakhiLottie> with SingleTickerProviderStateMixin {
+class _SakhiLottieState extends State<SakhiLottie>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this);
   bool _done = false;
 

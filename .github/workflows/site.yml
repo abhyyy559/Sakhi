@@ -1,0 +1,29 @@
+name: Check beta website
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Verify public build, links, anchors and Android checksum
+        run: npm test
+      - name: Check the launch film sources
+        working-directory: video
+        run: |
+          npm ci --ignore-scripts
+          npm run check

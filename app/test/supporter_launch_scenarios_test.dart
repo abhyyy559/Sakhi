@@ -9,6 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sakhi/core/routing/app_router.dart';
 import 'package:sakhi/core/theme/app_theme.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/home_screen.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/screens/phase_hormone_screen.dart';
+import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/partner_mode/presentation/screens/partner_screen.dart';
 
 /// Abhiram's three device checks for the supporter path, verified in
@@ -158,6 +160,20 @@ void main() {
       expect(find.byType(PartnerScreen), findsOneWidget);
     });
 
+    testWidgets('a cold start preserves the requested screen and query', (
+      tester,
+    ) async {
+      final dispatcher = tester.binding.platformDispatcher;
+      dispatcher.defaultRouteNameTestValue = '/hormones?phase=LUTEAL';
+      addTearDown(dispatcher.clearDefaultRouteNameTestValue);
+      await setPrefs(onboardingDone: true, role: 'tracker');
+      await pumpRouter(tester);
+      final screen = tester.widget<PhaseHormoneScreen>(
+        find.byType(PhaseHormoneScreen),
+      );
+      expect(screen.initialPhase, CyclePhase.luteal);
+    });
+
     testWidgets('tracker cold start still lands on /home with no boot '
         'screen left behind', (tester) async {
       await setPrefs(onboardingDone: true, role: 'tracker');
@@ -167,24 +183,38 @@ void main() {
     });
   });
 
-  group('scenario 3: role is locked after onboarding', () {
-    testWidgets('supporter settings has no switch; 2-tab nav stays', (
-      tester,
-    ) async {
-      await setPrefs(onboardingDone: true, role: 'supporter');
-      final container = await pumpRouter(tester);
-      final router = container.read(appRouterProvider);
-      router.go('/settings');
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 300));
-        if (find.text('Sound effects').evaluate().isNotEmpty) break;
-      }
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('Switch role'), findsNothing);
-      expect(find.text('App role'), findsNothing);
-      expect(find.byType(NavigationDestination), findsNWidgets(2));
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('sakhi_user_role'), 'supporter');
-    });
+  group('scenario 3: change role in Settings', () {
+    testWidgets(
+      'switching to tracker persists and exposes the full navigation',
+      (tester) async {
+        await setPrefs(onboardingDone: true, role: 'supporter');
+        final container = await pumpRouter(tester);
+        final router = container.read(appRouterProvider);
+        router.go('/settings');
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(find.byType(NavigationDestination), findsNWidgets(2));
+        await tester.scrollUntilVisible(find.text('Your role'), 300);
+        await tester.tap(find.text('Supporting someone I trust'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Tracking my own cycle'));
+        await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(
+          (await SharedPreferences.getInstance()).getString('sakhi_user_role'),
+          'tracker',
+        );
+        expect(find.byType(NavigationDestination), findsNothing);
+        router.go('/home');
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(find.byType(HomeScreen), findsOneWidget);
+        expect(find.byType(NavigationDestination), findsNWidgets(5));
+      },
+    );
   });
 }

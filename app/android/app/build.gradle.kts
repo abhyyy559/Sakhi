@@ -17,40 +17,34 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.sakhi.app.sakhi"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        // Some plugins ship libraries for every ABI. Only advertise platforms
+        // that also contain a Flutter engine and compiled Sakhi code.
+        val targets = providers.gradleProperty("target-platform").orNull
+        if (targets != null && !providers.gradleProperty("split-per-abi").orNull.toBoolean()) {
+            val abis = mapOf("android-arm" to "armeabi-v7a", "android-arm64" to "arm64-v8a", "android-x64" to "x86_64")
+            ndk {
+                abiFilters.clear()
+                abiFilters.addAll(targets.split(",").map(abis::getValue))
+            }
+        }
         // minSdk 26: the Health Connect Jetpack client
         // (androidx.health.connect:connect-client, pulled in by the `health`
         // plugin) requires API 26+. Below that, Health Connect is
         // unavailable and the app simply skips the integration.
         minSdk = 26
         targetSdk = flutter.targetSdkVersion
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
     signingConfigs {
         create("release") {
-            // SEC-03: real release signing. CI provides the keystore via env
-            // vars (GitHub Actions secrets decoded to SAKHI_KEYSTORE_PATH).
-            // When the env vars are absent (local dev), fall back to the
-            // debug keystore so `flutter run --release` keeps working —
-            // but NEVER ship a store/CI build on the fallback.
-            val keystorePath = System.getenv("SAKHI_KEYSTORE_PATH")
-            if (!keystorePath.isNullOrBlank()) {
-                storeFile = file(keystorePath)
-                storePassword = System.getenv("KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KEY_ALIAS")
-                keyPassword = System.getenv("KEY_PASSWORD")
-            } else {
-                initWith(signingConfigs.getByName("debug"))
-            }
+            val path = System.getenv("SAKHI_KEYSTORE_PATH")
+            storeFile = path?.takeIf { it.isNotBlank() }?.let { file(it) }
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("KEY_ALIAS")
+            keyPassword = System.getenv("KEY_PASSWORD")
         }
     }
 
@@ -58,6 +52,15 @@ android {
         release {
             signingConfig = signingConfigs.getByName("release")
         }
+    }
+}
+
+// Validate only release tasks; ordinary debug installs do not need the signing key.
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        val required = listOf("SAKHI_KEYSTORE_PATH", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")
+        val missing = required.filter { System.getenv(it).isNullOrBlank() }
+        check(missing.isEmpty()) { "Release signing requires: ${missing.joinToString()}" }
     }
 }
 

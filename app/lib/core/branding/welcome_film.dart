@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
@@ -17,21 +19,35 @@ class _WelcomeFilmState extends State<WelcomeFilm> {
   VideoPlayerController? _controller;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
     if (!kReleaseMode) return;
-    _controller = VideoPlayerController.asset(
-      'assets/video/sakhi-seasons-film-sound.mp4',
-    )
-      ..initialize().then((_) {
-        if (!mounted) return;
-        setState(() {});
-        _controller!.setVolume(0);
-        _controller!.play();
-      }).catchError((_) {
-        // Broken asset: keep the static orb, never block onboarding.
-        if (mounted) setState(() => _controller = null);
-      });
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller?.dispose();
+      _controller = null;
+    } else if (_controller == null) {
+      final controller = VideoPlayerController.asset(
+        'assets/video/sakhi-seasons-film-sound.mp4',
+      );
+      _controller = controller;
+      unawaited(_play(controller));
+    }
+  }
+
+  Future<void> _play(VideoPlayerController controller) async {
+    try {
+      await controller.initialize();
+      if (!mounted || _controller != controller) return;
+      await controller.setVolume(0);
+      if (!mounted || _controller != controller) return;
+      await controller.play();
+      if (mounted && _controller == controller) setState(() {});
+    } catch (_) {
+      if (mounted && _controller == controller) {
+        setState(() => _controller = null);
+        await controller.dispose();
+      }
+    }
   }
 
   @override

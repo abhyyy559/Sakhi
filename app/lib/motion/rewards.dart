@@ -1,10 +1,23 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
 import 'feedback.dart';
 import 'sakhi_lottie.dart';
 
-enum Reward { stepRose, stepGreen, stepOrange, stepLavender, pageTear, privacyLock, bellRing, allSet, logSaved, inkBloom }
+enum Reward {
+  stepRose,
+  stepGreen,
+  stepOrange,
+  stepLavender,
+  pageTear,
+  privacyLock,
+  bellRing,
+  allSet,
+  logSaved,
+  inkBloom,
+}
 
 const _asset = <Reward, String>{
   Reward.stepRose: 'assets/lottie/sakhi-step-reward-rose.json',
@@ -19,7 +32,7 @@ const _asset = <Reward, String>{
   Reward.inkBloom: 'assets/lottie/sakhi-ink-bloom.json',
 };
 
-/// The app ships exactly three sounds (TODO #3): save chime, tap pop,
+/// The app ships exactly three sounds: save chime, tap pop,
 /// reminder ring/ding. Every reward moment maps to one of them; anything
 /// else would irritate more than help.
 const _sfx = <Reward, String>{
@@ -48,7 +61,7 @@ class SakhiRewards {
     SakhiFeedback.light();
     // Keep widget/golden tests deterministic: the reward overlay is a release
     // feature only. Tests get the haptic and an immediate midpoint callback.
-    if (!kReleaseMode) {
+    if (!kReleaseMode || MediaQuery.disableAnimationsOf(context)) {
       onMidpoint?.call();
       return;
     }
@@ -72,7 +85,13 @@ class SakhiRewards {
       ),
     );
     overlay.insert(entry);
-    await done.future;
-    entry.remove();
+    try {
+      // A missing asset, paused ticker or interrupted route must never
+      // strand a save/continue button waiting for decorative feedback.
+      await done.future.timeout(const Duration(seconds: 3), onTimeout: () {});
+    } finally {
+      entry.remove();
+      entry.dispose();
+    }
   }
 }

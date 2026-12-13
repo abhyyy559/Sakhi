@@ -181,11 +181,7 @@ ThemeData buildAppTheme() {
       selectionHandleColor: sakhiBlushRose,
       cursorColor: sakhiBlushRose,
     ),
-    dividerTheme: DividerThemeData(
-      color: _cardBorder,
-      thickness: 1,
-      space: 1,
-    ),
+    dividerTheme: DividerThemeData(color: _cardBorder, thickness: 1, space: 1),
     textTheme: const TextTheme().copyWith(
       displayLarge: serifDisplay(40),
       displayMedium: serifDisplay(34),
@@ -365,10 +361,7 @@ ThemeData buildDarkAppTheme() {
       backgroundColor: darkCard,
       selectedColor: darkPrimary.withValues(alpha: 0.18),
       checkmarkColor: darkInk,
-      labelStyle: const TextStyle(
-        color: darkInk,
-        fontWeight: FontWeight.w600,
-      ),
+      labelStyle: const TextStyle(color: darkInk, fontWeight: FontWeight.w600),
       secondaryLabelStyle: const TextStyle(
         color: darkInk,
         fontWeight: FontWeight.w600,

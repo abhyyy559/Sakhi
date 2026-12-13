@@ -20,7 +20,9 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('Insights renders seeded cycles with real numbers', (tester) async {
+  testWidgets('Insights renders seeded cycles with real numbers', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);

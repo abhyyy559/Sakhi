@@ -107,27 +107,34 @@ List<DateTime> collapsePeriodStarts(
   Iterable<DateTime> starts, {
   int minGapDays = minPeriodStartGapDays,
 }) {
-  final sorted = starts.map(_dateOnly).toList()..sort();
-  final kept = <DateTime>[];
-  for (final start in sorted) {
-    if (kept.isEmpty || _daysBetween(kept.last, start) >= minGapDays) {
-      kept.add(start);
+  return collapseCycleEpisodes(
+    starts.map(_dateOnly),
+    (d) => d,
+    minGapDays: minGapDays,
+  );
+}
+
+/// Keeps one complete record per episode, sorted by its earliest start.
+/// This preserves the matching end date when two legacy starts are close.
+List<T> collapseCycleEpisodes<T>(
+  Iterable<T> cycles,
+  DateTime Function(T) startDate, {
+  int minGapDays = minPeriodStartGapDays,
+}) {
+  final sorted = cycles.toList()
+    ..sort((a, b) => startDate(a).compareTo(startDate(b)));
+  final kept = <T>[];
+  for (final cycle in sorted) {
+    if (kept.isEmpty ||
+        _daysBetween(startDate(kept.last), startDate(cycle)) >= minGapDays) {
+      kept.add(cycle);
     }
   }
   return kept;
 }
 
-/// Average cycle length in days from consecutive period starts.
-///
-/// Uses at most the last 3 observed intervals; falls back to [fallback]
-/// (default 28) when fewer than 2 period starts are known.
-///
-/// Defensive: non-positive intervals (duplicate or out-of-order starts that
-/// slipped past validation) are dropped, and a mean outside 10–90 days —
-/// not a plausible cycle length — falls back rather than poisoning
-/// predictions (a zero/negative average previously sent
-/// [predictedNextPeriod] into an infinite loop; a huge one would push
-/// predictions years out).
+/// Median of the last three observed 20–45 day intervals. Falls back to
+/// [fallback] (default 28) when there is no eligible interval.
 int averageCycleLength(List<PeriodCycle> cycles, {int fallback = 28}) {
   // Starts less than [minPeriodStartGapDays] apart are one bleeding episode;
   // collapsing first stops a repeated "day 1" from reading as a 6-day cycle.
@@ -168,7 +175,7 @@ DateTime predictedNextPeriod(
   // it is the same period, so the earliest start of the cluster wins.
   final starts = collapsePeriodStarts(cycles.map((c) => c.startDate));
   if (starts.isEmpty) {
-    return today.add(Duration(days: fallback));
+    return DateTime(today.year, today.month, today.day + fallback);
   }
   var avg = averageCycleLength(cycles, fallback: fallback);
   if (avg <= 0) avg = fallback;

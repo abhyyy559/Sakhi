@@ -23,7 +23,13 @@
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Sakhi uses the camera only when you choose to scan a pairing code, so you can connect with someone you trust over your own Wi-Fi. Nothing is recorded or sent anywhere.</string>
+	<string>Scan a pairing code to connect with a trusted partner. Sakhi does not record the camera feed.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Use Face ID to verify it is you when unlocking Sakhi or recovering your app PIN.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Connect directly to your chosen partner’s device over local Wi-Fi to share a cycle summary with your permission.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a photo for your local profile. The selected photo stays on this device.</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>

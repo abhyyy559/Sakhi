@@ -4,11 +4,13 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite3;
+
+import '../utils/stale_temp_files.dart';
+import 'device_secure_storage.dart';
 
 /// Secure-storage key for the per-install 256-bit database encryption key.
 const databaseKeyStorageKey = 'sakhi_db_key_v1';
@@ -21,6 +23,13 @@ const migrationTempSuffix = '.migrating';
 
 /// Suffix for the pre-migration plaintext backup (deleted after verify).
 const plaintextBackupSuffix = '.plaintext-bak';
+
+const _erasureMarkerName = 'sakhi-erasure-pending';
+
+/// A confirmed erase was interrupted. Never open a partially erased session.
+class LocalErasurePendingException implements Exception {
+  const LocalErasurePendingException();
+}
 
 /// The database file is encrypted but this install's key does not decrypt
 /// it — the key was lost/rotated (keychain cleared, restore edge case) or
@@ -57,22 +66,33 @@ class DatabaseNotEncryptedException implements Exception {
 /// If the key is ever lost (keychain cleared), the database is unrecoverable
 /// by design. Callers must surface the start-fresh flow, never key recovery.
 /// The key value is never logged.
-Future<String> ensureDatabaseKey() async {
-  const storage = FlutterSecureStorage();
-  var encoded = await storage.read(key: databaseKeyStorageKey);
+Future<String>? _pendingKey;
+
+Future<String> ensureDatabaseKey() =>
+    _pendingKey ??= _readOrCreateKey().whenComplete(() => _pendingKey = null);
+
+Future<String> _readOrCreateKey() async {
+  var encoded = await deviceSecureStorage.read(key: databaseKeyStorageKey);
   if (encoded == null) {
-    final bytes = List<int>.generate(32, (_) => Random.secure().nextInt(256));
+    final random = Random.secure();
+    final bytes = List<int>.generate(32, (_) => random.nextInt(256));
     encoded = base64Encode(bytes);
-    await storage.write(key: databaseKeyStorageKey, value: encoded);
+    await deviceSecureStorage.write(key: databaseKeyStorageKey, value: encoded);
   }
   return encoded;
 }
 
 /// Raw hex form of the database key, for `PRAGMA hexkey = '<hex>'`.
 String databaseKeyToHex(String base64Key) {
-  return base64Decode(base64Key)
-      .map((b) => b.toRadixString(16).padLeft(2, '0'))
-      .join();
+  try {
+    final bytes = base64Decode(base64Key);
+    if (bytes.length == 32) {
+      return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    }
+  } on FormatException {
+    // Treat a malformed stored key just like a lost one.
+  }
+  throw const DatabaseKeyMismatchException('invalid stored key');
 }
 
 /// Selects the SQLCipher v4-compatible cipher. Must run BEFORE any
@@ -89,9 +109,12 @@ void applyCipherPragmas(sqlite3.Database db) {
 /// all return false.
 bool isPlaintextDatabase(File file) {
   if (!file.existsSync()) return false;
-  final bytes = file.readAsBytesSync();
-  if (bytes.length < 16) return false;
-  return String.fromCharCodes(bytes.take(16)) == 'SQLite format 3\x00';
+  final reader = file.openSync();
+  try {
+    return String.fromCharCodes(reader.readSync(16)) == 'SQLite format 3\x00';
+  } finally {
+    reader.closeSync();
+  }
 }
 
 /// Fail-closed guard against the silent-plaintext trap: if the bundled
@@ -106,6 +129,19 @@ void assertCipherAvailable(sqlite3.Database db) {
   }
 }
 
+void _assertReadable(sqlite3.Database db) {
+  try {
+    db.execute('SELECT count(*) FROM sqlite_master;');
+  } on sqlite3.SqliteException catch (e) {
+    // Busy, read-only and temporary I/O errors are retryable, not lost keys.
+    if (e.resultCode != sqlite3.SqlError.SQLITE_NOTADB &&
+        e.resultCode != sqlite3.SqlError.SQLITE_CORRUPT) {
+      rethrow;
+    }
+    throw DatabaseKeyMismatchException(e.message);
+  }
+}
+
 /// Opens [file] with [hexKey] and verifies the key actually decrypts it.
 /// Throws [DatabaseKeyMismatchException] on a wrong key / damaged file and
 /// [DatabaseNotEncryptedException] when the file is plaintext at rest.
@@ -115,12 +151,7 @@ void verifyDatabaseKey(File file, String hexKey) {
     applyCipherPragmas(db);
     assertCipherAvailable(db);
     db.execute("PRAGMA hexkey = '$hexKey';");
-    try {
-      db.execute('SELECT count(*) FROM sqlite_master;');
-    } on sqlite3.SqliteException catch (e) {
-      // SQLCipher reports "file is not a database" when the key is wrong.
-      throw DatabaseKeyMismatchException(e.message);
-    }
+    _assertReadable(db);
     if (isPlaintextDatabase(file)) {
       throw const DatabaseNotEncryptedException(
         'key accepted but file is plaintext at rest',
@@ -177,18 +208,28 @@ Future<void> migratePlaintextToEncrypted({
 }) async {
   final tmp = File('${plaintext.path}$migrationTempSuffix');
   final backup = File('${plaintext.path}$plaintextBackupSuffix');
-  if (await tmp.exists()) await tmp.delete();
-
-  final source = sqlite3.sqlite3.open(plaintext.path);
-  late final Map<String, int> expectedCounts;
-  try {
-    expectedCounts = tableRowCounts(source);
-  } finally {
-    source.close();
-  }
+  await _deleteDatabaseFiles(tmp);
 
   try {
-    await plaintext.copy(tmp.path);
+    final source = sqlite3.sqlite3.open(plaintext.path);
+    late final Map<String, int> expectedCounts;
+    try {
+      // Fold committed WAL frames (including updates that do not change row
+      // counts) into the main file before copying it. Refuse a busy source.
+      final mode = source
+          .select('PRAGMA journal_mode = DELETE;')
+          .single
+          .values
+          .first;
+      if (mode != 'delete') {
+        throw StateError('Could not checkpoint the database for migration');
+      }
+      source.execute('BEGIN EXCLUSIVE');
+      expectedCounts = tableRowCounts(source);
+      await plaintext.copy(tmp.path);
+    } finally {
+      source.close();
+    }
 
     final migrating = sqlite3.sqlite3.open(tmp.path);
     try {
@@ -226,7 +267,7 @@ Future<void> migratePlaintextToEncrypted({
     await tmp.rename(plaintext.path);
     await backup.delete();
   } catch (_) {
-    if (await tmp.exists()) await tmp.delete();
+    await _deleteDatabaseFiles(tmp);
     rethrow;
   }
 }
@@ -263,10 +304,16 @@ Future<void> prepareDatabaseFile(File dbFile, String hexKey) async {
   if (!await dbFile.exists() && await backup.exists()) {
     await backup.rename(dbFile.path);
   }
-  if (await tmp.exists()) await tmp.delete();
+  await _deleteDatabaseFiles(tmp);
   // A leftover backup with a healthy encrypted main file is safe to drop.
   if (await backup.exists() && await dbFile.exists()) {
-    await backup.delete();
+    // Do not discard the original until the promoted database can actually
+    // be read with this install's key, including after an interrupted launch.
+    if (await dbFile.length() == 0) {
+      throw const DatabaseKeyMismatchException('empty migration copy');
+    }
+    verifyDatabaseKey(dbFile, hexKey);
+    await _deleteDatabaseFiles(backup);
   }
 
   if (!await dbFile.exists()) return; // first run
@@ -284,9 +331,12 @@ Future<void> prepareDatabaseFile(File dbFile, String hexKey) async {
 /// [DatabaseNotEncryptedException] (fail closed, never silent plaintext).
 /// The key value is never logged.
 Future<DatabaseConnection> openEncryptedDatabase() async {
-  final hexKey = databaseKeyToHex(await ensureDatabaseKey());
-
   final dir = await getApplicationDocumentsDirectory();
+  if (await File(p.join(dir.path, _erasureMarkerName)).exists()) {
+    throw const LocalErasurePendingException();
+  }
+  await prepareDeviceSecureStorage();
+  final hexKey = databaseKeyToHex(await ensureDatabaseKey());
   final file = File(p.join(dir.path, databaseFileName));
   await prepareDatabaseFile(file, hexKey);
 
@@ -294,83 +344,72 @@ Future<DatabaseConnection> openEncryptedDatabase() async {
     NativeDatabase.createInBackground(
       file,
       setup: (db) {
-        // Raw SQL here — drift's Database wraps the sqlite3 Database.
-        db.execute("PRAGMA cipher = 'sqlcipher';");
-        db.execute('PRAGMA legacy = 4;');
+        applyCipherPragmas(db);
+        assertCipherAvailable(db);
         db.execute("PRAGMA hexkey = '$hexKey';");
         // SQLite does NOT enforce foreign keys unless asked — without this,
         // every onDelete: cascade / setNull in the schema is silently inert.
         db.execute('PRAGMA foreign_keys = ON;');
 
-        if (db.select('PRAGMA cipher;').isEmpty) {
-          throw const DatabaseNotEncryptedException(
-            'bundled SQLite reports no cipher — refusing to write plaintext',
-          );
-        }
-        try {
-          db.execute('SELECT count(*) FROM sqlite_master;');
-        } on sqlite3.SqliteException catch (e) {
-          throw DatabaseKeyMismatchException(e.message);
-        }
+        _assertReadable(db);
       },
     ),
   );
 }
 
-/// Deletes the local database file, if it exists.
-///
-/// Legacy helper kept for the bootstrap error path — prefer
-/// [performStartFresh], which also clears preferences and secure storage
-/// (defect UI-02: the old start-fresh left the PIN behind).
-Future<void> deleteAppDatabase() async {
-  final dir = await getApplicationDocumentsDirectory();
-  final file = File(p.join(dir.path, databaseFileName));
-  if (await file.exists()) {
-    await file.delete();
+/// SQLite can leave auxiliary files after an interrupted write or migration.
+Iterable<File> _databaseFiles(File database) sync* {
+  for (final suffix in const ['', '-wal', '-shm', '-journal']) {
+    yield File('${database.path}$suffix');
   }
 }
 
-/// Verified start-fresh: wipes the database files (main + any migration
-/// temp/backup), ALL SharedPreferences, and ALL secure-storage keys —
-/// including the PIN salt/hash, lockout state, and the database key itself.
-/// Throws [StateError] if verification shows anything survived.
-Future<void> performStartFresh() async {
-  final dir = await getApplicationDocumentsDirectory();
-  for (final name in [
-    databaseFileName,
-    '$databaseFileName$migrationTempSuffix',
-    '$databaseFileName$plaintextBackupSuffix',
-  ]) {
-    final file = File(p.join(dir.path, name));
+Future<void> _deleteDatabaseFiles(File database) async {
+  for (final file in _databaseFiles(database)) {
     if (await file.exists()) await file.delete();
   }
+}
+
+Future<void> markLocalErasurePending() async {
+  final dir = await getApplicationDocumentsDirectory();
+  await File(p.join(dir.path, _erasureMarkerName))
+      .writeAsString('1', flush: true);
+}
+
+/// Erase files owned by this install. The caller must first stop all writers.
+/// The durable intent prevents startup from opening partially erased data if
+/// the device shuts down or a storage operation fails midway through a reset.
+Future<void> performStartFresh({
+  Future<void> Function()? cancelReminders,
+}) async {
+  final dir = await getApplicationDocumentsDirectory();
+  final marker = File(p.join(dir.path, _erasureMarkerName));
+  await marker.writeAsString('1', flush: true);
+  final files = [
+    for (final suffix in const ['', migrationTempSuffix, plaintextBackupSuffix])
+      ..._databaseFiles(File(p.join(dir.path, '$databaseFileName$suffix'))),
+    File(p.join(dir.path, 'sakhi_profile_photo.jpg')),
+    File(p.join(dir.path, 'sakhi_profile_photo.jpg.tmp')),
+  ];
+  for (final file in files) {
+    if (await file.exists()) await file.delete();
+  }
+  await eraseTemporaryData();
 
   final prefs = await SharedPreferences.getInstance();
-  await prefs.clear();
+  if (!await prefs.clear()) throw StateError('Preferences could not be erased');
+  await eraseDeviceSecureStorage();
 
-  const storage = FlutterSecureStorage();
-  await storage.deleteAll();
-
-  // Verify — a start-fresh that silently keeps the PIN is worse than none.
-  final leftovers = <String>[];
-  for (final name in [
-    databaseFileName,
-    '$databaseFileName$migrationTempSuffix',
-    '$databaseFileName$plaintextBackupSuffix',
-  ]) {
-    if (await File(p.join(dir.path, name)).exists()) leftovers.add(name);
+  // Re-read persistent preferences, not just the cache updated by clear().
+  await prefs.reload();
+  if (prefs.getKeys().isNotEmpty) {
+    throw StateError('Preferences could not be erased');
   }
-  final prefsCheck = await SharedPreferences.getInstance();
-  if (prefsCheck.getKeys().isNotEmpty) {
-    leftovers.add('SharedPreferences(${prefsCheck.getKeys().length} keys)');
+  for (final file in files) {
+    if (await file.exists()) throw StateError('A local data file remains');
   }
-  final remainingKeys = await storage.readAll();
-  if (remainingKeys.isNotEmpty) {
-    leftovers.add('secure storage(${remainingKeys.length} keys)');
-  }
-  if (leftovers.isNotEmpty) {
-    throw StateError(
-      'start-fresh incomplete, leftovers: ${leftovers.join(', ')}',
-    );
-  }
+  // Local files and keys are already gone if the OS refuses cancellation.
+  // Keep the durable intent until it has removed old lock-screen reminders.
+  if (cancelReminders != null) await cancelReminders();
+  await marker.delete();
 }

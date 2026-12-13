@@ -1,5 +1,7 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
 import 'motion_tokens.dart';
 
 /// The Home ring. The arc fills to today, then the dot sits at the end.
@@ -23,21 +25,35 @@ class CycleRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reduce = MediaQuery.of(context).disableAnimations;
-    final end = day / total;
+    final end = total <= 0 ? 0.0 : (day / total).clamp(0.0, 1.0);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: reduce ? end : 0, end: end),
       duration: reduce ? Duration.zero : SakhiMotion.slow * 1.3,
       curve: SakhiMotion.signature,
       builder: (_, v, _) => CustomPaint(
         size: Size.square(size),
-        painter: _RingPainter(v, color, trackColor, dotColor, haloColor, stroke),
+        painter: _RingPainter(
+          v,
+          color,
+          trackColor,
+          dotColor,
+          haloColor,
+          stroke,
+        ),
       ),
     );
   }
 }
 
 class _RingPainter extends CustomPainter {
-  _RingPainter(this.v, this.color, this.track, this.dot, this.halo, this.stroke);
+  _RingPainter(
+    this.v,
+    this.color,
+    this.track,
+    this.dot,
+    this.halo,
+    this.stroke,
+  );
   final double v, stroke;
   final Color color, track, dot, halo;
 
@@ -67,5 +83,11 @@ class _RingPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RingPainter o) => o.v != v || o.color != color || o.track != track;
+  bool shouldRepaint(_RingPainter o) =>
+      o.v != v ||
+      o.color != color ||
+      o.track != track ||
+      o.dot != dot ||
+      o.halo != halo ||
+      o.stroke != stroke;
 }
