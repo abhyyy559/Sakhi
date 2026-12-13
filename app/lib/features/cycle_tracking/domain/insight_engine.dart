@@ -428,9 +428,9 @@ InsightFeed buildInsightFeed({
         title: 'Your first check-in takes about 20 seconds',
         body:
             'Log how you feel today — mood, energy, sleep, symptoms. You can '
-            'skip anything you do not want to answer, and nothing leaves your '
-            'phone. A few days of entries is enough for Sakhi to start '
-            'showing your own patterns. This is not medical advice.',
+            'skip any question. Entries stay on this phone unless you choose '
+            'to export them. Your logs help Sakhi find patterns over time. '
+            'This is not medical advice.',
         evidence: 'No daily check-ins yet.',
         confidence: InsightConfidence.clear,
         relevance: 0.85,

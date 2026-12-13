@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
+import 'package:file_selector/file_selector.dart' show openFile;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -82,18 +82,11 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final picked = await FilePicker.pickFiles(type: FileType.any);
+      // The archive is an opaque document. An extension filter would hide
+      // it on platforms without a registered .sakhibak content type.
+      final picked = await openFile();
       if (picked == null || !mounted) return;
-      final pickedFile = picked.files.single;
-      final bytes =
-          pickedFile.bytes ??
-          (pickedFile.path == null
-              ? null
-              : await File(pickedFile.path!).readAsBytes());
-      if (bytes == null) {
-        _toast("Couldn't read that file.");
-        return;
-      }
+      final bytes = await picked.readAsBytes();
       if (!mounted) return;
       final passphrase = await _askPassphrase(confirm: false);
       if (passphrase == null || !mounted) return;
