@@ -108,7 +108,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
           ? (lockConfigured ?? true)
           : (settings!.lockEnabled && settings.hasPin);
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        ref.read(lockedProvider.notifier).state = shouldLock;
+        if (mounted) ref.read(lockedProvider.notifier).state = shouldLock;
       });
     }
     // Explicit LTR for the overlay stack; the gate lives inside
@@ -116,7 +116,13 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
     return Stack(
       textDirection: TextDirection.ltr,
       children: [
-        widget.child,
+        // Keep navigation state, while excluding private descendants from
+        // paint, accessibility, focus traversal and hit testing.
+        Visibility(
+          visible: locked == false,
+          maintainState: true,
+          child: widget.child,
+        ),
         // Opaque veil while the lock state is unknown: no content flash,
         // no hint whether a lock is even configured.
         if (locked == null) const Positioned.fill(child: _LockVeil()),

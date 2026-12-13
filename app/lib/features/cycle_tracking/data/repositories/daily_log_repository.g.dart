@@ -55,4 +55,4 @@ final class DailyLogRepositoryProvider
 }
 
 String _$dailyLogRepositoryHash() =>
-    r'1c4b2883cd38238c84fbeafcff7e2a84a287d28d';
+    r'85298253c7c4360582468950e53757caea36f4f9';

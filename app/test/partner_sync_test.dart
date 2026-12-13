@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +18,7 @@ void main() {
   group('local sync transport', () {
     test('pairing ceremony completes and summary arrives intact', () async {
       final owner = await OwnerPairingSession.start(
+        localAddress: InternetAddress.loopbackIPv4,
         ownerDisplayName: 'Test Owner',
         manualCode: 'A3F9KQ',
       );
@@ -26,6 +28,7 @@ void main() {
       final partnerDone = () async {
         try {
           final join = await PartnerJoinSession.connect(
+            localAddress: InternetAddress.loopbackIPv4,
             host: '127.0.0.1',
             port: owner.server.port,
             code: 'A3F9KQ',
@@ -53,7 +56,12 @@ void main() {
               ownKeyPair: join.keyPair,
               peerPublicKey: join.ownerPublicKey,
             );
-            received = await join.awaitSummary(key);
+            received = await join.awaitSummary(
+              key,
+              save: (summary, name) async {
+                expect(name, 'Test Owner');
+              },
+            );
           } finally {
             await join.close();
           }
@@ -78,7 +86,7 @@ void main() {
             ),
             enabledFields: {PartnerFields.nextPeriodEta},
           );
-          await owner.sendSummary(key, summary);
+          await owner.sendSummary(key, summary, authorized: () async => true);
         } catch (e) {
           ownerError = e;
         } finally {
@@ -105,10 +113,12 @@ void main() {
       // The QR/session nonce must be unpredictable per session (16 bytes
       // from Random.secure), never derived from timestamps or reused.
       final first = await OwnerPairingSession.start(
+        localAddress: InternetAddress.loopbackIPv4,
         ownerDisplayName: 'Test Owner',
         manualCode: 'A3F9KQ',
       );
       final second = await OwnerPairingSession.start(
+        localAddress: InternetAddress.loopbackIPv4,
         ownerDisplayName: 'Test Owner',
         manualCode: 'B7Q2ZX',
       );
@@ -124,6 +134,7 @@ void main() {
 
     test('wrong session code is rejected', () async {
       final owner = await OwnerPairingSession.start(
+        localAddress: InternetAddress.loopbackIPv4,
         ownerDisplayName: 'Test Owner',
         manualCode: 'A3F9KQ',
       );
@@ -141,9 +152,10 @@ void main() {
       Object? partnerError;
       try {
         final join = await PartnerJoinSession.connect(
+          localAddress: InternetAddress.loopbackIPv4,
           host: '127.0.0.1',
           port: owner.server.port,
-          code: 'WRONG1',
+          code: 'B7Q2ZX',
         );
         await join.close();
       } catch (e) {

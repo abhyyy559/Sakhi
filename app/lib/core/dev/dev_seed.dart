@@ -32,10 +32,12 @@ Future<int> seedRandomData(Ref ref) async {
     final length = [26, 31, 28, 33][c];
     final start = today.subtract(Duration(days: 21 + (3 - c) * 29));
     // Skip a start date that already exists.
-    if (existing.any((e) =>
-        e.startDate.year == start.year &&
-        e.startDate.month == start.month &&
-        e.startDate.day == start.day)) {
+    if (existing.any(
+      (e) =>
+          e.startDate.year == start.year &&
+          e.startDate.month == start.month &&
+          e.startDate.day == start.day,
+    )) {
       continue;
     }
     final id = await cycles.addCycle(startDate: start, flowIntensity: c % 4);

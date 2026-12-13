@@ -1,9 +1,12 @@
+import 'onboarding_steps.dart';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:sakhi/core/routing/app_router.dart';
@@ -134,14 +137,46 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
     }
 
-    Future<void> dragOnce(WidgetTester tester) async {
-      await tester.drag(find.byType(PageView), const Offset(-540, 0));
+    testWidgets('flings, repeat taps and back cannot skip choices', (
+      tester,
+    ) async {
+      await pumpOnboarding(tester);
+      await tester.fling(find.byType(Scaffold), const Offset(-520, 0), 1800);
       await tester.pumpAndSettle();
-    }
+      await tester.tap(find.text('Get started'));
+      await tester.tap(find.text('Get started'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tracking my own cycle'), findsOneWidget);
+      await tester.fling(find.byType(Scaffold), const Offset(-520, 0), 1800);
+      await tester.pumpAndSettle();
+      expect(find.text('How do you\nidentify?'), findsNothing);
+      await choose(tester, 'Tracking my own cycle');
+      await choose(tester, 'Continue');
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue'))
+            .onPressed,
+        isNull,
+      );
+      await tester.drag(find.byType(Scaffold), const Offset(520, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Woman'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Tracking my own cycle'), findsOneWidget);
+    });
+
+    testWidgets('explorer needs no date or cycle', (tester) async {
+      await pumpOnboarding(tester);
+      await reachPermissions(tester, role: 'Just looking around');
+      await choose(tester, 'Not now');
+      expect(find.text('Start exploring'), findsOneWidget);
+      expect(find.text('Begin tracking'), findsNothing);
+    });
 
     testWidgets('role page renders options and gates Continue', (tester) async {
       await pumpOnboarding(tester);
-      await dragOnce(tester); // welcome -> role
+      await choose(tester, 'Get started');
 
       expect(find.text('What brings you\nto Sakhi?'), findsOneWidget);
       expect(find.text('Tracking my own cycle'), findsOneWidget);
@@ -169,7 +204,7 @@ void main() {
       tester,
     ) async {
       await pumpOnboarding(tester);
-      await dragOnce(tester); // welcome -> role
+      await choose(tester, 'Get started');
       await tester.tap(find.text('Supporting someone I trust'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
@@ -180,11 +215,8 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
       await tester.pumpAndSettle();
 
-      // privacy -> permissions -> supporter done (swipe past each).
-      await dragOnce(tester);
-      await dragOnce(tester);
-      await dragOnce(tester);
-
+      await choose(tester, 'Continue');
+      await choose(tester, 'Not now');
       expect(find.text('Ready when\nthey are.'), findsOneWidget);
       expect(find.text('Get started'), findsOneWidget);
       // No cycle-creation UI on the supporter path.
@@ -194,7 +226,7 @@ void main() {
 
     testWidgets('tracker path still ends on the date page', (tester) async {
       await pumpOnboarding(tester);
-      await dragOnce(tester); // welcome -> role
+      await choose(tester, 'Get started');
       await tester.tap(find.text('Tracking my own cycle'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
@@ -204,12 +236,19 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
       await tester.pumpAndSettle();
 
-      await dragOnce(tester); // privacy
-      await dragOnce(tester); // permissions
-      await dragOnce(tester); // date
-
+      await choose(tester, 'Continue');
+      await choose(tester, 'Not now');
       expect(find.text('When did your\nlast period start?'), findsOneWidget);
       expect(find.text('Begin tracking'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Begin tracking'),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(find.text('Add a date later'), findsOneWidget);
     });
   });
 
@@ -239,13 +278,16 @@ void main() {
       expect(find.text('Your role'), findsOneWidget);
       expect(find.text('Supporting someone I trust'), findsOneWidget);
     });
-    testWidgets('settings has a role switch that opens the picker', (tester) async {
+    testWidgets('settings has a role switch that opens the picker', (
+      tester,
+    ) async {
       await setPrefs(role: 'tracker');
-    
+
       await pumpSettings(tester);
-      await tester.scrollUntilVisible(find.text('Your role'), 300);
+      final roleTile = find.text('Tracking my own cycle');
+      await tester.scrollUntilVisible(roleTile, 250);
       expect(find.text('Your role'), findsOneWidget);
-      await tester.tap(find.text('Tracking my own cycle'));
+      await tester.tap(roleTile);
       await tester.pumpAndSettle();
       expect(find.text('Switch role'), findsOneWidget);
     });
@@ -257,6 +299,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       final container = ProviderContainer();
       addTearDown(container.dispose);
+      container.listen(appRouterProvider, (_, _) {});
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
@@ -285,6 +328,19 @@ void main() {
       expect(find.byType(HomeScreen), findsNothing);
       expect(find.text('Connect to someone'), findsOneWidget);
       expect(find.text('Share with someone you trust'), findsNothing);
+      final router = GoRouter.of(tester.element(find.byType(PartnerScreen)));
+      await tester.tap(find.text('Connect to someone'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Scan their code'), findsOneWidget);
+      for (final path in ['/partner/setup', '/partner/pair?connectionId=1']) {
+        router.go(path);
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(router.routerDelegate.currentConfiguration.uri.path, '/partner');
+      }
     });
 
     testWidgets('tracker keeps the full app', (tester) async {

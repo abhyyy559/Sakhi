@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
+import 'package:file_selector/file_selector.dart' show openFile;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -32,9 +32,8 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
 
   void _toast(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<String?> _askPassphrase({required bool confirm}) {
@@ -46,30 +45,31 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
 
   Future<void> _export() async {
     if (_busy) return;
-    final passphrase = await _askPassphrase(confirm: true);
-    if (passphrase == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      final payload = await ref
-          .read(backupRepositoryProvider)
-          .exportPayload();
+      final passphrase = await _askPassphrase(confirm: true);
+      if (passphrase == null || !mounted) return;
+      final payload = await ref.read(backupRepositoryProvider).exportPayload();
       final plaintext = Uint8List.fromList(
         utf8.encode(jsonEncode(payload.toJson())),
       );
-      final sealed = await sealBackupBytes(
-        plaintext,
-        passphrase: passphrase,
-      );
+      final sealed = await sealBackupBytes(plaintext, passphrase: passphrase);
+      if (!mounted) return;
       final dir = await getTemporaryDirectory();
       final name =
-          'sakhi-backup-${DateFormat('yyyyMMdd').format(DateTime.now())}'
-          '.sakhibak';
+          'sakhi-backup-${DateTime.now().microsecondsSinceEpoch}.sakhibak';
       final file = File('${dir.path}/$name');
       await file.writeAsBytes(sealed, flush: true);
       // Not deleted: share() resolves when the chooser opens, not when the
       // receiving app finishes reading the URI. Temp files are swept later.
+      if (!mounted) return;
+      final box = context.findRenderObject() as RenderBox;
       await SharePlus.instance.share(
-        ShareParams(files: [XFile(file.path)], subject: 'Sakhi backup'),
+        ShareParams(
+          files: [XFile(file.path)],
+          subject: 'Sakhi backup',
+          sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+        ),
       );
     } catch (_) {
       _toast("Couldn't create the backup. Please try again.");
@@ -80,35 +80,27 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
 
   Future<void> _restore() async {
     if (_busy) return;
-    Uint8List? bytes;
-    try {
-      final picked = await FilePicker.pickFiles(
-        type: FileType.any,
-        withData: true,
-      );
-      if (picked == null || picked.files.isEmpty) return;
-      final pickedFile = picked.files.single;
-      bytes = pickedFile.bytes;
-      if (bytes == null && pickedFile.path != null) {
-        bytes = await File(pickedFile.path!).readAsBytes();
-      }
-    } catch (_) {
-      _toast("Couldn't read that file.");
-      return;
-    }
-    if (bytes == null || !mounted) return;
-
-    final passphrase = await _askPassphrase(confirm: false);
-    if (passphrase == null || !mounted) return;
-
     setState(() => _busy = true);
     try {
+      // The archive is an opaque document. An extension filter would hide
+      // it on platforms without a registered .sakhibak content type.
+      final picked = await openFile();
+      if (picked == null || !mounted) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      final passphrase = await _askPassphrase(confirm: false);
+      if (passphrase == null || !mounted) return;
       final clear = await openBackupBytes(bytes, passphrase: passphrase);
       final decoded = jsonDecode(utf8.decode(clear));
       if (decoded is! Map<String, Object?>) {
         throw const BackupFormatException('This file is not a Sakhi backup.');
       }
       final payload = BackupPayload.fromJson(decoded);
+      if (!mounted) return;
+      if (payload.days.isEmpty && payload.cycles.isEmpty) {
+        _toast('This backup has no entries to restore.');
+        return;
+      }
       final repo = ref.read(backupRepositoryProvider);
       final preview = await repo.preview(payload);
       if (!mounted) return;
@@ -209,8 +201,7 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
     if (widget.confirm) {
       if (value.length < minBackupPassphraseLength) {
         setState(
-          () => _error =
-              'Use at least $minBackupPassphraseLength characters.',
+          () => _error = 'Use at least $minBackupPassphraseLength characters.',
         );
         return;
       }
@@ -229,6 +220,7 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: paperOf(context),
+      scrollable: true,
       title: Text(
         widget.confirm ? 'Set a backup passphrase' : 'Enter the passphrase',
         style: TextStyle(color: inkOf(context)),
@@ -312,7 +304,11 @@ class _ImportPreviewDialogState extends State<_ImportPreviewDialog> {
         : ' · ${fmt.format(p.span.oldest!)} – ${fmt.format(p.span.newest!)}';
     return AlertDialog(
       backgroundColor: paperOf(context),
-      title: Text('Restore this backup?', style: TextStyle(color: inkOf(context))),
+      scrollable: true,
+      title: Text(
+        'Restore this backup?',
+        style: TextStyle(color: inkOf(context)),
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -351,7 +347,7 @@ class _ImportPreviewDialogState extends State<_ImportPreviewDialog> {
           Text(
             _mode == BackupImportMode.merge
                 ? 'Keeps what is on this phone and adds missing entries.'
-                : 'Deletes the cycle history on this phone first. This '
+                : 'Deletes all periods, daily logs and symptoms on this phone first. This '
                       'cannot be undone.',
             style: TextStyle(fontSize: 13, color: mutedOf(context)),
           ),

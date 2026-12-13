@@ -50,6 +50,6 @@ Source: `docs/TEST_PLAN.md` (FINAL VERIFICATION block) and `docs/CODE_REVIEW.md`
 
 ## Links and media (placeholders)
 
-- **Repository:** https://github.com/abhyyy559/Sakhi.git (verified `git remote -v`, branch `main`)
+- **Repository:** https://github.com/abhiramkudikala/Sakhi.git (verified `git remote -v`, branch `main`)
 - **Demo / live app:** TODO — no public demo or store listing yet (blocked on the rename/trademark search).
 - **Screenshot:** TODO — no marketing screenshot provided; only test golden images under `app/test/screenshots/` (regenerated on this machine, not release-ready).

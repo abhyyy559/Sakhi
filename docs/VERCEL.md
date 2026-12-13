@@ -1,56 +1,37 @@
-# Deploy on Vercel (not deployed here)
+# Static site and Android beta download
 
-Honest status. We have **not** deployed, created a Vercel account/project, or
-set any domain. You will change the domain. No secrets are in repo; none should
-be added in chat.
+The files under `web/`, Markdown, bundled app fonts, approved screenshot fixtures and existing arm64 APK
+are the inputs. Vercel runs `npm run vercel-build` and serves `public/`.
+The build renders the documentation and verifies the APK against
+`Sakhi-release-arm64.apk.sha256` before copying the download. The
+downloaded APK is a previously built binary. Merging source changes does
+not replace it.
 
-## What this repo ships
+## Preview locally
 
-A **static, multi-page site** at repo root (not a single-page app, not a server):
-
-- `index.html` (home; `landing.html` redirects here)
-- `apk.html` — separate, conscious APK download page (limited access, version,
-  SHA-256, features + next-version, not Play, not medical, responsive)
-- `docs.html`, `architecture.html`, `research.html`, `changelog.html`
-- `site.css`; `vercel.json`
-- content also lives as Markdown in `docs/`, `research/`; APK at repo root
-  `Sakhi-release-arm64.apk` (gitignored; **upload it as a static asset** on
-  Vercel or link a GitHub Release; not committed)
-
-**Platforms: Android + iOS app; the website itself is static HTML/CSS.**
-
-## Deploy via Vercel CLI (human runs this; needs your Vercel login)
+Use Node.js 22 or later from the repository root.
 
 ```sh
-npm i -g vercel@latest        # or use npx vercel
-vercel login                  # opens browser; you authenticate
-cd <repo-root>
-vercel                        # preview deploy
-vercel --prod                 # production deploy
-# re-deploy after rebuilding + uploading Sakhi-release-arm64.apk
+npm ci
+npm test
+npm run vercel-build
+python3 -m http.server 8000 --directory public
 ```
 
-- **No build step.** Static files served as-is. `cleanUrls` on.
-- **No environment variables required** for a purely static site. Do not paste
-  any secret into chat or commit `.env`. `docs/CLOUD_SETUP.md` lists what a
-  future cloud mode would need (kept in Vercel env / secret manager).
-- **Custom domain (you will change it):** `vercel domains add <your-domain>`
-  (or Vercel dashboard → Domains), then set the registrar CNAME/A per Vercel
-  instructions; add TLS (managed). No domain is hard-coded in the site, but
-  fix any absolute links (e.g. GitHub) if you fork. Update `docs/CLOUD_SETUP.md`
-  honesty if you later add a cloud backend.
+Open `http://localhost:8000`. The download page links both the APK and its
+checksum. The site test builds into a temporary directory and checks the
+links in the public pages and rendered documentation. Use `npm run test:browser` after installing Chromium with `npx playwright install chromium` or setting `CHROME_PATH`.
 
-## Version tracking
+## Vercel settings
 
-App version in `app/pubspec.yaml` (`0.1.0+1`); commit recorded on `apk.html`
-(`main`); SHA-256 in `Sakhi-release-arm64.apk.sha256`, `apk.html`, home.
-Mirror releases on GitHub + `changelog.html`. Rebuilding the app → re-upload
-APK → redeploy → **update landing + download page together** (don't claim a
-version you didn't build/test). Nothing claims Play/store approval.
+Use the repository root as the project directory and the settings in
+`vercel.json`. For a custom canonical origin, set `SITE_URL` to the full
+HTTPS origin. Otherwise the builder uses the Vercel production hostname,
+the preview hostname, or localhost for local builds.
 
-## Not done / blocked
+## Publishing another Android build
 
-No Vercel account, no production deploy, no domain, no secrets provisioned, no
-CI auto-deploy (see `docs/CLOUD_SETUP.md`, `.github/`). No server-side AI or
-cloud backend is part of this static site. Partner mode is **not** part of the
-site's claims and is not internet-enabled (see `docs/PARTNER_MODE.md`).
+Build and verify a signed APK, update the APK and checksum in `releases/` together,
+and update the version and release notes on the download page. The public
+build fails if the APK is missing or the checksum differs. The static site
+needs no access to signing keys or any user's health data.

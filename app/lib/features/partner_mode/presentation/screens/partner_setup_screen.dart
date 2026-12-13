@@ -14,12 +14,12 @@ import 'package:sakhi/features/partner_mode/presentation/widgets/quick_exit_butt
 import 'package:sakhi/features/partner_mode/presentation/widgets/safety_notice.dart';
 import 'package:sakhi/motion/motion.dart';
 
-const _roseTint = Color(0xFFFBE7EA);
-const _progressIdle = Color(0xFFE7D9D2);
+Color get _roseTint => SakhiColors.primaryTint;
+Color get _progressIdle => Redesign.hairline;
 const _mintInk = Color(0xFF4F7A63);
 
 TextStyle _heading(double size) => TextStyle(
-  fontFamily: 'Georgia',
+  fontFamily: 'Fraunces',
   fontFamilyFallback: ['serif'],
   fontSize: size,
   fontWeight: FontWeight.w600,
@@ -53,15 +53,19 @@ Widget _pillButton(
   String label,
   VoidCallback? onPressed, {
   bool loading = false,
-}) => SizedBox(
-  height: 56,
+}) => ConstrainedBox(
+  constraints: const BoxConstraints(minHeight: 54),
   child: FilledButton(
     style: FilledButton.styleFrom(
       backgroundColor: Redesign.rose,
       foregroundColor: Colors.white,
       disabledBackgroundColor: Redesign.rose.withValues(alpha: 0.35),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-      textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+      textStyle: const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+      ),
       elevation: 0,
     ),
     onPressed: onPressed,
@@ -74,7 +78,7 @@ Widget _pillButton(
               color: Colors.white,
             ),
           )
-        : Text(label),
+        : Text(label, textAlign: TextAlign.center),
   ),
 );
 
@@ -119,16 +123,33 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
         : presetFields(_preset);
   }
 
-  void _next() {
+  void _next(int displayedStep) {
+    if (_creating || displayedStep != _step || _step >= _steps.length - 1) {
+      return;
+    }
+    if (_step == 1 && _enabledFields.isEmpty) {
+      setState(() => _error = 'Choose at least one detail to share.');
+      return;
+    }
+    if (_step == 3 && _nameController.text.trim().isEmpty) {
+      setState(() => _error = 'Enter the name they should see.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
     setState(() {
       _error = null;
       _step++;
     });
   }
 
-  void _back() {
+  void _back(int displayedStep) {
+    if (_creating || displayedStep != _step) return;
     if (_step == 0) {
-      context.pop();
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/partner');
+      }
     } else {
       setState(() {
         _error = null;
@@ -138,6 +159,7 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
   }
 
   Future<void> _generateCode() async {
+    if (_creating || _step != _steps.length - 1) return;
     final name = _nameController.text.trim();
     if (name.isEmpty) {
       setState(() => _error = 'Please enter the name they should see.');
@@ -159,17 +181,21 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
         connectionCode: PairingCrypto.newManualCode(),
       );
       if (!mounted) return;
-      context.pushReplacement('/partner/pair?connectionId=$id');
+      context.pushReplacement('/partner/pair', extra: id);
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _creating = false;
-        _error = e is StateError ? e.message : 'Could not start sharing: $e';
+        _error = e is StateError
+            ? e.message
+            : 'Could not start sharing. Please try again.';
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final displayedStep = _step;
     final base = Theme.of(context);
     final theme = base.copyWith(
       radioTheme: base.radioTheme.copyWith(
@@ -179,32 +205,16 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
     return Scaffold(
       backgroundColor: Redesign.paper,
       appBar: AppBar(
-        title: Text(
-          'Share with someone you trust',
-          style: TextStyle(
-            fontFamily: 'Georgia',
-            fontFamilyFallback: ['serif'],
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-            color: Redesign.ink,
-          ),
+        title: Semantics(
+          label: '${_steps[_step]}, step ${_step + 1} of ${_steps.length}',
+          excludeSemantics: true,
+          child: Text('${_step + 1} / ${_steps.length}', style: _heading(18)),
         ),
         backgroundColor: Colors.transparent,
-        leading: PopOnTap(
-          onTap: _back,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                border: Border.all(color: Redesign.hairline),
-              ),
-              child: Icon(Icons.close, size: 18, color: Redesign.ink),
-            ),
-          ),
+        leading: IconButton(
+          tooltip: _step == 0 ? 'Close' : 'Previous step',
+          onPressed: _creating ? null : () => _back(displayedStep),
+          icon: Icon(_step == 0 ? Icons.close : Icons.arrow_back_rounded),
         ),
         actions: const [QuickExitButton()],
       ),
@@ -214,6 +224,7 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
             _stepper(),
             Expanded(
               child: SingleChildScrollView(
+                key: ValueKey(_step),
                 padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
                 child: _stepBody(theme),
               ),
@@ -351,7 +362,7 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
         Text(
           'Choose what they see',
           style: TextStyle(
-            fontFamily: 'Georgia',
+            fontFamily: 'Fraunces',
             fontFamilyFallback: ['serif'],
             fontSize: 34,
             fontWeight: FontWeight.w600,
@@ -567,6 +578,7 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
   // -- Navigation ------------------------------------------------------------
 
   Widget _navBar(ThemeData theme) {
+    final displayedStep = _step;
     final isLast = _step == _steps.length - 1;
     return Container(
       decoration: BoxDecoration(
@@ -580,38 +592,22 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
           if (_error != null) ...[
             Text(
               _error!,
-              style: const TextStyle(fontSize: 14, color: Redesign.roseDark),
+              style: TextStyle(fontSize: 14, color: theme.colorScheme.error),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 10),
           ],
-          Row(
-            children: [
-              if (_step > 0)
-                TextButton(
-                  onPressed: _creating ? null : _back,
-                  child: Text(
-                    'Back',
-                    style: TextStyle(
-                      color: Redesign.muted,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              const Spacer(),
-              SizedBox(
-                width: isLast ? null : 150,
-                child: _pillButton(
-                  isLast ? 'Generate pairing code' : 'Continue',
-                  _creating
-                      ? null
-                      : isLast
-                      ? _generateCode
-                      : _next,
-                  loading: _creating,
-                ),
-              ),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: _pillButton(
+              isLast ? 'Generate pairing code' : 'Continue',
+              _creating
+                  ? null
+                  : isLast
+                  ? _generateCode
+                  : () => _next(displayedStep),
+              loading: _creating,
+            ),
           ),
         ],
       ),

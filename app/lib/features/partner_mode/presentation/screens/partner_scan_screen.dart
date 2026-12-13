@@ -8,6 +8,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/features/partner_mode/data/partner_sync.dart';
+import 'package:sakhi/features/partner_mode/data/partner_key_store.dart';
 import 'package:sakhi/features/partner_mode/data/repositories/partner_repository.dart';
 import 'package:sakhi/features/partner_mode/domain/pairing_crypto.dart';
 import 'package:sakhi/features/partner_mode/presentation/screens/partner_view_screen.dart';
@@ -18,7 +19,7 @@ const _roseTint = Color(0xFFFBE7EA);
 const _mintSoft = Color(0xFFE7F2EA);
 
 TextStyle _serif(double size) => TextStyle(
-  fontFamily: 'Georgia',
+  fontFamily: 'Fraunces',
   fontFamilyFallback: const ['serif'],
   fontSize: size,
   fontWeight: FontWeight.w600,
@@ -48,7 +49,11 @@ Widget _pillButton(String label, VoidCallback? onPressed) => SizedBox(
       backgroundColor: Redesign.rose,
       foregroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-      textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+      textStyle: const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+      ),
       elevation: 0,
     ),
     onPressed: onPressed,
@@ -121,7 +126,7 @@ class PartnerScanScreen extends ConsumerWidget {
                 icon: Icons.keyboard_outlined,
                 title: 'Enter code manually',
                 body:
-                    'Type the 6-letter code plus the connection details '
+                    'Type the 6-character code plus the connection details '
                     'they read out.',
                 onTap: () => context.push('/partner/view/manual'),
               ),
@@ -208,6 +213,13 @@ class _PartnerQrScanViewState extends ConsumerState<PartnerQrScanView> {
     PairingPayload payload;
     try {
       payload = PairingPayload.fromQrJson(raw);
+    } on PairingExpiredException {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('That code has expired. Ask for a fresh one.'),
+        ),
+      );
+      return;
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -218,22 +230,15 @@ class _PartnerQrScanViewState extends ConsumerState<PartnerQrScanView> {
       }
       return;
     }
-    if (payload.isExpired) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('That code has expired — ask for a fresh one.'),
-          ),
-        );
-      }
-      return;
-    }
     _handled = true;
     context.pushReplacement(
-      '/partner/view/join'
-      '?host=${Uri.encodeComponent(payload.host)}'
-      '&port=${payload.port}'
-      '&code=${Uri.encodeComponent(payload.manualCode)}',
+      '/partner/view/join',
+      extra: (
+        host: payload.host,
+        port: payload.port,
+        code: payload.manualCode,
+        expectedOwnerKey: PairingCrypto.b64UrlEncode(payload.ownerPublicKey),
+      ),
     );
   }
 
@@ -324,7 +329,9 @@ class _PartnerManualEntryViewState
     final port = int.tryParse(_port.text.trim());
     if (code.length != 6 ||
         !code.split('').every(PairingCrypto.codeAlphabet.contains)) {
-      setState(() => _error = 'The code is 6 letters — check it and retry.');
+      setState(
+        () => _error = 'The code has 6 letters or numbers. Check it and retry.',
+      );
       return;
     }
     if (host.isEmpty || port == null || port <= 0 || port > 65535) {
@@ -334,10 +341,8 @@ class _PartnerManualEntryViewState
       return;
     }
     context.pushReplacement(
-      '/partner/view/join'
-      '?host=${Uri.encodeComponent(host)}'
-      '&port=$port'
-      '&code=${Uri.encodeComponent(code)}',
+      '/partner/view/join',
+      extra: (host: host, port: port, code: code, expectedOwnerKey: null),
     );
   }
 
@@ -434,6 +439,15 @@ class _PartnerManualEntryViewState
 
 // -- Join / verify / receive ----------------------------------------------------
 
+/// Only a successful scan or a confirmed manual entry initiates a handshake.
+/// A deep link or restored route has no in-memory pairing details.
+typedef PartnerJoinDetails = ({
+  String host,
+  int port,
+  String code,
+  String? expectedOwnerKey,
+});
+
 enum _JoinPhase { connecting, verifying, receiving, error }
 
 class PartnerJoinScreen extends ConsumerStatefulWidget {
@@ -442,11 +456,13 @@ class PartnerJoinScreen extends ConsumerStatefulWidget {
     required this.host,
     required this.port,
     required this.code,
+    this.expectedOwnerKey,
   });
 
   final String host;
   final int port;
   final String code;
+  final String? expectedOwnerKey;
 
   @override
   ConsumerState<PartnerJoinScreen> createState() => _PartnerJoinScreenState();
@@ -456,6 +472,7 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
   _JoinPhase _phase = _JoinPhase.connecting;
   PartnerJoinSession? _session;
   String? _confirmationCode;
+  int? _previousShareId;
   String? _error;
 
   @override
@@ -472,19 +489,53 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
 
   Future<void> _connect() async {
     try {
+      final repo = ref.read(partnerRepositoryProvider);
+      final existing = await repo.receivedShare();
+      if (!mounted) return;
+      _previousShareId = existing?.id;
+      final previousKey = existing == null
+          ? await repo.pendingIncomingKey(widget.expectedOwnerKey)
+          : await repo.keyStore.read(PartnerKeyStore.incomingKey(existing.id));
+      if (existing != null && previousKey == null) {
+        throw StateError(
+          'This share needs a new pairing. Remove the saved share here and ask the owner to stop sharing and pair again.',
+        );
+      }
+      if (existing != null &&
+          widget.expectedOwnerKey != null &&
+          widget.expectedOwnerKey != existing.ownerPublicKey) {
+        throw StateError(
+          'This code belongs to another owner. Remove the saved share before connecting to someone else.',
+        );
+      }
+      if (!mounted) return;
       final session = await PartnerJoinSession.connect(
+        expectedOwnerKey: existing?.ownerPublicKey ?? widget.expectedOwnerKey,
+        existingKeyPair: previousKey == null
+            ? null
+            : await PairingCrypto.keyPairFromPrivateBytes(previousKey),
         host: widget.host,
         port: widget.port,
         code: widget.code,
       );
+      if (!mounted) {
+        await session.close();
+        return;
+      }
+      _session = session;
       final ownPub = await PairingCrypto.publicKeyBytes(session.keyPair);
+      if (existing == null) {
+        await repo.rememberIncomingPair(
+          session.ownerPublicKey.bytes,
+          await PairingCrypto.privateKeyBytes(session.keyPair),
+        );
+      }
       final code = PairingCrypto.confirmationCode(
         ownPub,
         session.ownerPublicKey.bytes,
       );
       if (!mounted) return;
       setState(() {
-        _session = session;
         _confirmationCode = code;
         _phase = _JoinPhase.verifying;
       });
@@ -494,7 +545,11 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
         'and their pairing screen is open.',
       );
     } catch (e) {
-      _fail('Pairing was rejected: $e');
+      _fail(
+        e is StateError
+            ? e.message
+            : 'Could not connect. Check the pairing code and try again.',
+      );
     }
   }
 
@@ -509,33 +564,45 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
   /// The partner confirmed the codes match aloud: receive + decrypt.
   Future<void> _codesMatch() async {
     final session = _session;
-    if (session == null) return;
+    if (session == null || _phase != _JoinPhase.verifying) return;
     setState(() => _phase = _JoinPhase.receiving);
     try {
       final key = await PairingCrypto.sharedSecret(
         ownKeyPair: session.keyPair,
         peerPublicKey: session.ownerPublicKey,
       );
-      final summary = await session.awaitSummary(key);
-      final name = session.ownerDisplayName.isEmpty
-          ? 'Someone you trust'
-          : session.ownerDisplayName;
-      await ref
-          .read(partnerRepositoryProvider)
-          .saveReceivedShare(
-            ownerDisplayName: name,
+      if (!mounted) return;
+      final repo = ref.read(partnerRepositoryProvider);
+      await session.awaitSummary(
+        key,
+        save: (summary, ownerName) async {
+          if (!mounted) throw StateError('Pairing was closed.');
+          await repo.saveReceivedShare(
+            ownerDisplayName: ownerName.isEmpty
+                ? 'Someone you trust'
+                : ownerName,
             ownerPublicKey: PairingCrypto.b64UrlEncode(
               session.ownerPublicKey.bytes,
             ),
             summaryJson: summary.toJson(),
             grantExpiresAt: summary.expiresAt,
+            previousShareId: _previousShareId,
+            privateKey: await PairingCrypto.privateKeyBytes(session.keyPair),
           );
+        },
+      );
       await session.close();
       _session = null;
       if (!mounted) return;
       context.go('/partner/view');
     } catch (e) {
-      _fail('Could not receive the summary: $e');
+      await session.close();
+      _session = null;
+      _fail(
+        e is StateError
+            ? e.message
+            : 'Could not receive the summary. Ask your partner to share again.',
+      );
     }
   }
 
@@ -614,7 +681,7 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
               child: Text(
                 _confirmationCode ?? '…',
                 style: TextStyle(
-                  fontFamily: 'Georgia',
+                  fontFamily: 'Fraunces',
                   fontFamilyFallback: ['serif'],
                   fontSize: 46,
                   fontWeight: FontWeight.w700,
@@ -637,6 +704,7 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   textStyle: const TextStyle(
+                    fontFamily: 'Inter',
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -677,11 +745,7 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
         const SizedBox(height: 20),
         Text(
           text,
-          style: TextStyle(
-            fontSize: 16,
-            height: 1.5,
-            color: Redesign.ink,
-          ),
+          style: TextStyle(fontSize: 16, height: 1.5, color: Redesign.ink),
           textAlign: TextAlign.center,
         ),
         if (action != null) ...[const SizedBox(height: 28), action],

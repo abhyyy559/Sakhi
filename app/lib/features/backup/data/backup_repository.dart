@@ -63,7 +63,7 @@ class BackupRepository {
 
   final AppDatabase _db;
 
-  Future<BackupPayload> exportPayload() async {
+  Future<BackupPayload> exportPayload() => _db.transaction(() async {
     final cycles = await _db.cycleDao.getAll();
     final logs = (await _db.select(_db.dailyLogs).get())
       ..sort((a, b) => a.date.compareTo(b.date));
@@ -99,7 +99,7 @@ class BackupRepository {
           ),
       ],
     );
-  }
+  });
 
   Future<BackupPreview> preview(BackupPayload payload) async {
     final existingStarts = (await _db.cycleDao.getAll())
@@ -130,6 +130,13 @@ class BackupRepository {
     BackupPayload payload, {
     required BackupImportMode mode,
   }) async {
+    if (mode == BackupImportMode.replace &&
+        payload.cycles.isEmpty &&
+        payload.days.isEmpty) {
+      throw const BackupFormatException(
+        'An empty backup cannot replace your history.',
+      );
+    }
     var cycles = 0;
     var days = 0;
     var symptoms = 0;
@@ -145,9 +152,9 @@ class BackupRepository {
 
       for (final c in payload.cycles) {
         final start = normalizeDate(c.startDate);
-        final existing = await (_db.select(_db.cycles)
-              ..where((t) => t.startDate.equals(start)))
-            .getSingleOrNull();
+        final existing = await (_db.select(
+          _db.cycles,
+        )..where((t) => t.startDate.equals(start))).getSingleOrNull();
         if (existing == null) {
           await _db.cycleDao.insert(
             CyclesCompanion.insert(
@@ -165,11 +172,10 @@ class BackupRepository {
 
       for (final d in payload.days) {
         final date = normalizeDate(d.date);
-        var log = await (_db.select(_db.dailyLogs)
-              ..where((t) => t.date.equals(date)))
-            .getSingleOrNull();
-        if (log == null) {
-          await _db.dailyLogDao.upsert(
+        final existingLog = await _db.dailyLogDao.getByDate(date);
+        final int logId;
+        if (existingLog == null) {
+          logId = await _db.dailyLogDao.upsert(
             DailyLogsCompanion.insert(
               date: date,
               mood: Value(d.mood),
@@ -178,23 +184,22 @@ class BackupRepository {
               notes: Value(d.notes),
             ),
           );
-          log = await (_db.select(_db.dailyLogs)
-                ..where((t) => t.date.equals(date)))
-              .getSingleOrNull();
-          if (log == null) continue;
           days++;
+        } else {
+          logId = existingLog.id;
         }
         for (final s in d.symptoms) {
-          final existing = await (_db.select(_db.symptoms)..where(
-                (t) =>
-                    t.dailyLogId.equals(log!.id) &
-                    t.symptomType.equals(s.type),
-              ))
-              .getSingleOrNull();
+          final existing =
+              await (_db.select(_db.symptoms)..where(
+                    (t) =>
+                        t.dailyLogId.equals(logId) &
+                        t.symptomType.equals(s.type),
+                  ))
+                  .getSingleOrNull();
           if (existing == null) {
             await _db.dailyLogDao.upsertSymptom(
               SymptomsCompanion.insert(
-                dailyLogId: log.id,
+                dailyLogId: logId,
                 symptomType: s.type,
                 severity: Value(s.severity),
               ),
@@ -205,10 +210,6 @@ class BackupRepository {
       }
     });
 
-    return BackupImportResult(
-      cycles: cycles,
-      days: days,
-      symptoms: symptoms,
-    );
+    return BackupImportResult(cycles: cycles, days: days, symptoms: symptoms);
   }
 }

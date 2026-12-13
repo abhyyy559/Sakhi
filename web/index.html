@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en" data-initial-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sakhi · Private period and cycle tracker</title>
+  <meta name="description" content="Track periods, see patterns in your check-ins and learn about your cycle. Sakhi works offline, without an account or ads. Try the Android beta.">
+  <link rel="canonical" href="https://your-domain/">
+  <link rel="icon" href="assets/motion/design/app-icon-rounded.png">
+  <link rel="preload" href="assets/fonts/Fraunces_400Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="nav.css">
+  <link rel="stylesheet" href="home.css">
+  <script defer src="tour.js"></script>
+  <script defer src="vendor/three.min.js"></script>
+  <script defer src="sakhi-story.js"></script>
+</head>
+<body>
+<!--site-header-->
+<main id="main">
+  <section class="hero shell" id="cycle" aria-labelledby="title">
+    <div class="intro">
+      <h1 id="title">Your cycle,<br><em>opened up.</em></h1>
+      <p>Track your period privately. No account required.</p>
+      <div class="actions">
+        <a class="download" href="apk.html">Get Android beta
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        </a>
+        <button class="play-tour" type="button" data-play>
+          <svg width="28" height="28" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="18" fill="none" stroke="currentColor" stroke-opacity=".6"/><path d="M16 12.7 25.4 19 16 25.3Z" fill="currentColor"/></svg>
+          App tour
+        </button>
+      </div>
+    </div>
+    <div class="story-stage" role="group" aria-label="Illustrative 28-day cycle">
+      <div class="model">
+          <canvas id="story3d" aria-label="Interactive cartoon 3D anatomy of a typical menstrual cycle: uterus with shedding and rebuilding lining, fallopian tubes, ovaries with a growing follicle, and an egg released at ovulation travelling down the tube."></canvas>
+          <div class="story-fallback" aria-hidden="true">
+            <svg viewBox="0 0 360 330" role="presentation">
+              <path d="M292 108 C262 88 238 92 222 116 C210 134 214 152 228 162" fill="none" stroke="#F0A8BC" stroke-width="9" stroke-linecap="round" opacity=".7"/>
+              <path d="M68 108 C98 88 122 92 138 116 C150 134 146 152 132 162" fill="none" stroke="#F0A8BC" stroke-width="9" stroke-linecap="round" opacity=".7"/>
+              <path d="M180 52 C138 52 124 100 134 146 C141 180 156 202 168 218 L192 218 C204 202 219 180 226 146 C236 100 222 52 180 52Z" fill="#F0A8BC" fill-opacity=".45"/>
+              <path d="M180 72 C148 72 138 108 146 146 C152 172 164 194 180 202 C196 194 208 172 214 146 C222 108 212 72 180 72Z" fill="#D95F7E" fill-opacity=".85"/>
+              <rect x="172" y="216" width="16" height="18" rx="6" fill="#DE8FA5"/>
+              <path d="M170 234 L190 234 L198 292 L162 292 Z" fill="#D98CA3"/>
+              <ellipse cx="76" cy="172" rx="30" ry="21" fill="#F6C79A"/>
+              <ellipse cx="284" cy="172" rx="30" ry="21" fill="#F6C79A"/>
+              <circle cx="272" cy="160" r="11" fill="#7BC9A6"/>
+              <circle cx="246" cy="128" r="5" fill="#FFF3D6"/>
+              <text x="180" y="34" text-anchor="middle" fill="#FDF7F4" font-size="13" font-family="Inter,Arial">Fallopian tube</text>
+              <text x="62" y="120" text-anchor="middle" fill="#FDF7F4" font-size="13" font-family="Inter,Arial">Ovary</text>
+              <text x="298" y="120" text-anchor="middle" fill="#FDF7F4" font-size="13" font-family="Inter,Arial">Ovary</text>
+              <text x="180" y="140" text-anchor="middle" fill="#FDF7F4" font-size="13" font-family="Inter,Arial">Uterus</text>
+              <text x="180" y="312" text-anchor="middle" fill="#FDF7F4" font-size="13" font-family="Inter,Arial">Cervix → vagina</text>
+            </svg>
+          </div>
+      </div>
+      <div class="player">
+        <div class="phases" role="group" aria-label="Jump to phase">
+          <button type="button" class="is-active" data-story-step="0" aria-current="step">Menstrual</button>
+          <button type="button" data-story-step="1">Follicular</button>
+          <button type="button" data-story-step="2">Ovulation</button>
+          <button type="button" data-story-step="3">Luteal</button>
+        </div>
+        <div class="cycle-controls">
+          <button type="button" id="cyclePlay" aria-pressed="false" aria-label="Play cycle"></button>
+          <input type="range" id="cycleDay" min="1" max="28" step="1" value="3" aria-label="Cycle day">
+          <span id="cycleDayLabel">Day 3</span>
+          <button id="about-cycle" type="button" aria-label="About this example" aria-expanded="false" aria-controls="cycle-notes">
+            <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1.8" /></svg>
+          </button>
+        </div>
+        <p id="cycleCaption">The uterine lining sheds.</p>
+        <div id="cycle-notes" hidden>
+          <p>This example lasts 28 days. Real cycles vary. The bars show typical changes in hormone levels, not personal measurements.</p>
+          <div class="meters">
+            <span>Estrogen<span class="meter" aria-hidden="true"><i id="meterE"></i></span></span>
+            <span>Progesterone<span class="meter" aria-hidden="true"><i id="meterP"></i></span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="showcase" id="app" aria-labelledby="showcase-title">
+    <div class="shell">
+      <div class="copy">
+        <h2 id="showcase-title">Inside <em>Sakhi.</em></h2>
+        <div id="features" role="group" aria-label="Preview an app screen">
+          <button data-screen="home" aria-pressed="true"><span>Today<small>See your cycle day and next estimated period.</small></span></button>
+          <button data-screen="log" aria-pressed="false"><span>Daily log<small>Record flow, symptoms, mood or sleep.</small></span></button>
+          <button data-screen="insights" aria-pressed="false"><span>Insights<small>Find patterns and see the entries behind them.</small></span></button>
+          <button data-screen="learn" aria-pressed="false"><span>Learn<small>Explore the four phases at your pace.</small></span></button>
+          <button data-screen="partner" aria-pressed="false"><span>Partner<small>Choose what to share and when to stop.</small></span></button>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="device"><img id="screen" src="assets/screens/home.png" width="780" height="1688" loading="lazy" alt="Today with a cycle dial and the next estimated period"></div>
+        <p class="caption">Design preview · The beta has an earlier interface.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="shell faq">
+    <h2>Common <em>questions.</em></h2>
+    <div>
+      <details id="privacy"><summary>Where does my data go?</summary><p>Your cycle database stays encrypted on your phone. Tracking works offline without ads or analytics. You control backups, exports and partner sharing. <a href="docs-html/docs/PRIVACY_ARCHITECTURE.html">Privacy details</a></p></details>
+      <details><summary>How do estimates work?</summary><p>Sakhi starts with 28 days, then uses the median of up to three recent usable cycles. Dates can shift. Estimates cannot confirm ovulation and should never be used for contraception.</p></details>
+      <details><summary>Can I explore without logging?</summary><p>Yes. Choose “Just looking around” during setup.</p></details>
+      <details><summary>What can a partner see?</summary><p>Only the summary fields you approve. Stopping sharing prevents new updates. Previously shared copies remain on their phone.</p></details>
+      <details><summary>What if I lose my phone?</summary><p>Sakhi has no server copy. Keep an encrypted backup and store its passphrase separately.</p></details>
+      <details><summary>Which phones are supported?</summary><p>The <a href="apk.html">Android beta</a> runs on ARM64 devices. There is no public iOS release yet.</p></details>
+    </div>
+  </section>
+</main>
+<!--site-footer-->
+<dialog id="tour" aria-labelledby="tour-title">
+  <div class="tour-top"><span id="tour-title">Sakhi · Design preview</span><button aria-label="Close tour" data-close autofocus>×</button></div>
+  <div class="film">
+    <div class="tour-copy"><div class="eyebrow" id="counter"></div><h2 id="scene-title"></h2><p id="scene-text"></p></div>
+    <div class="device"><img id="tour-image" alt="" width="780" height="1688"></div>
+  </div>
+  <div class="tour-controls">
+    <button data-prev aria-label="Previous scene">←</button>
+    <button data-pause>Pause</button>
+    <button data-next aria-label="Next scene">→</button>
+    <div class="track"><div></div></div>
+  </div>
+</dialog>
+</body>
+</html>

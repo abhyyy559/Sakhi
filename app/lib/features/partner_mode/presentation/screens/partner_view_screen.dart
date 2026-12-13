@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:sakhi/core/database/app_database.dart';
 import 'package:sakhi/core/theme/sakhi_redesign.dart';
@@ -44,6 +45,41 @@ class PartnerViewScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _forget(BuildContext context, WidgetRef ref, int id) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove this share?'),
+        content: const Text(
+          'This removes the saved summary and pairing key from this phone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Keep'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await ref.read(partnerRepositoryProvider).forgetReceivedShare(id);
+      if (context.mounted) context.go('/partner');
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not remove this share. Try again.'),
+          ),
+        );
+      }
+    }
+  }
+
   Widget _shareBody(BuildContext context, WidgetRef ref, ReceivedShare share) {
     // A stored share can be corrupt or hand-edited. Never let a parse error
     // crash the read-only partner view — show the empty state instead.
@@ -54,9 +90,9 @@ class PartnerViewScreen extends ConsumerWidget {
       summary = PartnerSummary.empty();
     }
     final ended = share.endedAt != null;
+    final expiry = share.grantExpiresAt;
     final expired =
-        share.grantExpiresAt != null &&
-        share.grantExpiresAt!.isBefore(DateTime.now());
+        expiry != null && ref.watch(receivedGrantExpiredProvider(expiry));
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
       child: Column(
@@ -66,7 +102,7 @@ class PartnerViewScreen extends ConsumerWidget {
           Text(
             'Shared with you',
             style: TextStyle(
-              fontFamily: 'Georgia',
+              fontFamily: 'Fraunces',
               fontFamilyFallback: ['serif'],
               fontSize: 38,
               fontWeight: FontWeight.w600,
@@ -129,7 +165,7 @@ class PartnerViewScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 14),
           ],
-          MirrorPreview(summary: summary),
+          MirrorPreview(summary: summary, received: true),
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
@@ -137,11 +173,24 @@ class PartnerViewScreen extends ConsumerWidget {
               color: Redesign.mintSurface,
               borderRadius: BorderRadius.circular(Redesign.radius),
             ),
-            child: const Text(
-              'Read-only. Updated today.',
-              style: TextStyle(fontSize: 13, color: Color(0xFF4F7A63)),
+            child: Text(
+              'Read-only. Received ${MaterialLocalizations.of(context).formatCompactDate(share.receivedAt.toLocal())}.',
+              style: const TextStyle(fontSize: 13, color: Color(0xFF4F7A63)),
               textAlign: TextAlign.center,
             ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton(
+            onPressed: () => context.push('/partner/view/scan'),
+            child: const Text('Scan an update'),
+          ),
+          TextButton(
+            onPressed: () => context.push('/partner/view/manual'),
+            child: const Text('Enter an update code manually'),
+          ),
+          TextButton(
+            onPressed: () => _forget(context, ref, share.id),
+            child: const Text('Remove saved share'),
           ),
           const SizedBox(height: 14),
           Text(
@@ -170,7 +219,7 @@ class TextStyleAwareTitle extends StatelessWidget {
     return Text(
       'Shared cycle',
       style: TextStyle(
-        fontFamily: 'Georgia',
+        fontFamily: 'Fraunces',
         fontFamilyFallback: ['serif'],
         fontSize: 19,
         fontWeight: FontWeight.w600,

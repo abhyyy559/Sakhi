@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
+
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
 
@@ -160,22 +162,24 @@ class PartnerSummaryInput {
     required int avgCycleLength,
     required List<DateTime> currentPeriodDates,
     DateTime? predictedNext,
+    bool predictionsPaused = false,
     DateTime? now,
   }) {
     final today = dateOnly(now ?? DateTime.now());
-    if (latestPeriodStart == null) {
+    if (latestPeriodStart == null ||
+        predictionsPaused ||
+        dateOnly(latestPeriodStart).isAfter(today)) {
       return PartnerSummaryInput(generatedAt: today);
     }
     final start = dateOnly(latestPeriodStart);
     final next = predictedNext != null
         ? dateOnly(predictedNext)
-        : start.add(Duration(days: avgCycleLength));
+        : calendarOffset(start, avgCycleLength.clamp(1, 90));
     final fertile = predictedFertileWindow(
       periodStart: start,
       cycleLength: avgCycleLength,
     );
-    final ovulationOffset = (avgCycleLength - 14).clamp(0, 1 << 30);
-    final ovulation = start.add(Duration(days: ovulationOffset));
+    final ovulation = calendarOffset(start, ovulationOffset(avgCycleLength));
     return PartnerSummaryInput(
       nextPeriodStart: next,
       dueInDays: daysBetween(today, next),
@@ -188,8 +192,8 @@ class PartnerSummaryInput {
       fertileStart: dateOnly(fertile.start),
       fertileEnd: dateOnly(fertile.end),
       ovulationDay: dateOnly(ovulation),
-      pmsStart: next.subtract(const Duration(days: 5)),
-      pmsEnd: next.subtract(const Duration(days: 1)),
+      pmsStart: calendarOffset(next, -5),
+      pmsEnd: calendarOffset(next, -1),
       generatedAt: today,
     );
   }
@@ -216,7 +220,7 @@ class PartnerSummary {
   /// Copy with grant-expiry metadata attached.
   PartnerSummary withExpiry(DateTime? expiresAt) {
     final copy = Map<String, dynamic>.from(fields);
-    copy['expires_at'] = expiresAt?.toIso8601String();
+    copy['expires_at'] = expiresAt?.toUtc().toIso8601String();
     return PartnerSummary._(copy);
   }
 
@@ -247,20 +251,33 @@ class PartnerSummary {
     if (fields is! Map) {
       throw const FormatException('Partner summary fields must be an object.');
     }
-    final inner = Map<String, dynamic>.from(fields);
-    inner.removeWhere((k, _) => !PartnerFields.all.contains(k));
-    // The whitelist stops schema widening, but a whitelisted key with a
-    // wrong-typed value would still crash the renderer on the partner's
-    // phone. Drop malformed values too — defense in depth.
-    inner.removeWhere((k, v) => !_isValidFieldValue(k, v));
+    // Validate nested keys and dates too. Only canonical calendar dates
+    // may reach the renderer or be persisted in a received snapshot.
+    final inner = <String, dynamic>{
+      for (final entry in fields.entries)
+        if (entry.key is String && _isValidFieldValue(entry.key, entry.value))
+          entry.key as String: entry.value,
+    };
+    final expiry = _timestamp(map['expires_at']);
+    if (map['expires_at'] != null && expiry == null) {
+      throw const FormatException('Invalid partner grant expiry.');
+    }
     return PartnerSummary._({
-      'generated_at': map['generated_at'],
-      // Expiry is grant metadata, never a shared field. Accept only a
-      // parseable ISO string; anything else is dropped.
-      'expires_at': DateTime.tryParse('${map['expires_at'] ?? ''}')
-          ?.toIso8601String(),
+      'generated_at': _timestamp(map['generated_at']),
+      'expires_at': expiry,
       'fields': inner,
     });
+  }
+
+  static String? _timestamp(Object? value) =>
+      value is String ? DateTime.tryParse(value)?.toIso8601String() : null;
+
+  static final _calendarDate = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+  static bool _isDate(Object? value) {
+    if (value is! String || !_calendarDate.hasMatch(value)) return false;
+    final date = DateTime.tryParse(value);
+    return date != null && date.toIso8601String().startsWith('${value}T');
   }
 
   /// Shape check for a whitelisted field. Mirrors exactly what
@@ -269,17 +286,19 @@ class PartnerSummary {
     switch (key) {
       case PartnerFields.nextPeriodEta:
         return value is Map &&
-            value['date'] is String &&
+            value.length == 2 &&
+            _isDate(value['date']) &&
             value['due_in_days'] is int;
       case PartnerFields.periodDates:
-        return value is List && value.every((v) => v is String);
+        return value is List && value.length <= 10 && value.every(_isDate);
       case PartnerFields.fertileWindow:
       case PartnerFields.pmsWindow:
         return value is Map &&
-            value['start'] is String &&
-            value['end'] is String;
+            value.length == 2 &&
+            _isDate(value['start']) &&
+            _isDate(value['end']);
       case PartnerFields.ovulationDay:
-        return value is Map && value['date'] is String;
+        return value is Map && value.length == 1 && _isDate(value['date']);
       default:
         return false;
     }

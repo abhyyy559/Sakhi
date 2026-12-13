@@ -23,10 +23,12 @@ class SafetyNotice extends StatelessWidget {
             children: [
               Icon(Icons.shield_outlined, color: theme.colorScheme.primary),
               const SizedBox(width: 8),
-              Text(
-                'Your safety comes first',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+              Expanded(
+                child: Text(
+                  'Your safety comes first',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],

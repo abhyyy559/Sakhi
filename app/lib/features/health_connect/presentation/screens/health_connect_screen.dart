@@ -26,6 +26,7 @@ class _HealthConnectScreenState extends ConsumerState<HealthConnectScreen> {
   bool? _available;
   Map<HealthConnectDataType, HealthConnectPermissionState>? _states;
   bool _busy = false;
+  bool _canDisconnect = false;
   String? _error;
 
   @override
@@ -40,18 +41,20 @@ class _HealthConnectScreenState extends ConsumerState<HealthConnectScreen> {
   Future<void> _refresh() async {
     try {
       final gateway = ref.read(healthConnectGatewayProvider);
+      final repo = _repo;
       final available = await gateway.isAvailable();
       final states = <HealthConnectDataType, HealthConnectPermissionState>{};
+      final canDisconnect = await repo.hasImportDataOrConsent;
       for (final type in HealthConnectDataType.values) {
         states[type] = available
-            ? await _repo.persistedState(type)
+            ? await repo.persistedState(type)
             : HealthConnectPermissionState.unavailable;
       }
       if (mounted) {
         setState(() {
           _available = available;
           _states = states;
-          _error = null;
+          _canDisconnect = canDisconnect;
         });
       }
     } catch (_) {
@@ -62,13 +65,14 @@ class _HealthConnectScreenState extends ConsumerState<HealthConnectScreen> {
   }
 
   Future<void> _connect(HealthConnectDataType type) async {
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       final granted = await _repo.connectType(type);
+      if (!mounted) return;
       if (granted) {
-        // Pull immediately so a successful grant shows data, not an empty
-        // card that makes the user think it did not work.
-        await _repo.reconcile();
         ref.invalidate(healthConnectDayContextProvider);
       } else if (mounted) {
         setState(
@@ -82,8 +86,10 @@ class _HealthConnectScreenState extends ConsumerState<HealthConnectScreen> {
         setState(() => _error = 'Could not import right now. Try again.');
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
-      await _refresh();
+      if (mounted) {
+        await _refresh();
+        if (mounted) setState(() => _busy = false);
+      }
     }
   }
 
@@ -94,6 +100,7 @@ class _HealthConnectScreenState extends ConsumerState<HealthConnectScreen> {
     });
     try {
       final report = await _repo.reconcile();
+      if (!mounted) return;
       ref.invalidate(healthConnectDayContextProvider);
       final imported = report.types.fold<int>(
         0,
@@ -103,7 +110,17 @@ class _HealthConnectScreenState extends ConsumerState<HealthConnectScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              imported == 0
+              report.skippedForUnavailable
+                  ? 'Health Connect is unavailable. Try again when it is available.'
+                  : report.types.any(
+                      (t) => t.state == HealthConnectPermissionState.unknown,
+                    )
+                  ? 'Some data could not be refreshed. Try again.'
+                  : !report.types.any(
+                      (t) => t.state == HealthConnectPermissionState.granted,
+                    )
+                  ? 'Connect a data type below to import it.'
+                  : imported == 0
                   ? 'Nothing new to import for the last 7 days. '
                         'Check that the source app is writing to Health Connect.'
                   : 'Imported $imported record${imported == 1 ? '' : 's'}.',
@@ -116,7 +133,10 @@ class _HealthConnectScreenState extends ConsumerState<HealthConnectScreen> {
         setState(() => _error = 'Import failed. Health Connect may be busy.');
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        await _refresh();
+        if (mounted) setState(() => _busy = false);
+      }
     }
   }
 
@@ -145,10 +165,20 @@ class _HealthConnectScreenState extends ConsumerState<HealthConnectScreen> {
     setState(() => _busy = true);
     try {
       await _repo.disconnect();
+      if (!mounted) return;
       ref.invalidate(healthConnectDayContextProvider);
+      setState(() => _error = null);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = 'Could not finish deleting imported data. Try again.',
+        );
+      }
     } finally {
-      if (mounted) setState(() => _busy = false);
-      await _refresh();
+      if (mounted) {
+        await _refresh();
+        if (mounted) setState(() => _busy = false);
+      }
     }
   }
 
@@ -158,12 +188,6 @@ class _HealthConnectScreenState extends ConsumerState<HealthConnectScreen> {
     final now = ref.watch(nowProvider);
     final today = DateTime(now.year, now.month, now.day);
     final todayCtx = ref.watch(healthConnectDayContextProvider(today)).value;
-    final anyGranted =
-        _states?.values.any(
-          (s) => s == HealthConnectPermissionState.granted,
-        ) ??
-        false;
-
     return Scaffold(
       backgroundColor: SakhiColors.background,
       appBar: AppBar(
@@ -183,10 +207,13 @@ class _HealthConnectScreenState extends ConsumerState<HealthConnectScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text('Today at a glance', style: sakhiSerif(size: 20)),
+                      child: Text(
+                        'Today at a glance',
+                        style: sakhiSerif(size: 20),
+                      ),
                     ),
                     TextButton.icon(
-                      onPressed: _busy ? null : _syncNow,
+                      onPressed: _busy || _available != true ? null : _syncNow,
                       icon: _busy
                           ? const SizedBox(
                               width: 14,
@@ -277,7 +304,7 @@ class _HealthConnectScreenState extends ConsumerState<HealthConnectScreen> {
             ),
           const SizedBox(height: 16),
           // ---- 7-day steps, like an activity app ---------------------------
-          if (anyGranted) ...[
+          if (_canDisconnect) ...[
             _WeekStepsCard(today: today),
             const SizedBox(height: 14),
           ],
@@ -326,7 +353,7 @@ class _HealthConnectScreenState extends ConsumerState<HealthConnectScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          if (anyGranted)
+          if (_canDisconnect)
             OutlinedButton.icon(
               onPressed: _busy ? null : _disconnect,
               icon: const Icon(Icons.link_off_rounded),
@@ -356,7 +383,9 @@ class _ActivityGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final twoUp = constraints.maxWidth > 320;
-        final width = twoUp ? (constraints.maxWidth - 10) / 2 : constraints.maxWidth;
+        final width = twoUp
+            ? (constraints.maxWidth - 10) / 2
+            : constraints.maxWidth;
         return Wrap(
           spacing: 10,
           runSpacing: 10,
@@ -371,7 +400,9 @@ class _ActivityGrid extends StatelessWidget {
                     : steps >= 1000
                     ? '${(steps / 1000).toStringAsFixed(1)}k'
                     : '${steps.round()}',
-                unit: steps == null ? 'no data today' : 'steps',
+                unit: c?.steps == null
+                    ? 'no data today'
+                    : 'steps · ${c!.steps!.sourceLabel}${c.steps!.isFresh ? '' : ' (cached)'}',
               ),
             ),
             SizedBox(
@@ -380,7 +411,9 @@ class _ActivityGrid extends StatelessWidget {
                 icon: Icons.bedtime_rounded,
                 label: 'Sleep',
                 value: sleep == null ? '—' : _hours(sleep),
-                unit: sleep == null ? 'no data last night' : 'last night',
+                unit: c?.sleep == null
+                    ? 'no data last night'
+                    : 'last night · ${c!.sleep!.sourceLabel}${c.sleep!.isFresh ? '' : ' (cached)'}',
               ),
             ),
             SizedBox(
@@ -389,7 +422,9 @@ class _ActivityGrid extends StatelessWidget {
                 icon: Icons.water_drop_rounded,
                 label: 'Water',
                 value: water == null ? '—' : water.toStringAsFixed(1),
-                unit: water == null ? 'no data today' : 'litres',
+                unit: c?.hydration == null
+                    ? 'no data today'
+                    : 'litres · ${c!.hydration!.sourceLabel}${c.hydration!.isFresh ? '' : ' (cached)'}',
               ),
             ),
             SizedBox(
@@ -398,7 +433,9 @@ class _ActivityGrid extends StatelessWidget {
                 icon: Icons.fitness_center_rounded,
                 label: 'Exercise',
                 value: exercise == null ? '—' : '${exercise.round()}',
-                unit: exercise == null ? 'no workouts today' : 'minutes',
+                unit: c == null || c.exercise.isEmpty
+                    ? 'no workouts today'
+                    : 'minutes · ${c.exercise.map((e) => e.sourceLabel).toSet().join(', ')}${c.exercise.any((e) => !e.isFresh) ? ' (cached)' : ''}',
               ),
             ),
           ],
@@ -458,7 +495,7 @@ class _ActivityTile extends StatelessWidget {
           Text(
             value,
             style: TextStyle(
-              fontFamily: 'Georgia',
+              fontFamily: 'Fraunces',
               fontFamilyFallback: const ['serif'],
               fontSize: 26,
               height: 1,
@@ -467,10 +504,7 @@ class _ActivityTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            unit,
-            style: TextStyle(fontSize: 11, color: SakhiColors.muted),
-          ),
+          Text(unit, style: TextStyle(fontSize: 11, color: SakhiColors.muted)),
         ],
       ),
     );
@@ -486,7 +520,10 @@ class _WeekStepsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final days = [for (var i = 6; i >= 0; i--) today.subtract(Duration(days: i))];
+    final days = [
+      for (var i = 6; i >= 0; i--)
+        DateTime(today.year, today.month, today.day - i),
+    ];
     final values = <double?>[
       for (final d in days)
         ref.watch(healthConnectDayContextProvider(d)).value?.steps?.total,

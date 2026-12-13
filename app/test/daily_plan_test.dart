@@ -1,4 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sakhi/features/insights/plan_feedback.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/daily_plan.dart';
 
@@ -33,6 +36,31 @@ void main() {
   int indexOf(DailyPlan plan, String id) =>
       plan.items.indexWhere((c) => c.action.id == id);
 
+  test(
+    'feedback during startup preserves the previous saved actions',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'sakhi_plan_feedback_v1': '{"saved":{"walk_10":1},"dismissed":{}}',
+      });
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(planFeedbackProvider.notifier);
+      await notifier.toggleSaved('log_mood');
+      expect(container.read(planFeedbackProvider).saved, {
+        'walk_10': 1,
+        'log_mood': 1,
+      });
+      await notifier.clear();
+      expect(container.read(planFeedbackProvider).totalSignals, 0);
+      expect(
+        (await SharedPreferences.getInstance()).containsKey(
+          'sakhi_plan_feedback_v1',
+        ),
+        isFalse,
+      );
+    },
+  );
+
   test('menstrual cramps surface a comfort action, with the reason', () {
     final plan = buildDailyPlan(
       signals(phase: CyclePhase.menstrual, symptoms: {'cramps'}),
@@ -57,18 +85,30 @@ void main() {
     );
   });
 
-  test('pregnancy removes high-impact options and adds pregnancy-safe ones',
-      () {
-    final pregnant = buildDailyPlan(signals(pregnant: true));
-    final ids = pregnant.items.map((c) => c.action.id).toList();
-    expect(ids, isNot(contains('pelvic_rest')));
-    expect(ids, isNot(contains('pregnancy_move')));
+  test(
+    'pregnancy removes high-impact options and adds pregnancy-safe ones',
+    () {
+      final pregnant = buildDailyPlan(signals(pregnant: true));
+      expect(pregnant.summary, contains('predictions are paused'));
+      expect(pregnant.basis, isNot(contains('cycle phase')));
+      expect(pregnant.items.any((c) => c.why.contains('phase')), isFalse);
+      final ids = pregnant.items.map((c) => c.action.id).toList();
+      expect(ids, isNot(contains('pelvic_rest')));
+      final allOptions = buildDailyPlan(
+        signals(pregnant: true, irregular: true),
+        limit: 100,
+      );
+      expect(indexOf(allOptions, 'pregnancy_move'), greaterThanOrEqualTo(0));
+      expect(indexOf(allOptions, 'log_bleed_end'), -1);
+      expect(indexOf(allOptions, 'care_variation'), -1);
+      expect(allOptions.basis, isNot(contains('cycle variation')));
 
-    final notPregnant = buildDailyPlan(signals());
-    final notIds = notPregnant.items.map((c) => c.action.id).toList();
-    expect(notIds, isNot(contains('pregnancy_move')));
-    expect(notIds, isNot(contains('care_pregnancy')));
-  });
+      final notPregnant = buildDailyPlan(signals());
+      final notIds = notPregnant.items.map((c) => c.action.id).toList();
+      expect(notIds, isNot(contains('pregnancy_move')));
+      expect(notIds, isNot(contains('care_pregnancy')));
+    },
+  );
 
   test('condition exclusions are honoured (never used to diagnose)', () {
     final plan = buildDailyPlan(signals(conditions: {'Endometriosis'}));
@@ -98,9 +138,7 @@ void main() {
     // Either it moved down the visible list or it dropped out of it.
     expect(heatAfter == -1 || heatAfter > heatBefore, isTrue);
 
-    final saved = buildDailyPlan(
-      signals(saved: {'water_bottle': 4}),
-    );
+    final saved = buildDailyPlan(signals(saved: {'water_bottle': 4}));
     expect(indexOf(saved, 'water_bottle'), greaterThanOrEqualTo(0));
   });
 

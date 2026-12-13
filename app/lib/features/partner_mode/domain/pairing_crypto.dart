@@ -90,11 +90,7 @@ abstract final class PairingCrypto {
     final second = identical(first, ownBytes) ? peerBytes : ownBytes;
     return _hkdf.deriveKey(
       secretKey: raw,
-      info: <int>[
-        ...utf8.encode('sakhi-pairing-v1|'),
-        ...first,
-        ...second,
-      ],
+      info: <int>[...utf8.encode('sakhi-pairing-v1|'), ...first, ...second],
     );
   }
 
@@ -251,11 +247,11 @@ class PairingPayload {
         code is! String ||
         exp is! int ||
         host is! String ||
-        portValue is! num) {
+        portValue is! int) {
       throw const FormatException('Bad pairing payload field types');
     }
 
-    final port = portValue.toInt();
+    final port = portValue;
     if (port < 1 || port > 65535) {
       throw const FormatException('Bad pairing port');
     }
@@ -279,6 +275,11 @@ class PairingPayload {
     }
 
     final at = now ?? DateTime.now();
+    if (nonceBytes.length != 16 ||
+        exp > at.add(timeToLive).millisecondsSinceEpoch ||
+        exp < at.subtract(timeToLive).millisecondsSinceEpoch) {
+      throw const FormatException('Bad pairing nonce or expiry');
+    }
     final payload = PairingPayload(
       ownerPublicKey: ownerKeyBytes,
       nonce: nonceBytes,
@@ -290,15 +291,7 @@ class PairingPayload {
     if (payload.ownerPublicKey.length != 32) {
       throw const FormatException('Bad owner public key length');
     }
-    // A forged far-future expiry must not buy a permanent pairing code:
-    // the protocol TTL is 5 minutes, so anything beyond now + TTL is bad.
-    if (payload.expiresAt.isAfter(at.add(PairingPayload.timeToLive)) ||
-        payload.expiresAt.isBefore(
-          at.subtract(PairingPayload.timeToLive),
-        )) {
-      throw const FormatException('Bad pairing expiry');
-    }
-    if (at.isAfter(payload.expiresAt)) {
+    if (!at.isBefore(payload.expiresAt)) {
       throw PairingExpiredException(payload.expiresAt);
     }
     return payload;

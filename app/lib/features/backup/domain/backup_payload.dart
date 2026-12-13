@@ -60,8 +60,7 @@ class BackupPayload {
   final List<BackupCycle> cycles;
   final List<BackupDay> days;
 
-  int get symptomCount =>
-      days.fold(0, (sum, day) => sum + day.symptoms.length);
+  int get symptomCount => days.fold(0, (sum, day) => sum + day.symptoms.length);
 
   int get flowCount => cycles.where((c) => c.flowIntensity != null).length;
 
@@ -97,7 +96,8 @@ class BackupPayload {
           if (d.sleepHours != null) 'sleepHours': d.sleepHours,
           if (d.notes != null) 'notes': d.notes,
           'symptoms': [
-            for (final s in d.symptoms) {'type': s.type, 'severity': s.severity},
+            for (final s in d.symptoms)
+              {'type': s.type, 'severity': s.severity},
           ],
         },
     ],
@@ -110,9 +110,7 @@ class BackupPayload {
   /// rejected rather than silently dropped.
   factory BackupPayload.fromJson(Map<String, Object?> json) {
     if (json['format'] != format) {
-      throw const BackupFormatException(
-        'This file is not a Sakhi backup.',
-      );
+      throw const BackupFormatException('This file is not a Sakhi backup.');
     }
     final version = json['version'];
     if (version is! int || version < 1 || version > currentVersion) {
@@ -122,6 +120,7 @@ class BackupPayload {
     }
 
     final cycles = <BackupCycle>[];
+    final starts = <DateTime>{};
     final rawCycles = json['cycles'];
     if (rawCycles is! List) {
       throw const BackupFormatException('The backup is missing cycle data.');
@@ -130,14 +129,18 @@ class BackupPayload {
       if (raw is! Map) {
         throw const BackupFormatException('A cycle entry is corrupted.');
       }
-      final start = _date(raw['startDate']);
-      if (start == null) {
+      final start = _calendarDate(raw['startDate']);
+      final end = _calendarDate(raw['endDate']);
+      if (start == null || (end != null && end.isBefore(start))) {
         throw const BackupFormatException('A cycle entry is corrupted.');
+      }
+      if (!starts.add(start)) {
+        throw const BackupFormatException('A period is listed twice.');
       }
       cycles.add(
         BackupCycle(
           startDate: start,
-          endDate: _date(raw['endDate']),
+          endDate: end,
           flowIntensity: _int(raw['flowIntensity'], 0, 3),
           notes: _text(raw['notes']),
         ),
@@ -145,6 +148,7 @@ class BackupPayload {
     }
 
     final days = <BackupDay>[];
+    final logDates = <DateTime>{};
     final rawDays = json['dailyLogs'];
     if (rawDays is! List) {
       throw const BackupFormatException(
@@ -155,22 +159,35 @@ class BackupPayload {
       if (raw is! Map) {
         throw const BackupFormatException('A daily log entry is corrupted.');
       }
-      final date = _date(raw['date']);
+      final date = _calendarDate(raw['date']);
       if (date == null) {
         throw const BackupFormatException('A daily log entry is corrupted.');
       }
+      if (!logDates.add(date)) {
+        throw const BackupFormatException('A daily log is listed twice.');
+      }
       final symptoms = <BackupSymptom>[];
+      final symptomTypes = <String>{};
       final rawSymptoms = raw['symptoms'];
+      if (rawSymptoms != null && rawSymptoms is! List) {
+        throw const BackupFormatException('A symptom list is corrupted.');
+      }
       if (rawSymptoms is List) {
         for (final s in rawSymptoms) {
-          if (s is! Map) continue;
+          if (s is! Map) {
+            throw const BackupFormatException('A symptom entry is corrupted.');
+          }
           final type = _text(s['type']);
-          if (type == null || type.isEmpty) continue;
+          if (type == null || type.trim().isEmpty) {
+            throw const BackupFormatException('A symptom name is missing.');
+          }
+          if (!symptomTypes.add(type)) {
+            throw const BackupFormatException(
+              'A symptom is repeated on one day.',
+            );
+          }
           symptoms.add(
-            BackupSymptom(
-              type: type,
-              severity: _int(s['severity'], 1, 4) ?? 1,
-            ),
+            BackupSymptom(type: type, severity: _int(s['severity'], 1, 4) ?? 1),
           );
         }
       }
@@ -187,32 +204,54 @@ class BackupPayload {
     }
 
     return BackupPayload(
-      exportedAt: _date(json['exportedAt']),
+      exportedAt: DateTime.tryParse(_text(json['exportedAt']) ?? ''),
       cycles: cycles,
       days: days,
     );
   }
 
-  static DateTime? _date(Object? value) {
-    if (value is! String) return null;
-    return DateTime.tryParse(value);
+  // A day in a backup is a civil date. Preserve its printed day across
+  // timezones, and reject rollover dates before a replace can erase history.
+  static DateTime? _calendarDate(Object? value) {
+    if (value == null) return null;
+    if (value is! String || DateTime.tryParse(value) == null) {
+      throw const BackupFormatException('A backup date is invalid.');
+    }
+    final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})(?:$|[Tt ])')
+        .firstMatch(value);
+    if (match == null) {
+      throw const BackupFormatException('A backup date is invalid.');
+    }
+    final year = int.parse(match[1]!);
+    final month = int.parse(match[2]!);
+    final day = int.parse(match[3]!);
+    final date = DateTime(year, month, day);
+    if (date.year != year || date.month != month || date.day != day) {
+      throw const BackupFormatException('A backup date is invalid.');
+    }
+    return date;
   }
 
   static int? _int(Object? value, int min, int max) {
-    if (value is! int) return null;
-    if (value < min || value > max) return null;
+    if (value == null) return null;
+    if (value is! int || value < min || value > max) {
+      throw const BackupFormatException('A logged rating is invalid.');
+    }
     return value;
   }
 
   static double? _double(Object? value, double min, double max) {
-    if (value is! num) return null;
-    final d = value.toDouble();
-    if (d.isNaN || d < min || d > max) return null;
-    return d;
+    if (value == null) return null;
+    if (value is! num || !value.isFinite || value < min || value > max) {
+      throw const BackupFormatException('A logged measurement is invalid.');
+    }
+    return value.toDouble();
   }
 
-  static String? _text(Object? value) =>
-      value is String && value.isNotEmpty ? value : null;
+  static String? _text(Object? value) {
+    if (value == null || value is String) return value as String?;
+    throw const BackupFormatException('A text entry is corrupted.');
+  }
 }
 
 /// The archive is structurally valid but not a usable Sakhi backup.

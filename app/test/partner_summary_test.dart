@@ -1,6 +1,12 @@
 import 'dart:convert';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sakhi/core/database/app_database.dart';
+import 'package:sakhi/core/utils/clock.dart';
+import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
+import 'package:sakhi/features/partner_mode/presentation/providers/partner_providers.dart';
 
 import 'package:sakhi/features/partner_mode/domain/partner_summary.dart';
 
@@ -115,11 +121,31 @@ void main() {
       expect(summary.fields['fields'] as Map, isEmpty);
     });
 
-    test('fromJson rejects non-object payloads and non-map fields', () {
-      expect(
-        () => PartnerSummary.fromJson('["v",1]'),
-        throwsFormatException,
+    test('received fields contain only renderable calendar values and allowed nested keys', () {
+      final summary = PartnerSummary.fromJson(
+        jsonEncode({
+          'v': 1,
+          'generated_at': {},
+          'fields': {
+            'period_dates': ['2026-02-30'],
+            'next_period_eta': {
+              'date': '2026-10-24',
+              'due_in_days': 5,
+              'extra': true,
+            },
+            'pms_window': {'start': 'yesterday', 'end': 'today'},
+            'ovulation_day': {'date': '2028-02-29'},
+          },
+        }),
       );
+      expect(summary.fields['fields'], {
+        'ovulation_day': {'date': '2028-02-29'},
+      });
+      expect(summary.fields['generated_at'], isNull);
+    });
+
+    test('fromJson rejects non-object payloads and non-map fields', () {
+      expect(() => PartnerSummary.fromJson('["v",1]'), throwsFormatException);
       expect(
         () => PartnerSummary.fromJson('{"v":1,"fields":42}'),
         throwsFormatException,
@@ -134,6 +160,39 @@ void main() {
       expect(() => PartnerSummary.fromJson(noVersion), throwsFormatException);
     });
   });
+
+  test(
+    'a paused prediction and an open period share only the logged start',
+    () async {
+      final start = DateTime(2026, 9, 1);
+      final row = Cycle(
+        id: 1,
+        startDate: start,
+        createdAt: start,
+        updatedAt: start,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          latestDisplayCycleProvider.overrideWith((ref) => Stream.value(row)),
+          averageCycleLengthValueProvider.overrideWith((ref) => 28),
+          nextPeriodEtaProvider.overrideWith((ref) => null),
+          nowProvider.overrideWithValue(DateTime(2026, 9, 25)),
+        ],
+      );
+      addTearDown(container.dispose);
+      // Keep the input watched as it is on the pairing screen. A stream with
+      // no listeners pauses before its first value in Riverpod 3.
+      final input = container.listen(partnerSummaryInputProvider, (_, _) {});
+      await container.read(latestDisplayCycleProvider.future);
+      final summary = buildPartnerSummary(
+        input: input.read(),
+        enabledFields: PartnerFields.all.toSet(),
+      );
+      expect(summary.fields['fields'], {
+        PartnerFields.periodDates: ['2026-09-01'],
+      });
+    },
+  );
 
   group('scope presets', () {
     test('periodTiming enables only the next-period estimate', () {

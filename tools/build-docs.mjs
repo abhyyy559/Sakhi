@@ -1,16 +1,23 @@
 // Build a rendered, multi-page, sidebar docs app from Markdown.
 // Layout: LEFT sidebar listing every document, RIGHT rendered preview.
 // Not raw .md. Mermaid for architecture diagrams. SEO per page.
-// Run: npm run build-docs  (output docs-html/, committed for static hosting)
+// Run: npm run build-docs  (local preview in docs-html/)
 
-import { marked } from 'marked';
+import { marked, Renderer } from 'marked';
 import { readFile, writeFile, mkdir, readdir, copyFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, basename, dirname, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = process.cwd();
-const OUT = join(ROOT, 'docs-html');
-const SITE = (process.env.SITE_URL || 'https://your-domain').replace(/\/+$/, '');
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+export function siteOrigin() {
+  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+  const url = new URL(process.env.SITE_URL || (host ? 'https://' + host : 'http://localhost:8000'));
+  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) {
+    throw new Error('SITE_URL must be an HTTP(S) origin.');
+  }
+  return url.origin;
+}
 const HOME = '/index.html';
 
 async function walk(dir) {
@@ -18,7 +25,7 @@ async function walk(dir) {
   const files = [];
   for (const e of entries) {
     const p = join(dir, e.name);
-    if (e.isDirectory()) files.push(...(await walk(p)));
+    if (e.isDirectory() && e.name !== 'history') files.push(...(await walk(p)));
     else if (e.name.toLowerCase().endsWith('.md')) files.push(p);
   }
   return files;
@@ -49,9 +56,23 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+// Keep the same heading fragment identifiers as the Markdown source on GitHub.
+function renderMarkdown(md) {
+  const counts = new Map();
+  const renderer = new Renderer();
+  renderer.heading = (text, level, raw) => {
+    const base = raw.trim().toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, '').replace(/ /g, '-');
+    const count = counts.get(base) || 0;
+    counts.set(base, count + 1);
+    const id = count === 0 ? base : base + '-' + count;
+    return `<h${level} id="${escapeHtml(id)}">${text}</h${level}>\n`;
+  };
+  return enableMermaid(marked.parse(rewriteLinks(md), { renderer }));
+}
+
 function enableMermaid(html) {
   return html.replace(/<pre><code class="language-mermaid">([\s\S]*?)<\/code><\/pre>/g,
-    (m, code) => `<pre class="mermaid">${code.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')}</pre>`);
+    (m, code) => `<pre class="mermaid">${code}</pre>`);
 }
 
 const CSS = `
@@ -146,67 +167,10 @@ function sidebar(nav, currentOutRel) {
   return html;
 }
 
-const NAV = `<header class="nav" id="nav" data-nav="solid">
-  <div class="nav-inner">
-    <a class="nav-brand" href="/index.html" aria-label="Sakhi home">
-      <img class="nav-mark" src="/assets/motion/design/app-icon-rounded.png" alt="" width="28" height="28" />
-      <span class="nav-word">Sakh<span class="logo-i">ı</span></span>
-    </a>
-    <nav class="nav-menu" id="nav-menu" aria-label="Main">
-      <ul class="nav-list">
-        <li><a href="/index.html#body">The body</a></li>
-        <li><a href="/index.html#app">The app</a></li>
-        <li><a href="/index.html#privacy">Privacy</a></li>
-        <li><a href="/docs-html/README.html" aria-current="page">Docs</a></li>
-      </ul>
-      <div class="nav-sheet-foot">
-        <a class="nav-sheet-cta" href="/apk.html">Get the Android beta
-          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </a>
-        <p class="nav-sheet-note">On-device by default. No account, no analytics, no ads. Not medical.</p>
-      </div>
-    </nav>
-    <div class="nav-actions">
-      <a class="nav-cta" href="/apk.html">
-        <span class="nav-cta-long">Get the beta</span><span class="nav-cta-short">Beta</span>
-        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </a>
-      <button class="nav-icon" type="button" data-theme-toggle data-theme-variant="circle" data-theme-duration="560" aria-label="Switch to dark theme" aria-pressed="false">
-        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7"/></svg>
-        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6a8.6 8.6 0 1 0 11 11Z"/></svg>
-      </button>
-      <button class="nav-icon nav-burger" type="button" data-menu-toggle aria-controls="nav-menu" aria-expanded="false" aria-label="Open menu">
-        <span class="burger" aria-hidden="true"><i></i><i></i></span>
-      </button>
-    </div>
-  </div>
-  <span class="nav-progress" aria-hidden="true"></span>
-</header>`;
-
-const FOOT = `<footer class="site-foot">
-  <div class="wrap">
-    <div class="site-foot-top">
-      <div class="site-foot-brand">
-        <a class="site-foot-word" href="/index.html">Sakh<span class="logo-i">ı</span></a>
-        <p>Private cycle tracking for Android. A working title, a public beta, and never a medical device.</p>
-      </div>
-      <nav class="site-foot-links" aria-label="Footer">
-        <div><b>Product</b><a href="/index.html#body">The body</a><a href="/index.html#app">The app</a><a href="/apk.html">Download</a></div>
-        <div><b>Read</b><a href="/docs-html/README.html">Docs</a><a href="/changelog.html">Changelog</a><a href="/architecture.html">Architecture</a></div>
-        <div><b>Elsewhere</b><a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">GitHub</a><a href="/index.html#privacy">Privacy</a></div>
-      </nav>
-    </div>
-    <div class="site-foot-legal">
-      <span>© 2026 Sakhi · MIT licensed</span>
-      <span>Not medical. No diagnosis, no guarantee. Android + iOS.</span>
-    </div>
-  </div>
-</footer>`;
-
-function page({ title, body, canonical, description, nav, currentOutRel }) {
-  const desc = (description || 'Sakhi documentation').replace(/"/g, '&quot;').slice(0, 160);
-  const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@type': 'TechArticle', headline: title, description: desc, isPartOf: { '@type': 'WebSite', name: 'Sakhi', url: SITE } });
+function page({ title, body, canonical, description, nav, currentOutRel, header }) {
   const crumb = title.length > 46 ? title.slice(0, 45).trimEnd() + '…' : title;
+  const desc = (description || 'Sakhi documentation').slice(0, 160);
+  const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@type': 'TechArticle', headline: title, description: desc, isPartOf: { '@type': 'WebSite', name: 'Sakhi', url: siteOrigin() } }).replaceAll('<', '\\u003c');
   return `<!DOCTYPE html>
 <html lang="en"><head>
 <script>try{var t=localStorage.getItem('sakhi-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
@@ -217,14 +181,11 @@ function page({ title, body, canonical, description, nav, currentOutRel }) {
 <meta property="og:title" content="${escapeHtml(title)} · Sakhi docs" /><meta property="og:description" content="${escapeHtml(desc)}" /><meta property="og:type" content="article" /><meta property="og:url" content="${canonical}" />
 <meta name="twitter:card" content="summary" /><meta name="robots" content="index,follow" />
 <link rel="icon" href="/assets/motion/design/app-icon-rounded.png" />
-<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="/nav.css?v=1" /><link rel="stylesheet" href="/site.css?v=3" /><style>${CSS}</style>
-<script src="/theme.js?v=3" defer></script>
+<link rel="stylesheet" href="/site.css" /><link rel="stylesheet" href="/nav.css" /><style>${CSS}</style>
+<script src="/theme.js"></script>
 <script type="application/ld+json">${jsonLd}</script>
 </head><body>
-<a class="skip" href="#main">Skip to content</a>
-${NAV}
+${header}
 <main id="main">
   <div class="docs-app">
     ${sidebar(nav, currentOutRel)}
@@ -238,11 +199,11 @@ ${NAV}
         </button>
       </div>
       ${body}
-      <div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced and honest, not proof of efficacy. Local-first; no cloud by default. <a href="/docs-html/README.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+      <div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced and honest, not proof of efficacy. Local-first; no cloud by default. <a href="/docs-html/README.html">All docs</a> · <a href="https://github.com/abhiramkudikala/Sakhi" target="_blank" rel="noopener">Source</a></div>
     </article>
   </div>
 </main>
-${FOOT}
+<footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="${HOME}">Home</a> · <a href="/docs-html/README.html">Docs</a></span></footer>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script><script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>
 </body></html>`;
 }
@@ -257,8 +218,13 @@ async function copyAssets(srcDir, outDir) {
   }
 }
 
-async function main() {
+export async function buildDocs(OUT) {
   await mkdir(OUT, { recursive: true });
+
+  const header = (await readFile(join(ROOT, 'web/header.html'), 'utf8'))
+    .replaceAll('href="index.html', 'href="/index.html')
+    .replaceAll('href="apk.html', 'href="/apk.html')
+    .replaceAll('src="assets/', 'src="/assets/');
 
   // Pass 1: collect sources + titles.
   const sources = [];
@@ -294,21 +260,25 @@ async function main() {
   for (const s of sources) {
     let md = await readFile(s.mdPath, 'utf8');
     md = md.replace(/^\s*<!--[\s\S]*?-->\s*/, '');
-    const body = enableMermaid(marked.parse(rewriteLinks(md), { async: false }));
+    const body = renderMarkdown(md);
     const destDir = join(OUT, dirname(s.outRel));
     await mkdir(destDir, { recursive: true });
-    const canonical = `${SITE}/docs-html/${s.outRel}.html`;
-    await writeFile(join(OUT, `${s.outRel}.html`), page({ title: s.title, body, canonical, description: excerpt(md), nav, currentOutRel: s.outRel }));
+    const canonical = `${siteOrigin()}/docs-html/${s.outRel}.html`;
+    await writeFile(join(OUT, `${s.outRel}.html`), page({ header, title: s.title, body, canonical, description: excerpt(md), nav, currentOutRel: s.outRel }));
     sitemap.push(canonical);
   }
 
   // stylesheet + shared assets
-  if (existsSync(join(ROOT, 'site.css'))) await copyFile(join(ROOT, 'site.css'), join(OUT, 'site.css'));
+  if (existsSync(join(ROOT, 'web/site.css'))) await copyFile(join(ROOT, 'web/site.css'), join(OUT, 'site.css'));
   await copyAssets(join(ROOT, 'research'), join(OUT, 'research'));
+  await copyAssets(join(ROOT, 'docs/previews'), join(OUT, 'docs/previews'));
+  await copyFile(join(ROOT, 'LICENSE'), join(OUT, 'LICENSE'));
   await writeFile(join(OUT, 'sitemap.xml'),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.sort().map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 
   console.log(`docs-html built: ${sitemap.length} pages (sidebar docs app)`);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await buildDocs(join(ROOT, 'docs-html'));
+}

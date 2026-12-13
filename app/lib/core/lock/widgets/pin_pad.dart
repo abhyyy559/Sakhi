@@ -164,10 +164,7 @@ class _KeypadRow extends StatelessWidget {
                     : Border.all(color: SakhiColors.border),
               ),
               child: action
-                  ? Icon(
-                      Icons.backspace_outlined,
-                      color: SakhiColors.muted,
-                    )
+                  ? Icon(Icons.backspace_outlined, color: SakhiColors.muted)
                   : Text(label, style: sakhiSerif(size: 26)),
             ),
           ),

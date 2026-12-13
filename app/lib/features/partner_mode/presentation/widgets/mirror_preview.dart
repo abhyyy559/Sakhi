@@ -11,10 +11,16 @@ import 'package:sakhi/features/partner_mode/domain/partner_summary.dart';
 ///
 /// Also used by the golden screenshot test, so keep the layout stable.
 class MirrorPreview extends StatelessWidget {
-  const MirrorPreview({super.key, required this.summary, this.viewerName});
+  const MirrorPreview({
+    super.key,
+    required this.summary,
+    this.viewerName,
+    this.received = false,
+  });
 
   final PartnerSummary summary;
   final String? viewerName;
+  final bool received;
 
   @override
   Widget build(BuildContext context) {
@@ -49,11 +55,13 @@ class MirrorPreview extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  viewerName == null
+                  received
+                      ? 'Shared summary'
+                      : viewerName == null
                       ? 'What they see'
                       : 'What $viewerName sees',
                   style: TextStyle(
-                    fontFamily: 'Georgia',
+                    fontFamily: 'Fraunces',
                     fontFamilyFallback: ['serif'],
                     fontSize: 21,
                     fontWeight: FontWeight.w600,
@@ -65,7 +73,9 @@ class MirrorPreview extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Exactly this — nothing more, nothing less.',
+            received
+                ? 'These are the fields included in the last update.'
+                : 'Exactly this — nothing more, nothing less.',
             style: TextStyle(fontSize: 13, color: Redesign.muted),
           ),
           const SizedBox(height: 14),
@@ -89,7 +99,9 @@ class MirrorPreview extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: Text(
-        'Nothing selected — the partner would see an empty view.',
+        received
+            ? 'No fields were included in this update.'
+            : 'Nothing selected — the partner would see an empty view.',
         textAlign: TextAlign.center,
         style: TextStyle(
           fontSize: 14,
@@ -123,7 +135,7 @@ class MirrorPreview extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  _humanize(field, value),
+                  _humanize(field, value, received: received),
                   style: TextStyle(fontSize: 14, color: Redesign.muted),
                 ),
               ],
@@ -141,7 +153,11 @@ class MirrorPreview extends StatelessWidget {
 
   /// Plain-language rendering of each shared field — the same copy the
   /// partner's phone shows.
-  static String _humanize(String field, dynamic value) {
+  static String _humanize(
+    String field,
+    dynamic value, {
+    required bool received,
+  }) {
     String date(String iso) {
       final parts = iso.split('-');
       const months = [
@@ -168,7 +184,9 @@ class MirrorPreview extends StatelessWidget {
       case PartnerFields.nextPeriodEta:
         final map = Map<String, dynamic>.from(value as Map);
         final due = map['due_in_days'];
-        final when = due is int
+        // A saved snapshot can be weeks old. Its date remains meaningful;
+        // relative words such as 'tomorrow' belonged to the day it was sent.
+        final when = !received && due is int
             ? due == 0
                   ? 'today'
                   : due == 1

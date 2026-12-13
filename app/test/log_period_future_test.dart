@@ -15,7 +15,7 @@ import 'package:sakhi/features/cycle_tracking/presentation/screens/log_period_sc
 /// The old Log screen clamped a future selected date to *today* and then
 /// started a new cycle at today's date. Merely viewing a future day and
 /// tapping "Log period start" therefore reset Home to Day 1 behind the
-/// user's back. Future days must stay check-in only.
+/// user's back. Future dates cannot create entries.
 void main() {
   final now = DateTime(2026, 11, 30, 9, 0);
   final lastStart = DateTime(2026, 11, 20);
@@ -29,7 +29,11 @@ void main() {
     updatedAt: lastStart,
   );
 
-  Future<void> pumpLog(WidgetTester tester, DateTime date) async {
+  Future<void> pumpLog(
+    WidgetTester tester,
+    DateTime date, {
+    List<Cycle>? cycles,
+  }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -43,9 +47,8 @@ void main() {
             return db;
           }),
           nowProvider.overrideWithValue(now),
-          latestCycleStreamProvider.overrideWith((ref) => Stream.value(cycle)),
-          latestDisplayCycleProvider.overrideWith(
-            (ref) => Stream.value(cycle),
+          cyclesStreamProvider.overrideWith(
+            (ref) => Stream.value(cycles ?? [cycle]),
           ),
         ],
         child: MaterialApp(
@@ -58,16 +61,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('future date is check-in only, never a period start', (
+  testWidgets('future date blocks check-ins and period actions', (
     tester,
   ) async {
     await pumpLog(tester, DateTime(2026, 12, 17));
 
-    expect(find.text('Future date — check-in only'), findsOneWidget);
+    expect(find.text('Not yet'), findsOneWidget);
+    expect(find.text('Back to today'), findsOneWidget);
     expect(find.text('Log period start'), findsNothing);
     expect(find.text('End period'), findsNothing);
-    // The header still reports the day for that future date.
-    expect(find.textContaining('Day 28'), findsWidgets);
+    expect(find.byType(TextField), findsNothing);
   });
 
   testWidgets('past date offers a period start with a dated question', (
@@ -77,6 +80,22 @@ void main() {
 
     expect(find.text('Log period start'), findsOneWidget);
     expect(find.text('Did your period start on Nov 27?'), findsOneWidget);
-    expect(find.text('Future date — check-in only'), findsNothing);
+    expect(find.text('Not yet'), findsNothing);
+  });
+
+  testWidgets('an earlier date never edits or deletes the latest period', (
+    tester,
+  ) async {
+    final older = Cycle(
+      id: 2,
+      startDate: DateTime(2026, 10, 20),
+      createdAt: lastStart,
+      updatedAt: lastStart,
+    );
+    await pumpLog(tester, DateTime(2026, 10, 21), cycles: [cycle, older]);
+    expect(find.text('In progress since Oct 20'), findsOneWidget);
+    expect(find.text('End period'), findsOneWidget);
+    expect(find.text('Delete this period log'), findsNothing);
+    expect(find.textContaining('Day 2 · Menstrual'), findsOneWidget);
   });
 }

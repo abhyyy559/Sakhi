@@ -40,10 +40,7 @@ void main() {
         theme: buildDarkAppTheme(),
         home: const Scaffold(
           body: Column(
-            children: [
-              SakhiDisplay('Day 12'),
-              SakhiLabel('Coming up'),
-            ],
+            children: [SakhiDisplay('Day 12'), SakhiLabel('Coming up')],
           ),
         ),
       ),
@@ -63,16 +60,14 @@ void main() {
         theme: buildDarkAppTheme(),
         home: Scaffold(
           body: SingleChildScrollView(
-            child: HormoneCycleChart(
-              day: 20,
-              phase: CyclePhase.luteal,
-            ),
+            child: HormoneCycleChart(day: 20, phase: CyclePhase.luteal),
           ),
         ),
       ),
     );
 
-    expect(find.text('Your hormones around day 20'), findsOneWidget);
+    expect(find.text('Typical hormones around day 20'), findsOneWidget);
+    expect(find.textContaining('Not your measured levels'), findsOneWidget);
     for (final hormone in HormoneId.values) {
       expect(find.text(hormone.displayName), findsWidgets);
     }

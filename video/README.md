@@ -2,10 +2,6 @@
 
 Professional SaaS-style product film, ~53s, 1920x1080 @ 30fps, **Remotion 4** (frame-accurate React) + **FFmpeg**.
 
-> The requested **"brag" skill is not installed** in this environment (not in the
-> skill list, not under `global-skills`, no matching tool). This film was built
-> directly. Nothing here claims "brag" was used.
-
 ## Narrative structure (user-requested arc)
 1. **Problem statement** — women's health is tracked too little, understood too late; what we're looking for
 2. **Real numbers (sourced)** — see below
@@ -37,4 +33,4 @@ No "zero data retention". No medical/diagnosis/guarantee language. No "store-rea
 ```powershell
 pwsh .\video\build.ps1
 ```
-Output `Sakhi-launch-film.mp4`. `node_modules` = junction to local OpenMontage `remotion-composer/node_modules`.
+Output `Sakhi-launch-film.mp4`. For a clean dependency and source check, run `npm ci` and `npm run check` inside `video/`. The build script uses the lockfile and Remotion browser. FFmpeg and FFprobe must be on PATH.

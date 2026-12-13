@@ -19,7 +19,8 @@ void main() {
       expect(s.cycleDay, isNull);
       expect(s.nextPeriodLabel, '');
       // never any health text leaking
-      final text = '${s.headline} ${s.subline} ${s.nextPeriodLabel}'.toLowerCase();
+      final text = '${s.headline} ${s.subline} ${s.nextPeriodLabel}'
+          .toLowerCase();
       expect(text, isNot(contains('menstrual')));
       expect(text, isNot(contains('period')));
       expect(text, isNot(contains('day')));
@@ -27,10 +28,7 @@ void main() {
 
     test('not-medical is always on', () {
       expect(buildWidgetSnapshot(now: now).notMedical, isTrue);
-      expect(
-        buildWidgetSnapshot(now: now, discreet: false).notMedical,
-        isTrue,
-      );
+      expect(buildWidgetSnapshot(now: now, discreet: false).notMedical, isTrue);
     });
 
     test('non-discreet shows phase + day + honest next-period estimate', () {
@@ -62,9 +60,13 @@ void main() {
         now: now,
         discreet: false,
         pregnant: true,
+        cycleDay: 14,
+        phase: 'Ovulatory',
         nextPeriodInDays: 4,
       );
       expect(s.nextPeriodLabel, 'Predictions paused');
+      expect(s.cycleDay, isNull);
+      expect(s.phaseLabel, isEmpty);
       expect(s.subline, contains('Pregnancy mode'));
       expect(s.subline, contains('not medical advice'));
       expect(s.nextPeriodLabel.toLowerCase(), isNot(contains('period in')));
@@ -80,7 +82,8 @@ void main() {
 
     test('never claims measured hormones or diagnosis', () {
       final s = buildWidgetSnapshot(now: now, discreet: false, phase: 'Luteal');
-      final text = '${s.headline} ${s.subline} ${s.nextPeriodLabel}'.toLowerCase();
+      final text = '${s.headline} ${s.subline} ${s.nextPeriodLabel}'
+          .toLowerCase();
       expect(text, isNot(contains('diagnos')));
       expect(text, isNot(contains('measured')));
       expect(text, isNot(contains('guarantee')));

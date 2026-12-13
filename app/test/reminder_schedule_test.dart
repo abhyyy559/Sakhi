@@ -70,27 +70,30 @@ void main() {
       expect(period.title, contains('Period'));
     });
 
-    test('a 09:00 slot already passed today moves to tomorrow, not dropped', () {
-      // Computed at noon: the natural "2 days before" slot (today 09:00)
-      // is gone. The reminder must still fire tomorrow morning.
-      final reminders = computeReminders(
-        now: DateTime(2026, 1, 1, 12),
-        nextPeriodStart: DateTime(2026, 1, 3),
-        fertileWindowStart: DateTime(2026, 1, 2),
-        logNudgeDays: 0,
-        discreet: false,
-      );
-      final period = reminders
-          .where((r) => r.id == ReminderIds.periodDue)
-          .single;
-      final fertile = reminders
-          .where((r) => r.id == ReminderIds.fertileWindow)
-          .single;
-      expect(period.dateTime, DateTime(2026, 1, 2, 9, 0));
-      expect(period.body, contains('in 1 day'));
-      expect(fertile.dateTime, DateTime(2026, 1, 2, 9, 0));
-      expect(fertile.body, contains('starts today'));
-    });
+    test(
+      'a 09:00 slot already passed today moves to tomorrow, not dropped',
+      () {
+        // Computed at noon: the natural "2 days before" slot (today 09:00)
+        // is gone. The reminder must still fire tomorrow morning.
+        final reminders = computeReminders(
+          now: DateTime(2026, 1, 1, 12),
+          nextPeriodStart: DateTime(2026, 1, 3),
+          fertileWindowStart: DateTime(2026, 1, 2),
+          logNudgeDays: 0,
+          discreet: false,
+        );
+        final period = reminders
+            .where((r) => r.id == ReminderIds.periodDue)
+            .single;
+        final fertile = reminders
+            .where((r) => r.id == ReminderIds.fertileWindow)
+            .single;
+        expect(period.dateTime, DateTime(2026, 1, 2, 9, 0));
+        expect(period.body, contains('in 1 day'));
+        expect(fertile.dateTime, DateTime(2026, 1, 2, 9, 0));
+        expect(fertile.body, contains('starts today'));
+      },
+    );
 
     test('fertile-window reminder fires the day before at 9am', () {
       final now = DateTime(2026, 1, 1, 12);

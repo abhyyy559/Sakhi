@@ -13,7 +13,7 @@ class SakhiWordmark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = TextStyle(
-      fontFamily: 'Georgia',
+      fontFamily: 'Fraunces',
       fontFamilyFallback: const ['serif'],
       fontSize: size,
       fontWeight: FontWeight.w600,

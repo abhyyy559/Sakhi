@@ -35,6 +35,13 @@ class PartnerDao {
         .watch();
   }
 
+  Stream<PartnerConnection?> watchLatestConnection() {
+    return (_db.select(_db.partnerConnections)
+          ..orderBy([(c) => OrderingTerm.desc(c.id)])
+          ..limit(1))
+        .watchSingleOrNull();
+  }
+
   Future<PartnerConnection?> getActive() async {
     final rows =
         await (_db.select(_db.partnerConnections)
@@ -227,9 +234,10 @@ class PartnerDao {
     )..where((s) => s.id.equals(id))).write(entry);
   }
 
-  Future<int> endShare(int id, DateTime now) {
-    return (_db.update(_db.receivedShares)..where((s) => s.id.equals(id)))
-        .write(ReceivedSharesCompanion(endedAt: Value(now)));
+  Future<int> deleteReceivedShares(String ownerPublicKey) {
+    return (_db.delete(
+      _db.receivedShares,
+    )..where((s) => s.ownerPublicKey.equals(ownerPublicKey))).go();
   }
 
   // -- Care-action audit log (append-only, legacy mcp_bridge) -------------

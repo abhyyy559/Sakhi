@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-initial-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Architecture · Sakhi</title>
+  <link rel="icon" href="assets/motion/design/app-icon-rounded.png">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="nav.css">
+</head>
+<body>
+<!--site-header-->
+<main id="main" class="wrap">
+  <section class="section">
+    <p class="kicker">Architecture</p>
+    <h1>How Sakhi works</h1>
+    <p>The Flutter app stores cycle records in an encrypted SQLite database. The public website uses synthetic examples and has no access to the app’s records.</p>
+    <div class="grid">
+      <article class="card"><h3>Record</h3><p>Drift stores dates and check-ins locally. A single transaction writes the daily entry and its symptoms together.</p></article>
+      <article class="card"><h3>Estimate</h3><p>A Dart model reads period starts, filters duplicate entries and explains the expected date. It can run without a network connection.</p></article>
+      <article class="card"><h3>Display</h3><p>Riverpod updates the views when records change. The same date estimate drives the dashboard, calendar and reminders.</p></article>
+      <article class="card"><h3>Share</h3><p>A separate partner flow builds a limited summary. Pairing requires consent and works over a local network.</p></article>
+    </div>
+    <a class="btn btn-primary" href="docs-html/docs/ARCHITECTURE.html">Read the architecture guide</a>
+    <a class="btn btn-ghost" href="https://github.com/abhiramkudikala/Sakhi">View the source ↗</a>
+  </section>
+</main>
+
+<!--site-footer-->
+</body>
+</html>

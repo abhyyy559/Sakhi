@@ -6,9 +6,7 @@ and the partner-sharing protocol are product features, not implementation detail
 change that quietly adds a network call, a permission, or a diagnosis claim is a
 regression even if the tests pass.
 
-**Platforms: Android + iOS only.** The `app/windows`, `app/linux`, and `app/macos`
-Flutter scaffolding exists but is not a shipped or tested target; don't spend effort
-there. (Removing it is a separate confirmed change.)
+**Platforms: Android + iOS only.**
 
 Read these first:
 
@@ -41,10 +39,10 @@ font or rasterisation stacks can produce pixel diffs that are not real regressio
 ### First run
 
 ```bash
-git clone https://github.com/abhyyy559/Sakhi.git
+git clone https://github.com/abhiramkudikala/Sakhi.git
 cd Sakhi/app
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 flutter run
 ```
 
@@ -74,7 +72,7 @@ flutter test
 ### Generated code
 
 - Do not hand-edit `*.g.dart` or `*.drift.dart`.
-- Regenerate with `dart run build_runner build --delete-conflicting-outputs`.
+- Regenerate with `dart run build_runner build`.
 - Commit regenerated files with the source change that caused them.
 - If generation produces unrelated churn, stop and investigate before committing.
 

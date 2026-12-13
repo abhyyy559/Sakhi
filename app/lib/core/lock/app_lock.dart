@@ -4,7 +4,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:sakhi/core/database/device_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -162,7 +162,7 @@ class AppLockController extends Notifier<AsyncValue<AppLockSettings>> {
 
   static const int pinLength = 4;
 
-  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+  final _storage = deviceSecureStorage;
 
   /// True while a biometric/device-credential prompt is open. AppLockGate
   /// must not re-lock on resumed triggered by the system auth UI.
@@ -195,13 +195,20 @@ class AppLockController extends Notifier<AsyncValue<AppLockSettings>> {
       final prefs = await SharedPreferences.getInstance();
       // Publish the non-secret marker BEFORE touching secure storage. If the
       // store throws, the gate still knows whether a lock was configured.
-      ref.read(lockConfiguredProvider.notifier).state =
-          prefs.getBool(_lockConfiguredKey) ?? false;
+      final configured =
+          (prefs.getBool(_lockEnabledKey) ?? false) ||
+          (prefs.getBool(_lockConfiguredKey) ?? false);
+      if (!ref.mounted) return;
+      ref.read(lockConfiguredProvider.notifier).state = configured;
       final salt = await _storage.read(key: _saltKey);
       final hash = await _storage.read(key: _hashKey);
+      if (!ref.mounted) return;
+      if (configured && (salt == null || hash == null)) {
+        throw StateError('Configured lock credentials are unavailable');
+      }
       state = AsyncData(
         AppLockSettings(
-          lockEnabled: prefs.getBool(_lockEnabledKey) ?? false,
+          lockEnabled: configured,
           hasPin: salt != null && hash != null,
           useBiometric: prefs.getBool(_biometricKey) ?? false,
           // Discreet notifications default ON: a lock-screen preview should
@@ -213,7 +220,7 @@ class AppLockController extends Notifier<AsyncValue<AppLockSettings>> {
         ),
       );
     } catch (e, st) {
-      state = AsyncError(e, st);
+      if (ref.mounted) state = AsyncError(e, st);
     }
   }
 
@@ -229,12 +236,13 @@ class AppLockController extends Notifier<AsyncValue<AppLockSettings>> {
   }
 
   static bool isValidPin(String pin) {
-    return pin.length == pinLength && int.tryParse(pin) != null;
+    return pin.length == pinLength &&
+        pin.codeUnits.every((c) => c >= 48 && c <= 57);
   }
 
   /// Sets a new PIN and turns the app lock on.
   Future<void> enableWithPin(String pin) async {
-    assert(isValidPin(pin));
+    if (!isValidPin(pin)) throw ArgumentError('Use four decimal digits');
     final salt = _newSalt();
     await _storage.write(key: _saltKey, value: salt);
     await _storage.write(key: _hashKey, value: _hashPin(salt, pin));

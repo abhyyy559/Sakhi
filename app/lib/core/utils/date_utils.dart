@@ -37,3 +37,7 @@ String formatFullDate(DateTime d) => DateFormat('EEEE, MMMM d, yyyy').format(d);
 
 /// Month label for calendar headers, e.g. "September 2026".
 String formatMonth(DateTime d) => DateFormat('MMMM yyyy').format(d);
+
+/// Add local calendar days without assuming a day lasts 24 hours.
+DateTime calendarOffset(DateTime date, int days) =>
+    DateTime(date.year, date.month, date.day + days);

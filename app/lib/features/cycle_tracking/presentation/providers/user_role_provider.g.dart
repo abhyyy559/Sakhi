@@ -15,9 +15,9 @@ part of 'user_role_provider.dart';
 /// default for users upgrading from a version before roles existed, or
 /// for onboarding skipped before the role question.
 ///
-/// The gender-identity answer is stored alongside (same file, separate
-/// key) but exposed only as load/save helpers: it is a demographic
-/// field and must never drive routing.
+/// The role can be switched anytime in Settings — tracker, supporter, or
+/// explorer. Switching roles changes which screens are shown; nothing is
+/// deleted and nothing leaves the device.
 
 @ProviderFor(UserRoleState)
 final userRoleStateProvider = UserRoleStateProvider._();
@@ -29,9 +29,9 @@ final userRoleStateProvider = UserRoleStateProvider._();
 /// default for users upgrading from a version before roles existed, or
 /// for onboarding skipped before the role question.
 ///
-/// The gender-identity answer is stored alongside (same file, separate
-/// key) but exposed only as load/save helpers: it is a demographic
-/// field and must never drive routing.
+/// The role can be switched anytime in Settings — tracker, supporter, or
+/// explorer. Switching roles changes which screens are shown; nothing is
+/// deleted and nothing leaves the device.
 final class UserRoleStateProvider
     extends $AsyncNotifierProvider<UserRoleState, UserRole> {
   /// The user's chosen role, persisted on-device in [SharedPreferences].
@@ -41,9 +41,9 @@ final class UserRoleStateProvider
   /// default for users upgrading from a version before roles existed, or
   /// for onboarding skipped before the role question.
   ///
-  /// The gender-identity answer is stored alongside (same file, separate
-  /// key) but exposed only as load/save helpers: it is a demographic
-  /// field and must never drive routing.
+  /// The role can be switched anytime in Settings — tracker, supporter, or
+  /// explorer. Switching roles changes which screens are shown; nothing is
+  /// deleted and nothing leaves the device.
   UserRoleStateProvider._()
     : super(
         from: null,
@@ -63,7 +63,7 @@ final class UserRoleStateProvider
   UserRoleState create() => UserRoleState();
 }
 
-String _$userRoleStateHash() => r'6c3ef755223944ba68f112c99c7de500d146a89d';
+String _$userRoleStateHash() => r'a03bf445aa900584e2cee3668c05c7d10b84eb34';
 
 /// The user's chosen role, persisted on-device in [SharedPreferences].
 ///
@@ -72,9 +72,9 @@ String _$userRoleStateHash() => r'6c3ef755223944ba68f112c99c7de500d146a89d';
 /// default for users upgrading from a version before roles existed, or
 /// for onboarding skipped before the role question.
 ///
-/// The gender-identity answer is stored alongside (same file, separate
-/// key) but exposed only as load/save helpers: it is a demographic
-/// field and must never drive routing.
+/// The role can be switched anytime in Settings — tracker, supporter, or
+/// explorer. Switching roles changes which screens are shown; nothing is
+/// deleted and nothing leaves the device.
 
 abstract class _$UserRoleState extends $AsyncNotifier<UserRole> {
   FutureOr<UserRole> build();

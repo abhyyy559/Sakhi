@@ -8,6 +8,9 @@ class CycleDao {
 
   final AppDatabase _db;
 
+  Future<T> transaction<T>(Future<T> Function() action) =>
+      _db.transaction(action);
+
   /// All cycles, newest first.
   Future<List<Cycle>> getAll() {
     return (_db.select(_db.cycles)..orderBy([

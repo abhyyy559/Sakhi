@@ -1,3 +1,5 @@
+import 'visual_harness.dart';
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,13 +17,16 @@ import 'package:sakhi/features/cycle_tracking/presentation/screens/insights_scre
 /// Seeded-data render test for Insights: four cycles with daily logs and
 /// symptoms, so stats/history/flags/Echo all have real values to display.
 void main() {
-  setUpAll(() {
+  setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    await loadVisualFonts();
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('Insights renders seeded cycles with real numbers', (tester) async {
-    tester.view.physicalSize = const Size(1080, 2400);
+  testWidgets('Insights renders seeded cycles with real numbers', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(780, 1688);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
 
@@ -81,16 +86,27 @@ void main() {
     // Four logged cycles: the average is a real number, not "Log 2+ periods".
     expect(find.text('Log 2+ periods'), findsNothing);
     expect(find.textContaining('days'), findsWidgets);
-    // The rebuilt Insights feed ranks cards above Cycle Echo, so scroll the
-    // teaser into view before asserting it.
+    // History stays collapsed on arrival. The teaser is one tap away.
     final list = find.byType(ListView).first;
-    for (var i = 0; i < 6 && find.text('Cycle Echo').evaluate().isEmpty; i++) {
-      await tester.drag(list, const Offset(0, -360));
-      await tester.pumpAndSettle();
-    }
+    final history = find.text('History and symptoms');
+    expect(find.text('Cycle Echo'), findsNothing);
+    await tester.scrollUntilVisible(
+      history,
+      230,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(history);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Cycle Echo').first);
+    await tester.pumpAndSettle();
     expect(find.text('Cycle Echo'), findsWidgets);
     expect(tester.takeException(), isNull);
 
+    await tester.ensureVisible(history);
+    await tester.pumpAndSettle();
+    await tester.tap(history);
+    await tester.pumpAndSettle();
     // Scroll back to the top for a stable golden.
     await tester.drag(list, const Offset(0, 4000));
     await tester.pumpAndSettle();

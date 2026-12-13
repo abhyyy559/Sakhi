@@ -1,3 +1,4 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/custom_symptoms.dart';
@@ -33,10 +34,7 @@ void main() {
     });
 
     test('canonical label always wins', () {
-      expect(
-        displaySymptomLabel('cramps', customLabel: 'My cramps'),
-        'Cramps',
-      );
+      expect(displaySymptomLabel('cramps', customLabel: 'My cramps'), 'Cramps');
     });
 
     test('custom label beats the reconstructed fallback', () {
@@ -51,9 +49,27 @@ void main() {
   group('CustomSymptoms store', () {
     setUp(() async {
       CustomSymptoms.notifier.value = const [];
+      FlutterSecureStorage.setMockInitialValues({});
       SharedPreferences.setMockInitialValues({});
       await CustomSymptoms.init();
     });
+
+    test(
+      'migrates legacy custom labels and removes their plaintext copy',
+      () async {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+          'sakhi_custom_symptoms',
+          '[["joint_pain","Joint pain"]]',
+        );
+        await CustomSymptoms.init();
+        expect(CustomSymptoms.labelFor('joint_pain'), 'Joint pain');
+        expect(prefs.containsKey('sakhi_custom_symptoms'), isFalse);
+        CustomSymptoms.notifier.value = const [];
+        await CustomSymptoms.init();
+        expect(CustomSymptoms.labelFor('joint_pain'), 'Joint pain');
+      },
+    );
 
     test('add stores key+label and persists across re-init', () async {
       expect(await CustomSymptoms.add('Joint pain'), isTrue);

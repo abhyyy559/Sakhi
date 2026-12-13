@@ -1,23 +1,8 @@
-/// Pure-Dart cycle phase logic for Sakhi.
-///
-/// This file deliberately has **no Flutter imports** so it can be unit-tested
-/// with plain `dart test` / `flutter test` without widget bindings.
-///
-/// Phase model (from the product spec, with one honest refinement):
-/// - day 1..bleed: menstrual, where `bleed` is the user's own logged period
-///   length when known, otherwise 5 (typical bleeding is 2–7 days, ~4–5)
-/// - after the bleed .. day 13: follicular
-/// - day 14–16: ovulatory
-/// - day 17+:   luteal (including late days past the expected cycle length)
-///
-/// where day = daysBetween(cycleStart, date) + 1, both date-normalized.
-///
-/// Why the bleed length is a parameter: the old model always painted days
-/// 1–5 as menstrual, so someone who logged a 1–2 day period still saw a
-/// five-day bleed on the calendar. Passing the logged length makes the
-/// calendar match the user's own data; omitting it keeps the previous
-/// default for surfaces that genuinely have no end date.
+/// Date-based educational phase estimates. The 28-day reference remains
+/// available for illustrations. A known cycle length shifts the estimate.
 library;
+
+import 'package:sakhi/core/utils/date_utils.dart';
 
 import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
 
@@ -57,10 +42,7 @@ int _daysBetween(DateTime a, DateTime b) => cycleDaysBetween(a, b);
 /// 1..[maxSanePeriodDays], so corrupt input can neither hide a period nor
 /// paint a 200-day bleed.
 ///
-/// [cycleLength] is accepted for future use (e.g. clamping predictions) —
-/// days past it are still reported as [CyclePhase.luteal] ("late").
-/// Dates before [cycleStart] are treated as the previous cycle's tail
-/// ([CyclePhase.luteal]).
+/// A logged bleeding span takes priority over the estimated phase.
 CyclePhase phaseForDay({
   required DateTime cycleStart,
   required DateTime date,
@@ -71,8 +53,10 @@ CyclePhase phaseForDay({
   if (day < 1) return CyclePhase.luteal;
   final bleedDays = (periodLengthDays ?? 5).clamp(1, maxSanePeriodDays);
   if (day <= bleedDays) return CyclePhase.menstrual;
-  if (day <= 13) return CyclePhase.follicular;
-  if (day <= 16) return CyclePhase.ovulatory;
+  // Centre the illustrative three-day band at the same offset as reminders.
+  final centre = ovulationOffset(cycleLength ?? 28) + 1;
+  if (day < centre - 1) return CyclePhase.follicular;
+  if (day <= centre + 1) return CyclePhase.ovulatory;
   return CyclePhase.luteal; // day 17+, including late days past cycleLength
 }
 
@@ -107,47 +91,47 @@ List<DateTime> collapsePeriodStarts(
   Iterable<DateTime> starts, {
   int minGapDays = minPeriodStartGapDays,
 }) {
-  final sorted = starts.map(_dateOnly).toList()..sort();
-  final kept = <DateTime>[];
-  for (final start in sorted) {
-    if (kept.isEmpty || _daysBetween(kept.last, start) >= minGapDays) {
-      kept.add(start);
+  return collapseCycleEpisodes(
+    starts.map(_dateOnly),
+    (d) => d,
+    minGapDays: minGapDays,
+  );
+}
+
+/// Keeps one complete record per episode, sorted by its earliest start.
+/// This preserves the matching end date when two legacy starts are close.
+List<T> collapseCycleEpisodes<T>(
+  Iterable<T> cycles,
+  DateTime Function(T) startDate, {
+  int minGapDays = minPeriodStartGapDays,
+}) {
+  final sorted = cycles.toList()
+    ..sort((a, b) => startDate(a).compareTo(startDate(b)));
+  final kept = <T>[];
+  for (final cycle in sorted) {
+    if (kept.isEmpty ||
+        _daysBetween(startDate(kept.last), startDate(cycle)) >= minGapDays) {
+      kept.add(cycle);
     }
   }
   return kept;
 }
 
-/// Average cycle length in days from consecutive period starts.
-///
-/// Uses at most the last 3 observed intervals; falls back to [fallback]
-/// (default 28) when fewer than 2 period starts are known.
-///
-/// Defensive: non-positive intervals (duplicate or out-of-order starts that
-/// slipped past validation) are dropped, and a mean outside 10–90 days —
-/// not a plausible cycle length — falls back rather than poisoning
-/// predictions (a zero/negative average previously sent
-/// [predictedNextPeriod] into an infinite loop; a huge one would push
-/// predictions years out).
+// Model bounds are product heuristics. Keep outlying intervals in the
+// history and irregularity checks, even when they cannot inform a forecast.
+bool isModelInterval(int days) => days >= 20 && days <= 45;
+int ovulationOffset(int length) => (length.clamp(0, 90) - 14).clamp(0, 76);
+
+/// Median of the last three usable start-to-start intervals.
 int averageCycleLength(List<PeriodCycle> cycles, {int fallback = 28}) {
-  // Starts less than [minPeriodStartGapDays] apart are one bleeding episode;
-  // collapsing first stops a repeated "day 1" from reading as a 6-day cycle.
-  // Shared interval math (sorted ascending, non-positive gaps dropped)
-  // keeps Home's average/prediction in step with CycleStats and the flags.
   final intervals = cycleIntervals(
     collapsePeriodStarts(cycles.map((c) => c.startDate)),
-    dropNonPositive: true,
   );
-  // Only plausible cycle lengths inform a prediction. FIGO calls >38 days
-  // infrequent; 45 is a generous upper bound for prediction purposes. A
-  // single bad/logged-wrong interval must not produce a "55 days" estimate.
-  const minPlausible = 20;
-  const maxPlausible = 45;
-  final plausible = intervals
-      .where((d) => d >= minPlausible && d <= maxPlausible)
-      .toList();
-  if (plausible.isEmpty) return fallback;
-  // Median of the last few intervals is robust to one outlier.
-  return recentMedian(plausible, averageCycleWindow)!;
+  return recentMedian(
+        intervals.where(isModelInterval).toList(),
+        averageCycleWindow,
+      ) ??
+      (isModelInterval(fallback) ? fallback : 28);
 }
 
 /// Predicted next period start date (date-normalized).
@@ -164,18 +148,10 @@ DateTime predictedNextPeriod(
   int fallback = 28,
 }) {
   final today = _dateOnly(from ?? DateTime.now());
-  // A duplicate start close to the real one must not shift the prediction:
-  // it is the same period, so the earliest start of the cluster wins.
-  final starts = collapsePeriodStarts(cycles.map((c) => c.startDate));
-  if (starts.isEmpty) {
-    return today.add(Duration(days: fallback));
-  }
-  var avg = averageCycleLength(cycles, fallback: fallback);
-  if (avg <= 0) avg = fallback;
-  // Calendar-day arithmetic in UTC: adding Duration(days:) to a local
-  // DateTime crosses a DST boundary as 23/25 hours and can land on the
-  // previous/next calendar date. UTC keeps the day count exact.
-  final start = starts.last;
-  final utc = DateTime.utc(start.year, start.month, start.day + avg);
-  return DateTime(utc.year, utc.month, utc.day);
+  final known = cycles
+      .where((c) => !_dateOnly(c.startDate).isAfter(today))
+      .toList();
+  final starts = collapsePeriodStarts(known.map((c) => c.startDate));
+  final avg = averageCycleLength(known, fallback: fallback);
+  return calendarOffset(starts.isEmpty ? today : starts.last, avg);
 }

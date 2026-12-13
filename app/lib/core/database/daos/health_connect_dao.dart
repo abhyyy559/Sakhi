@@ -22,36 +22,98 @@ class HealthConnectDao {
     var inserted = 0;
     await _db.transaction(() async {
       for (final record in records) {
-        await _db
-            .into(_db.healthConnectRecords)
-            .insert(record, mode: InsertMode.insertOrIgnore);
-        // last_insert_rowid() goes stale on ignored inserts — changes()
-        // is the honest count.
-        final changes = await _db
-            .customSelect('SELECT changes() AS c')
-            .getSingle();
-        inserted += changes.read<int>('c');
+        inserted += await _insertIfNew(record);
       }
     });
     return inserted;
   }
 
-  /// Rows of [dataType] overlapping [day] (local calendar day).
+  Future<int> _insertIfNew(HealthConnectRecordsCompanion record) async {
+    final inserted = await _db
+        .into(_db.healthConnectRecords)
+        .insertReturningOrNull(record, mode: InsertMode.insertOrIgnore);
+    return inserted == null ? 0 : 1;
+  }
+
+  /// Apply a successful provider snapshot atomically. A source may correct
+  /// a value or delete a record between foreground reads. Rows outside the
+  /// queried interval remain historical data.
+  ///
+  /// A null result means the Android health plugin returned an ambiguous
+  /// empty list for an interval with cached records. Its native reader also
+  /// returns [] on platform failure. Preserve those values as stale.
+  Future<int?> reconcileWindow(
+    String type,
+    DateTime start,
+    DateTime end,
+    List<HealthConnectRecordsCompanion> records,
+  ) => _db.transaction(() async {
+    final stored =
+        await (_db.select(_db.healthConnectRecords)..where(
+              (r) =>
+                  r.dataType.equals(type) &
+                  r.startTimeUtcMs.isBiggerOrEqualValue(
+                    start.millisecondsSinceEpoch,
+                  ) &
+                  r.endTimeUtcMs.isSmallerOrEqualValue(
+                    end.millisecondsSinceEpoch,
+                  ),
+            ))
+            .get();
+    if (records.isEmpty && stored.isNotEmpty) return null;
+    final existing = {
+      for (final row in stored)
+        (row.sourcePackage, row.startTimeUtcMs, row.endTimeUtcMs): row,
+    };
+    final incoming = {
+      for (final record in records)
+        (
+          record.sourcePackage.value,
+          record.startTimeUtcMs.value,
+          record.endTimeUtcMs.value,
+        ): record,
+    };
+    var changed = 0;
+    for (final entry in incoming.entries) {
+      final previous = existing.remove(entry.key);
+      final record = entry.value;
+      if (previous == null) {
+        changed += await _insertIfNew(record);
+      } else if (previous.value != record.value.value ||
+          previous.unit != record.unit.value ||
+          (record.sourceAppName.present &&
+              previous.sourceAppName != record.sourceAppName.value)) {
+        changed += await (_db.update(
+          _db.healthConnectRecords,
+        )..where((r) => r.id.equals(previous.id))).write(record);
+      }
+    }
+    for (final obsolete in existing.values) {
+      await (_db.delete(
+        _db.healthConnectRecords,
+      )..where((r) => r.id.equals(obsolete.id))).go();
+    }
+    return changed;
+  });
+
+  /// Assign each whole source record to one local calendar day. Sleep
+  /// belongs to its waking day; activity entries use the day they started.
   Future<List<HealthConnectRecord>> recordsForDay(
     String dataType,
-    DateTime day,
-  ) {
+    DateTime day, {
+    bool byEnd = false,
+  }) {
     final start = DateTime(day.year, day.month, day.day);
-    final end = start.add(const Duration(days: 1));
+    final end = DateTime(day.year, day.month, day.day + 1);
     final startMs = start.toUtc().millisecondsSinceEpoch;
     final endMs = end.toUtc().millisecondsSinceEpoch;
     return (_db.select(_db.healthConnectRecords)
-          ..where(
-            (r) =>
-                r.dataType.equals(dataType) &
-                r.startTimeUtcMs.isSmallerThanValue(endMs) &
-                r.endTimeUtcMs.isBiggerThanValue(startMs),
-          )
+          ..where((r) {
+            final time = byEnd ? r.endTimeUtcMs : r.startTimeUtcMs;
+            return r.dataType.equals(dataType) &
+                time.isBiggerOrEqualValue(startMs) &
+                time.isSmallerThanValue(endMs);
+          })
           ..orderBy([(r) => OrderingTerm(expression: r.startTimeUtcMs)]))
         .get();
   }

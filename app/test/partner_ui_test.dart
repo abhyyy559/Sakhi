@@ -238,6 +238,21 @@ void main() {
       expect(find.text('Quick exit'), findsOneWidget);
     });
 
+    testWidgets(
+      'a saved snapshot shows its receipt date and both update paths',
+      (tester) async {
+        final saved = share();
+        await pumpView(tester, saved);
+        final ctx = tester.element(find.byType(PartnerViewScreen));
+        final date = MaterialLocalizations.of(ctx)
+            .formatCompactDate(saved.receivedAt);
+        expect(find.text('Read-only. Received $date.'), findsOneWidget);
+        expect(find.text('Scan an update'), findsOneWidget);
+        expect(find.text('Enter an update code manually'), findsOneWidget);
+        expect(find.text('Remove saved share'), findsOneWidget);
+      },
+    );
+
     testWidgets('ended share shows the ended state, data stays visible', (
       tester,
     ) async {

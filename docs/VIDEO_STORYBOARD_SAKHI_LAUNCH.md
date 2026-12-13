@@ -134,7 +134,7 @@
 - `app/assets/lottie/*`, `app/assets/sfx/*`, `app/assets/screens/*`, `assets/screens/*`, `Sakhi-assets by claude/Sakhi-Everything/1-designs`, `.../2-motion`, `.../3-sfx`, `.../4-flutter-code`.
 - **Rebuild fresh screenshots** from current app (don’t use stale `echo.png` with Skip). 
 - **Not-medical / privacy copy** from `docs/CLAIM_AUDIT.md`, `docs/PRIVACY_ARCHITECTURE.md`, `docs/FEATURE_MODULES.md`, app `_NotMedicalFooter`.
-- Website `https://sakhii54.vercel.app`, `/apk`, `Sakhi-release-arm64.apk`, `.sha256`, source `https://github.com/abhyyy559/Sakhi`. **`GitHub releases` link on `/apk` — verify before using.**
+- Website `https://sakhii54.vercel.app`, `/apk`, `Sakhi-release-arm64.apk`, `.sha256`, source `https://github.com/abhiramkudikala/Sakhi`. **`GitHub releases` link on `/apk` — verify before using.**
 
 ## What I’d do after your approval (then 2–3 hours)
 1. Confirm choices: **60s master vs 30s vs 15s**, **VO vs silent**, **light vs dark**, **use my VO script vs yours**, **which features to cut**, **music style**, **any extra references**. 

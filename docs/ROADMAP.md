@@ -3,9 +3,9 @@
 **Status:** public beta, Android-first, sideload APK. **No store release.** "Sakhi" is a
 working title; the rename and trademark/store search are outstanding.
 
-This roadmap has one rule: **“Shipping now” means verified in the code and reachable in
-the beta.** An idea, a design doc, a competitor feature, or an uncommitted file does not
-count. Everything else is a target or a candidate, not a commitment.
+“Shipping now” refers to reachable features in the reviewed source. The checked-in
+download is an older build. See the [release checklist](RELEASE_CHECKLIST.md) for
+verification results and features still waiting for device checks.
 
 > **Dates.** Beta 1 is targeted for **Q1 2027**. That is a target, not a promise. The
 > “Later” column has **no date** on purpose. We will not invent dates to look organized.
@@ -16,10 +16,10 @@ count. Everything else is a target or a candidate, not a commitment.
 
 | Shipping now — verified in code | Beta 1 — target Q1 2027 (target, not promise) | Later — no date |
 |---|---|---|
-| **Local period tracking** — start/end, flow, calendar, history | Shipped in beta — ranked insight feed is live in Insights (on-device scoring, evidence, confidence, diversity cap) | **Optional cloud sync/backup** — E2EE, client-held keys, opt-in, local mode stays complete |
-| **Daily log** — mood, energy, sleep, 12 symptoms with severity plus user-defined symptoms, notes | **Surface health context** — pregnancy/condition context as *context, not diagnosis*; pause predictions during pregnancy; no new medical claims | **Community** — only as a separate server-readable product with identity and moderation; never inside the E2EE sync path |
-| **Stats and predictions** — average cycle/period, range, variation, regularity, next period, fertile window, ovulation estimate, phase | Shipped in beta — encrypted local export/import (see Shipping now) | **Wearables** — direct read-only integrations (Oura/WHOOP/Fitbit/Apple Watch) if the APIs and privacy review allow |
-| **Cycle Echo** — rule-based, on-device patterns with exact logged days as evidence | **Two-phone partner QA** — pairing, re-share, revoke, expiry on real devices; fix the LAN binding limitation | **iOS parity** — HealthKit, signed device build, App Store process; requires an Apple account |
+| **Local period tracking** — start/end, flow, calendar, history | Validate the ranked insight feed with additional real-world histories | **Optional cloud sync/backup** — E2EE, client-held keys, opt-in, local mode stays complete |
+| **Daily log** — mood, energy, sleep, 12 symptoms with severity plus user-defined symptoms, notes | **Review health context** — verify wording and pregnancy behavior with a clinical reviewer | **Community** — only as a separate server-readable product with identity and moderation; never inside the E2EE sync path |
+| **Stats and predictions** — average cycle/period, range, variation, regularity, next period, fertile window, ovulation estimate, phase | Restore an encrypted archive across two real phones | **Wearables** — direct read-only integrations (Oura/WHOOP/Fitbit/Apple Watch) if the APIs and privacy review allow |
+| **Cycle Echo** — rule-based, on-device patterns with exact logged days as evidence | **Two-phone partner QA** — pairing, re-share, revoke, expiry on real devices; verify interface selection | **iOS parity** — HealthKit, signed device build, App Store process; requires an Apple account |
 | **FIGO-style irregularity flags** — six-cycle gate, adolescent guard, insights only | **Real-device reminders** — delivery across sleep, restart, timezone changes; document drift | **3D education** — anatomy/cycle education with an accessible 2D fallback; no diagnosis |
 | **Hormone phase education** — typical patterns, explicitly not measured levels | **Cold-start and low-end Android performance** — measure, then fix | **Partner commerce links** — disclosed retailer links, no health data in URLs, no in-app checkout, no ads/tracking |
 | **Local reminders** — period, fertile window, PMS check-in, log nudges, partner expiry; per-kind on/off switches; discreet default; inexact scheduling | **Hindi localization + accessibility audit** — string extraction, TalkBack, large type, contrast, reduced motion | **On-device model** — optional, trained on the user's own data, no cloud; beta label and limits |
@@ -31,14 +31,14 @@ count. Everything else is a target or a candidate, not a commitment.
 | **Encrypted local backup** — passphrase-sealed export file (AES-256-GCM + PBKDF2); merge or replace restore with preview; partner keys never included |  |  |
 | **Encrypted database** — SQLCipher-v4-compatible SQLite3MultipleCiphers; per-install key; fail-closed; key-loss flow |  |  |
 | **No account, no cloud, no analytics, no ads** — verified in manifest, pubspec, and source |  |  |
+| **Ranked insight feed** — evidence, confidence and category caps in Insights |  |  |
+| **Profile and optional health context** — local name and avatar, user-reported conditions and a pregnancy switch that pauses forecasts |  |  |
 | **Roles** — tracker, supporter (read-only), explorer |  |  |
 | **Tests and CI** — unit/widget/golden/repository/crypto tests; APK and iOS-simulator workflows |  |  |
 
-**Not in “Shipping now”:** pregnancy/condition context, local
-profile editing, pregnancy/TTC/perimenopause modes,
-wearables beyond Health Connect, iOS HealthKit, localization, accessibility audit, store
-release, cloud sync, community, and any LLM/AI assistant. Some of these exist as
-uncommitted work; that is not shipped.
+Full pregnancy tracking, TTC and perimenopause modes remain future work, along
+with additional wearables, iOS HealthKit, localization, a full accessibility
+review, store releases, cloud sync, community and a live AI assistant.
 
 ---
 
@@ -49,7 +49,7 @@ uncommitted work; that is not shipped.
 - Period start/end logging, flow intensity, notes, and deletion.
 - Calendar with phase-aware painting; the menstrual phase respects the user's own logged
   bleed length instead of always painting five days.
-- Daily log: mood (1–5), energy (1–5), sleep hours, 12 canonical symptoms with severity
+- Daily log: mood (1–5), energy (1–5), sleep hours, 12 built-in symptoms and custom labels with severity
   (1–4), and free-text notes.
 - Cycle stats: average cycle, average period, shortest/longest, variation, regularity
   label, cycle count, history rows.
@@ -93,8 +93,8 @@ uncommitted work; that is not shipped.
   confirmation; QR or manual bootstrap.
 - Explicit expiry; no auto-renewal; local revoke deletes keys; cannot recall what a
   partner already saw; append-only local audit with payload hashes, not payloads.
-- **Known beta limitation:** the socket binds all IPv4 interfaces; LAN-only is enforced
-  by authentication, not a strict subnet filter.
+- **Known beta limitation.** The app selects a private IPv4 interface and checks the peer key.
+  Matching subnets still need verification on real devices.
 
 ### Health Connect
 
@@ -120,59 +120,26 @@ The target quarter is a planning target; it moves if the evidence moves.
 
 ### 1. Ranked insight feed
 
-**Why:** the Insights page is still mostly static stat cards. The on-device scoring module
-(`insight_engine.dart`) exists in the working tree but is not wired to the UI.
-
-**Scope:**
-
-- Wire `buildInsightFeed` into the Insights screen (or a dedicated feed section).
-- Keep the documented score: `relevance × novelty × confidence × recency`, with
-  `confidence` weights `early 0.45`, `emerging 0.70`, `clear 0.90`, and recency
-  `clamp(1 / (1 + ageDays / 45), 0.2, 1.0)`.
-- Every card shows evidence, a confidence label, and “not medical advice.”
-- Diversity cap: at most two cards per category, at most six cards.
-- No diagnosis, probability, risk score, hormone measurement, or causal claim.
-- Tests: presence/absence gates, ranking order, banned phrases, empty state.
-
-**Exit criteria:** the feed is reachable, tested, and does not contradict Home, Calendar,
-Cycle Echo, or the doctor PDF. If it cannot meet the honesty bar, it stays out.
+Insights now calls `buildInsightFeed` on-device. Tests cover evidence,
+ranking, confidence and empty histories. Check the UI against sparse,
+irregular and long histories before wider distribution. Keep conclusions
+consistent with Home, Calendar and Cycle Echo.
 
 ### 2. Health context (pregnancy / self-reported conditions)
 
-**Why:** users ask for pregnancy and condition-aware context, and predicting a period
-during pregnancy is dishonest.
-
-**Scope:**
-
-- Surface the existing self-reported context (pregnancy; PCOS, endometriosis, fibroids,
-  thyroid condition, breast cancer history) with explicit “context, not diagnosis” copy.
-- Pause period/fertile-window predictions during pregnancy.
-- Change movement/education suggestions only where there is a clear, general-information
-  reason; no condition-specific treatment advice.
-- No risk score, no “PCOS probability,” no inferred condition.
-- Clinical/copy review before release.
-
-**Exit criteria:** the feature is opt-in, local-only, reversible, and cannot be mistaken
-for a diagnosis. If clinical review is not available, ship only the “pause predictions”
-part and keep the rest out.
+The optional settings in Move affect the information shown to the user.
+The pregnancy switch suppresses cycle forecasts. This is a user preference.
+Sakhi does not infer pregnancy, diagnose a condition or offer a dedicated
+pregnancy tracker. Clinical and copy review remain open.
 
 ### 3. Encrypted local export/import
 
-**Why:** a lost phone currently means lost logs. The doctor PDF is not a backup.
-
-**Scope:**
-
-- Export a single encrypted archive with a user-set passphrase (or a generated recovery
-  key shown once).
-- Include cycles, daily logs, symptoms, and settings needed to restore; exclude partner
-  private keys by default.
-- Import on a new install with explicit “replace or merge” semantics and a dry-run
-  summary.
-- No cloud, no account, no analytics.
-- Test restore on a clean install and on a corrupted/truncated archive.
-
-**Exit criteria:** a user can move their data to a new phone without a server, and a
-failed restore cannot silently destroy existing data.
+Settings offers a passphrase-protected file with periods, logs and symptoms.
+The user can preview the archive and merge entries or replace local history.
+Device settings, custom label preferences, imported Health Connect records
+and partner keys stay on the original device. Logged symptom keys travel
+with the archive. Verify restore, wrong-passphrase handling and interrupted
+imports on two physical installations before sign-off.
 
 ### 4. Real-device QA and partner hardening
 
@@ -392,5 +359,5 @@ Sakhi should build it, and it is never evidence that Sakhi has it.
 ---
 
 *Not medical advice. Not a diagnostic tool. Public beta, not a store release. Targets are
-not promises; dates move when evidence changes. The only outbound data path today is
-optional partner sharing over the local network.*
+not promises; dates move when evidence changes. Users choose when to share a partner summary,
+a PDF or an encrypted backup.*

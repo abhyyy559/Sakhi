@@ -4,10 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import 'package:sakhi/core/theme/phase_colors.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
-import 'package:sakhi/core/utils/clock.dart';
-import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
-import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
+
+import '../providers/home_providers.dart';
+
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/hormone_curves.dart';
 import 'package:sakhi/features/cycle_tracking/domain/irregularity_flags.dart';
@@ -47,69 +47,17 @@ class _PhaseHormoneScreenState extends ConsumerState<PhaseHormoneScreen> {
     _phaseLocked = widget.initialPhase != null;
   }
 
-  /// Adopts the user's actual current phase as soon as cycle data arrives.
-  ///
-  /// The stream may not have emitted on first build (cold navigation), so a
-  /// one-shot read in initState would silently stick to the menstrual
-  /// default. Listening keeps working until the phase is locked — either by
-  /// this adoption or by an explicit user tap.
-  ///
-  /// Called from build() on purpose: this Riverpod version asserts
-  /// `debugDoingBuild` inside `ref.listen`, and the element closes the
-  /// previous subscription on every rebuild, so re-registering here never
-  /// stacks duplicates.
-  void _listenForCurrentPhase() {
-    if (_phaseLocked) return;
-    ref.listen(cyclesStreamProvider, (previous, next) {
-      if (_phaseLocked) return;
-      next.maybeWhen(
-        data: (cycles) {
-          if (cycles.isEmpty) return;
-          final sorted = List.of(cycles)
-            ..sort((a, b) => a.startDate.compareTo(b.startDate));
-          final start = collapsePeriodStarts(sorted.map((c) => c.startDate))
-              .last;
-          final latest = sorted.last;
-          final now = DateTime.now();
-          final today = DateTime(now.year, now.month, now.day);
-          setState(() {
-            _phase = phaseForDay(
-              cycleStart: start,
-              date: today,
-              periodLengthDays: periodLengthForSpan(
-                PeriodSpan(start: latest.startDate, end: latest.endDate),
-              ),
-            );
-            _phaseLocked = true;
-          });
-        },
-        orElse: () {},
-      );
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
-    // ref.listen must be called during build (Riverpod asserts
-    // debugDoingBuild); the element closes the previous subscription on
-    // every rebuild, so this never stacks duplicates.
-    _listenForCurrentPhase();
+    if (!_phaseLocked) {
+      _phase = ref.watch(currentPhaseProvider) ?? CyclePhase.menstrual;
+    }
     final cyclesAsync = ref.watch(cyclesStreamProvider);
     final ageAsync = ref.watch(ageRangeProvider);
 
-    final today = dateOnly(ref.watch(nowProvider));
-    int? todayCycleDay;
-    final logged = cyclesAsync.value;
-    if (logged != null && logged.isNotEmpty) {
-      final starts = logged
-          .map((c) => dateOnly(c.startDate))
-          .where((d) => !d.isAfter(today))
-          .toList()
-        ..sort();
-      if (starts.isNotEmpty) {
-        todayCycleDay = daysBetween(starts.last, today) + 1;
-      }
-    }
+    final todayCycleDay = ref.watch(forecastProvider) == null
+        ? null
+        : ref.watch(currentCycleDayProvider);
 
     final hasActiveFlag = cyclesAsync.maybeWhen(
       data: (cycles) {

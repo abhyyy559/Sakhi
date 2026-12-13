@@ -1,12 +1,13 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:path_provider/path_provider.dart';
 
+import 'package:sakhi/core/database/local_data_reset.dart';
 import 'package:sakhi/core/lock/app_lock.dart';
 import 'package:sakhi/core/lock/secure_window.dart';
 import 'package:sakhi/core/notifications/reminder_prefs.dart';
@@ -28,10 +29,9 @@ Color _inkOf(BuildContext c) => _isDark(c) ? Colors.white : Redesign.ink;
 Color _mutedOf(BuildContext c) =>
     _isDark(c) ? const Color(0xFFB0B0B0) : Redesign.muted;
 Color _paperOf(BuildContext c) => _isDark(c) ? Colors.black : Redesign.paper;
-Color _cardOf(BuildContext c) =>
-    _isDark(c) ? Redesign.nightCard : Colors.white;
+Color _cardOf(BuildContext c) => _isDark(c) ? Redesign.nightCard : Colors.white;
 TextStyle _serif(double size, {Color? color}) => TextStyle(
-  fontFamily: 'Georgia',
+  fontFamily: 'Fraunces',
   fontFamilyFallback: const ['serif'],
   fontSize: size,
   fontWeight: FontWeight.w600,
@@ -113,6 +113,7 @@ class SettingsScreen extends ConsumerWidget {
         title: Text('Settings', style: _serif(24)),
         backgroundColor: Colors.transparent,
         leading: IconButton(
+          tooltip: 'Back',
           icon: Icon(Icons.arrow_back_rounded),
           onPressed: () =>
               context.go(role == UserRole.supporter ? '/partner' : '/home'),
@@ -121,7 +122,18 @@ class SettingsScreen extends ConsumerWidget {
       body: lockAsync.when(
         data: (settings) => _SettingsBody(settings: settings),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Could not load settings: $e')),
+        error: (_, _) => Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Could not load your privacy settings.'),
+              TextButton(
+                onPressed: () => ref.invalidate(appLockProvider),
+                child: const Text('Try again'),
+              ),
+            ],
+          ),
+        ),
       ),
       // Supporters get the two-tab bar (Partner · Settings) with Settings
       // selected. For everyone else Settings stays outside the tab
@@ -162,9 +174,7 @@ class _SettingsBody extends ConsumerWidget {
         builder: (context) => _confirmDialog(
           context,
           title: 'Turn off app lock?',
-          content:
-              'Anyone who opens Sakhi on this phone will see your data. '
-              'Your logs stay on the device either way.',
+          content: 'Anyone who opens Sakhi on this phone will be able to see your logs.',
           cancelLabel: 'Keep lock',
           confirmLabel: 'Turn off',
         ),
@@ -175,17 +185,16 @@ class _SettingsBody extends ConsumerWidget {
     }
   }
 
-  /// Role switching: pick a new role, then confirm with the safety copy.
-  /// The router's role gate keeps the user on a valid screen afterwards
-  /// (e.g. Settings stays visible for the new supporter role).
   /// Local-only profile editor: a display label, an emoji/letter avatar and a
   /// colour. There is no account and no upload — the sheet says so plainly.
   Future<void> _editProfile(BuildContext context, WidgetRef ref) async {
     final profile = ref.read(userProfileProvider);
-    final controller = TextEditingController(text: profile.displayName);
+    var name = profile.displayName;
     var emoji = profile.avatarEmoji;
     var colorIndex = profile.avatarColorIndex;
-    var photoPath = profile.photoPath;
+    var hasPhoto = profile.photoPath.isNotEmpty;
+    Uint8List? draftPhoto;
+    var busy = false;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -197,12 +206,12 @@ class _SettingsBody extends ConsumerWidget {
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (sheetContext, setSheet) {
-            return Padding(
+            return SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
                 24,
                 20,
                 24,
-                MediaQuery.of(sheetContext).viewInsets.bottom + 24,
+                MediaQuery.viewInsetsOf(sheetContext).bottom + 24,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -211,8 +220,7 @@ class _SettingsBody extends ConsumerWidget {
                   Text('Your profile', style: _serif(24)),
                   const SizedBox(height: 4),
                   Text(
-                    'A local label and avatar. Nothing is uploaded, and there '
-                    'is no account.',
+                    'The name and avatar you choose are stored on this phone.',
                     style: TextStyle(
                       fontSize: 12,
                       height: 1.45,
@@ -220,8 +228,9 @@ class _SettingsBody extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  TextField(
-                    controller: controller,
+                  TextFormField(
+                    initialValue: name,
+                    onChanged: (value) => name = value,
                     maxLength: 24,
                     textCapitalization: TextCapitalization.words,
                     decoration: InputDecoration(
@@ -239,98 +248,116 @@ class _SettingsBody extends ConsumerWidget {
                     children: [
                       OutlinedButton.icon(
                         icon: const Icon(Icons.photo_outlined, size: 18),
-                        label: Text(
-                          photoPath.isEmpty ? 'Add photo' : 'Change photo',
-                        ),
-                        onPressed: () async {
-                          try {
-                            final picked = await ImagePicker().pickImage(
-                              source: ImageSource.gallery,
-                              maxWidth: 1024,
-                              maxHeight: 1024,
-                              imageQuality: 85,
-                            );
-                            if (picked == null) return;
-                            if (!sheetContext.mounted) return;
-                            // Ask first; don't silently force a shape.
-                            final style = await showDialog<CropStyle>(
-                              context: sheetContext,
-                              builder: (dialogContext) => SimpleDialog(
-                                title: const Text('Crop shape'),
-                                children: [
-                                  SimpleDialogOption(
-                                    onPressed: () =>
-                                        Navigator.of(dialogContext).pop(
-                                      CropStyle.circle,
+                        label: Text(hasPhoto ? 'Change photo' : 'Add photo'),
+                        onPressed: busy
+                            ? null
+                            : () async {
+                                setSheet(() => busy = true);
+                                try {
+                                  final picked = await ImagePicker().pickImage(
+                                    source: ImageSource.gallery,
+                                    maxWidth: 1024,
+                                    maxHeight: 1024,
+                                    imageQuality: 85,
+                                    requestFullMetadata: false,
+                                  );
+                                  if (picked == null) return;
+                                  if (!sheetContext.mounted) return;
+                                  // Ask first; don't silently force a shape.
+                                  final style = await showDialog<CropStyle>(
+                                    context: sheetContext,
+                                    builder: (dialogContext) => SimpleDialog(
+                                      title: const Text('Crop shape'),
+                                      children: [
+                                        SimpleDialogOption(
+                                          onPressed: () =>
+                                              Navigator.of(dialogContext)
+                                                  .pop(CropStyle.circle),
+                                          child: const Text('Circle'),
+                                        ),
+                                        SimpleDialogOption(
+                                          onPressed: () =>
+                                              Navigator.of(dialogContext)
+                                                  .pop(CropStyle.rectangle),
+                                          child: const Text('Square'),
+                                        ),
+                                      ],
                                     ),
-                                    child: const Text('Circle'),
-                                  ),
-                                  SimpleDialogOption(
-                                    onPressed: () =>
-                                        Navigator.of(dialogContext).pop(
-                                      CropStyle.rectangle,
-                                    ),
-                                    child: const Text('Square'),
-                                  ),
-                                ],
-                              ),
-                            );
-                            if (style == null) return;
-                            final cropped = await ImageCropper().cropImage(
-                              sourcePath: picked.path,
-                              maxWidth: 1024,
-                              maxHeight: 1024,
-                              aspectRatio: const CropAspectRatio(
-                                ratioX: 1,
-                                ratioY: 1,
-                              ),
-                              compressFormat: ImageCompressFormat.jpg,
-                              compressQuality: 85,
-                              uiSettings: [
-                                AndroidUiSettings(
-                                  toolbarTitle: 'Crop profile photo',
-                                  cropStyle: style,
-                                  lockAspectRatio: true,
-                                ),
-                                IOSUiSettings(
-                                  title: 'Crop profile photo',
-                                  cropStyle: style,
-                                  aspectRatioLockEnabled: true,
-                                  resetAspectRatioEnabled: false,
-                                ),
-                              ],
-                            );
-                            if (cropped == null) return;
-                            final dir =
-                                await getApplicationDocumentsDirectory();
-                            final dest =
-                                '${dir.path}/sakhi_profile_photo.jpg';
-                            await File(dest)
-                                .writeAsBytes(await cropped.readAsBytes(),
-                                    flush: true);
-                            setSheet(() => photoPath = dest);
-                          } catch (_) {
-                            if (sheetContext.mounted) {
-                              ScaffoldMessenger.of(sheetContext).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    "Couldn't add that photo — it stays on "
-                                    'this phone only.',
-                                  ),
-                                ),
-                              );
-                            }
-                          }
-                        },
+                                  );
+                                  if (style == null) return;
+                                  final cropped = await ImageCropper()
+                                      .cropImage(
+                                        sourcePath: picked.path,
+                                        maxWidth: 1024,
+                                        maxHeight: 1024,
+                                        aspectRatio: const CropAspectRatio(
+                                          ratioX: 1,
+                                          ratioY: 1,
+                                        ),
+                                        compressFormat: ImageCompressFormat.jpg,
+                                        compressQuality: 85,
+                                        uiSettings: [
+                                          AndroidUiSettings(
+                                            toolbarTitle: 'Crop profile photo',
+                                            cropStyle: style,
+                                            lockAspectRatio: true,
+                                          ),
+                                          IOSUiSettings(
+                                            title: 'Crop profile photo',
+                                            cropStyle: style,
+                                            aspectRatioLockEnabled: true,
+                                            resetAspectRatioEnabled: false,
+                                          ),
+                                        ],
+                                      );
+                                  if (cropped == null) return;
+                                  try {
+                                    final bytes = await cropped.readAsBytes();
+                                    if (sheetContext.mounted) {
+                                      setSheet(() {
+                                        draftPhoto = bytes;
+                                        hasPhoto = true;
+                                      });
+                                    }
+                                  } finally {
+                                    // image_cropper returns its own temporary copy.
+                                    // Never delete the gallery picker source.
+                                    if (cropped.path != picked.path) {
+                                      final temporary = File(cropped.path);
+                                      if (await temporary.exists()) {
+                                        await temporary.delete();
+                                      }
+                                    }
+                                  }
+                                } catch (_) {
+                                  if (sheetContext.mounted) {
+                                    ScaffoldMessenger.of(sheetContext)
+                                        .showSnackBar(
+                                          const SnackBar(
+                                            content: Text(
+                                              "Couldn't add that photo — it stays on "
+                                              'this phone only.',
+                                            ),
+                                          ),
+                                        );
+                                  }
+                                } finally {
+                                  if (sheetContext.mounted) {
+                                    setSheet(() => busy = false);
+                                  }
+                                }
+                              },
                       ),
-                      if (photoPath.isNotEmpty)
+                      if (hasPhoto)
                         OutlinedButton.icon(
-                          icon: const Icon(
-                            Icons.hide_image_outlined,
-                            size: 18,
-                          ),
+                          icon: const Icon(Icons.hide_image_outlined, size: 18),
                           label: const Text('Remove photo'),
-                          onPressed: () => setSheet(() => photoPath = ''),
+                          onPressed: busy
+                              ? null
+                              : () => setSheet(() {
+                                  hasPhoto = false;
+                                  draftPhoto = null;
+                                }),
                         ),
                     ],
                   ),
@@ -360,11 +387,14 @@ class _SettingsBody extends ConsumerWidget {
                       ])
                         ChoiceChip(
                           label: Text(choice.isEmpty ? 'Letter' : choice),
-                          selected: photoPath.isEmpty && emoji == choice,
-                          onSelected: (_) => setSheet(() {
-                            emoji = choice;
-                            photoPath = '';
-                          }),
+                          selected: !hasPhoto && emoji == choice,
+                          onSelected: busy
+                              ? null
+                              : (_) => setSheet(() {
+                                  emoji = choice;
+                                  hasPhoto = false;
+                                  draftPhoto = null;
+                                }),
                         ),
                     ],
                   ),
@@ -407,32 +437,72 @@ class _SettingsBody extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: () async {
-                            await ref
-                                .read(userProfileProvider.notifier)
-                                .clear();
-                            if (sheetContext.mounted) {
-                              Navigator.of(sheetContext).pop();
-                            }
-                          },
+                          onPressed: busy
+                              ? null
+                              : () async {
+                                  setSheet(() => busy = true);
+                                  try {
+                                    await ref
+                                        .read(userProfileProvider.notifier)
+                                        .clear();
+                                    if (sheetContext.mounted) {
+                                      Navigator.of(sheetContext).pop();
+                                    }
+                                  } catch (_) {
+                                    if (sheetContext.mounted) {
+                                      setSheet(() => busy = false);
+                                      ScaffoldMessenger.of(sheetContext)
+                                          .showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                'Could not reset your profile. Try again.',
+                                              ),
+                                            ),
+                                          );
+                                    }
+                                  }
+                                },
                           child: Text('Reset'),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: FilledButton(
-                          onPressed: () async {
-                            final notifier = ref.read(
-                              userProfileProvider.notifier,
-                            );
-                            await notifier.setDisplayName(controller.text);
-                            await notifier.setAvatarEmoji(emoji);
-                            await notifier.setAvatarColorIndex(colorIndex);
-                            await notifier.setPhotoPath(photoPath);
-                            if (sheetContext.mounted) {
-                              Navigator.of(sheetContext).pop();
-                            }
-                          },
+                          onPressed: busy
+                              ? null
+                              : () async {
+                                  setSheet(() => busy = true);
+                                  try {
+                                    final notifier = ref.read(
+                                      userProfileProvider.notifier,
+                                    );
+                                    if (draftPhoto != null ||
+                                        hasPhoto !=
+                                            profile.photoPath.isNotEmpty) {
+                                      await notifier.replacePhoto(draftPhoto);
+                                    }
+                                    await notifier.setDisplayName(name);
+                                    await notifier.setAvatarEmoji(emoji);
+                                    await notifier.setAvatarColorIndex(
+                                      colorIndex,
+                                    );
+                                    if (sheetContext.mounted) {
+                                      Navigator.of(sheetContext).pop();
+                                    }
+                                  } catch (_) {
+                                    if (sheetContext.mounted) {
+                                      setSheet(() => busy = false);
+                                      ScaffoldMessenger.of(sheetContext)
+                                          .showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                'Could not save your profile. Try again.',
+                                              ),
+                                            ),
+                                          );
+                                    }
+                                  }
+                                },
                           child: Text('Save'),
                         ),
                       ),
@@ -445,7 +515,6 @@ class _SettingsBody extends ConsumerWidget {
         );
       },
     );
-    controller.dispose();
   }
 
   @override
@@ -474,13 +543,15 @@ class _SettingsBody extends ConsumerWidget {
                           height: 56,
                           decoration: BoxDecoration(
                             color: Color(
-                              UserProfile.avatarColors[profile.avatarColorIndex],
+                              UserProfile.avatarColors[profile
+                                  .avatarColorIndex],
                             ).withValues(alpha: 0.22),
                             shape: BoxShape.circle,
                           ),
                           alignment: Alignment.center,
                           clipBehavior: Clip.antiAlias,
-                          child: profile.photoPath.isNotEmpty &&
+                          child:
+                              profile.photoPath.isNotEmpty &&
                                   File(profile.photoPath).existsSync()
                               ? ClipOval(
                                   child: Image.file(
@@ -490,8 +561,7 @@ class _SettingsBody extends ConsumerWidget {
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, _, _) => Text(
                                       profile.avatarLetter,
-                                      style:
-                                          _serif(30, color: Redesign.rose),
+                                      style: _serif(30, color: Redesign.rose),
                                     ),
                                   ),
                                 )
@@ -531,7 +601,7 @@ class _SettingsBody extends ConsumerWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Your logs stay on this phone',
+                                'Edit your local profile',
                                 style: TextStyle(
                                   fontSize: 14,
                                   color: _mutedOf(context),
@@ -554,7 +624,7 @@ class _SettingsBody extends ConsumerWidget {
             valueListenable: SakhiFeedback.soundOnNotifier,
             builder: (context, soundOn, _) => SwitchListTile(
               title: Text('Sound effects'),
-              subtitle: Text('Optional on-device SFX. Off by default; nothing is uploaded.'),
+              subtitle: Text('Play a sound when you interact with the app.'),
               value: soundOn,
               activeThumbColor: Redesign.rose,
               activeTrackColor: Redesign.rose.withValues(alpha: 0.45),
@@ -651,126 +721,125 @@ class _SettingsBody extends ConsumerWidget {
           'encrypted at rest on this device, and your phone\u2019s lock screen '
           'adds another layer of privacy.',
         ),
-        _sectionTitle('Reminders'),
-        _card(context, [
-          _reminderTile(
-            ref,
-            ReminderKind.period,
-            'Period coming up',
-            'Two days before your expected period.',
-          ),
-          _divider(),
-          _reminderTile(
-            ref,
-            ReminderKind.fertile,
-            'Fertile window',
-            'The day before your estimated fertile window.',
-          ),
-          _divider(),
-          _reminderTile(
-            ref,
-            ReminderKind.pms,
-            'PMS check-in',
-            'A comfort nudge three days before your period.',
-          ),
-          _divider(),
-          _reminderTile(
-            ref,
-            ReminderKind.logNudge,
-            'Daily log nudge',
-            'A gentle evening reminder to check in.',
-          ),
-        ]),
-        _caption(
-          'Local reminders only — they are scheduled on this phone, never '
-          'sent from a server. Turn off any kind you do not want.',
-        ),
-        _sectionTitle('Backup'),
-        const BackupSection(),
-        _caption(
-          'The file is encrypted with your passphrase before it leaves the '
-          'app. Sakhi cannot read it and cannot recover a forgotten '
-          'passphrase. Partner keys are never included.',
-        ),
-          _sectionTitle('Appearance'),
+        if (role != UserRole.supporter) ...[
+          _sectionTitle('Reminders'),
           _card(context, [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Theme',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: SakhiColors.text,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Light mode stays warm. Dark mode uses the same tokens '
-                    'with inverted surfaces and lighter text.',
-                    style: TextStyle(fontSize: 12, color: SakhiColors.muted),
-                  ),
-                  const SizedBox(height: 12),
-                  SegmentedButton<ThemeMode>(
-                    segments: const [
-                      ButtonSegment(
-                        value: ThemeMode.system,
-                        label: Text('System'),
-                        icon: Icon(Icons.brightness_auto_outlined),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.light,
-                        label: Text('Light'),
-                        icon: Icon(Icons.light_mode_outlined),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.dark,
-                        label: Text('Dark'),
-                        icon: Icon(Icons.dark_mode_outlined),
-                      ),
-                    ],
-                    selected: {appThemeController.mode},
-                    onSelectionChanged: (selection) =>
-                        appThemeController.set(selection.first),
-                  ),
-                ],
-              ),
+            _reminderTile(
+              ref,
+              ReminderKind.period,
+              'Period coming up',
+              'Two days before your expected period.',
             ),
-          ]),
-          _sectionTitle('Your role'),
-          _card(context, [
-            ListTile(
-              leading: Icon(
-                Icons.person_outline_rounded,
-                color: Redesign.rose,
-              ),
-              title: Text(role.label),
-              subtitle: Text(role.description),
-              trailing: Icon(Icons.chevron_right_rounded),
-              onTap: () async {
-                final picked = await showDialog<UserRole>(
-                  context: context,
-                  builder: (context) => _RolePickerDialog(current: role),
-                );
-                if (picked != null && picked != role && context.mounted) {
-                  await ref.read(userRoleStateProvider.notifier).setRole(picked);
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Role switched to ${picked.label}')),
-                    );
-                  }
-                }
-              },
+            _divider(),
+            _reminderTile(
+              ref,
+              ReminderKind.fertile,
+              'Fertile window',
+              'The day before your estimated fertile window.',
+            ),
+            _divider(),
+            _reminderTile(
+              ref,
+              ReminderKind.pms,
+              'PMS check-in',
+              'A comfort nudge three days before your period.',
+            ),
+            _divider(),
+            _reminderTile(
+              ref,
+              ReminderKind.logNudge,
+              'Daily log nudge',
+              'A gentle evening reminder to check in.',
             ),
           ]),
           _caption(
-            'Tracker: log your own cycle. '
-            'Supporter: see shared cycle summaries from someone you trust. '
-            'Explorer: look around without logging.',
+            'Local reminders only — they are scheduled on this phone, never '
+            'sent from a server. Turn off any kind you do not want.',
           ),
+          _sectionTitle('Backup'),
+          const BackupSection(),
+          _caption(
+            'The file is encrypted with your passphrase before it leaves the '
+            'app. Sakhi cannot read it and cannot recover a forgotten '
+            'passphrase. Partner keys are never included.',
+          ),
+        ],
+        _sectionTitle('Appearance'),
+        _card(context, [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Theme',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: SakhiColors.text,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Light mode stays warm. Dark mode uses the same tokens '
+                  'with inverted surfaces and lighter text.',
+                  style: TextStyle(fontSize: 12, color: SakhiColors.muted),
+                ),
+                const SizedBox(height: 12),
+                SegmentedButton<ThemeMode>(
+                  segments: const [
+                    ButtonSegment(
+                      value: ThemeMode.system,
+                      label: Text('System'),
+                      icon: Icon(Icons.brightness_auto_outlined),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.light,
+                      label: Text('Light'),
+                      icon: Icon(Icons.light_mode_outlined),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.dark,
+                      label: Text('Dark'),
+                      icon: Icon(Icons.dark_mode_outlined),
+                    ),
+                  ],
+                  selected: {appThemeController.mode},
+                  onSelectionChanged: (selection) =>
+                      appThemeController.set(selection.first),
+                ),
+              ],
+            ),
+          ),
+        ]),
+        _sectionTitle('Your role'),
+        _card(context, [
+          ListTile(
+            leading: Icon(Icons.person_outline_rounded, color: Redesign.rose),
+            title: Text(role.label),
+            subtitle: Text(role.description),
+            trailing: Icon(Icons.chevron_right_rounded),
+            onTap: () async {
+              final picked = await showDialog<UserRole>(
+                context: context,
+                builder: (context) => _RolePickerDialog(current: role),
+              );
+              if (picked != null && picked != role && context.mounted) {
+                await ref.read(userRoleStateProvider.notifier).setRole(picked);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Role switched to ${picked.label}')),
+                  );
+                }
+              }
+            },
+          ),
+        ]),
+        _caption(
+          'Tracker: log your own cycle. '
+          'Supporter: see shared cycle summaries from someone you trust. '
+          'Explorer: use a simpler tracker without partner prompts.',
+        ),
         if (role != UserRole.supporter) ...[
           _sectionTitle('Connected data'),
           _card(context, [
@@ -792,6 +861,28 @@ class _SettingsBody extends ConsumerWidget {
             'your manual logs.',
           ),
         ],
+        _sectionTitle('Local data'),
+        _card(context, [
+          ListTile(
+            leading: const Icon(Icons.delete_outline_rounded),
+            title: const Text('Erase data on this device'),
+            onTap: () async {
+              final erase = await showDialog<bool>(
+                context: context,
+                builder: (dialog) => _confirmDialog(
+                  dialog,
+                  title: 'Erase all local data?',
+                  content: 'This removes your logs, settings, profile, PIN and partner keys from this device. Files you exported and copies you shared are separate. This cannot be undone.',
+                  cancelLabel: 'Keep my data',
+                  confirmLabel: 'Erase local data',
+                ),
+              );
+              if (erase == true && context.mounted) {
+                await LocalDataReset.erase(context);
+              }
+            },
+          ),
+        ]),
         _sectionTitle('About Sakhi'),
         _card(context, [
           Padding(
@@ -802,8 +893,8 @@ class _SettingsBody extends ConsumerWidget {
                 Text('Private by design', style: _serif(20)),
                 const SizedBox(height: 10),
                 for (final line in const [
-                  'No account · no cloud · no analytics',
-                  'Stays on this phone unless you choose partner sharing',
+                  'No account · no cloud sync · no analytics',
+                  'You choose whether to share a partner summary, export a PDF or save a backup',
                   'No ads · no paid features · open source',
                 ])
                   Padding(
@@ -1012,7 +1103,7 @@ class _RolePickerDialogState extends State<_RolePickerDialog> {
             const SizedBox(height: 6),
             Text(
               'Switching hides your tracking screens in supporter mode. '
-              'Your logs stay on this phone.',
+              'You can switch back to see your logs again.',
               style: TextStyle(fontSize: 12, color: _mutedOf(context)),
             ),
           ],

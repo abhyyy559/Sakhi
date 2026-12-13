@@ -1,70 +1,24 @@
-# Redesign + motion notes (beta)
+# Design and motion
 
-## What shipped
+The website and welcome screen open in deep plum. The tracker uses a soft background tinted by phase. Headings use Fraunces, controls and body text use Inter. The home screen keeps the current day, next estimate and logging action together. Secondary explanations open on demand.
 
-- **25-artboard design language** applied to every major surface: Welcome and
-  onboarding steps, Home (menstrual/follicular/luteal), Log, Calendar,
-  Insights, Lock, Settings, Partner dashboard/consent/scope/pairing/view,
-  Supporter views.
-- One shared visual system: `app/lib/core/theme/sakhi_redesign.dart` —
-  `Redesign` tokens, `SakhiDisplay`, `SakhiLabel`, `SakhiPrimaryButton`,
-  `SakhiDatePill`, `SakhiUpcomingRow`, `phaseSurface()`.
-- All business logic, providers, encryption, consent gates and health-copy
-  rules were left intact. This was a presentation-layer rebuild, verified by
-  the same 240-test suite.
+## Mobile
 
-## Motion system
+- `core/branding/brand_intro.dart` draws the ring and dot in 950 ms. It finishes immediately with reduced motion. The review and release builds play the same animation. The first screen and intro no longer depend on MP4 decoding.
+- The setup screen mounts one guarded step. The previous button and system Back move to the prior question. Required answers cannot be bypassed by a horizontal gesture. The date picker requires an explicit selection or a deliberate skip. After the local profile writes succeed, a brief confirmation shows the selected calendar, guide or supporter icon. Reduced motion goes straight to the destination.
+- Today shows a single phase-coloured ring. Tap the ring to open the phase guide. Its marker stops at the end of the estimate. The information button by Estimates opens recent lengths, the range and historical errors. Average lengths and regularity live in Insights.
+- The calendar marks estimated period days with a dashed outline. Future dates are unavailable for editing. A direct link to a future date offers a return to today.
+- Trackers see Today, Calendar, Log, Insights and Partner. The book button on Today opens Learn. Explorers get Learn in the fifth spot. Supporters get Partner and Settings. A separate role guard protects the routes.
+- Learn contains four local guides and links to the existing hormone charts. A source opens only when tapped.
 
-`app/lib/motion/` (ported from the supplied kit and fixed for this Flutter
-version):
-- `motion_tokens.dart` — quick 150 ms, standard 400 ms, slow 700 ms, page
-  500 ms, signature curve `cubic-bezier(0.4, 0, 0.2, 1)`. No bounce.
-- `cycle_ring.dart` — animated Home ring with the phase dot; jumps straight to
-  the final value under reduce-motion.
-- `pop_on_tap.dart` — press-scale + light haptic for chips and buttons.
-- `sakhi_lottie.dart` — Lottie player that jumps to the end frame when the OS
-  requests reduced motion.
-- `feedback.dart` — light haptics; SFX **off by default**, enabled only if the
-  user turns sound on.
-- `rewards.dart` — onboarding step rewards, page tear, log-save stamp, bell,
-  privacy lock and the four-phase "all set" ring. Overlay rewards run in
-  **release builds only** so widget/golden tests stay deterministic.
+## Website
 
-Signature motion: the **tear-off page** — one per screen change, never stacked.
+The homepage pairs the app download with a single 3D cycle example. The information button opens the hormone illustrations, and answers stay collapsed until selected.
 
-## Assets
+- `web/header.html`, `web/nav.css` and `web/theme.js` provide navigation for both the site and generated documentation.
+- `web/sakhi-story.js` animates the model once, with phase and day controls. The static illustration keeps those controls for reduced motion and browsers without WebGL.
+- `web/tour.js` uses real Flutter fixtures and supports pause, replay and keyboard controls. Reduced motion starts the tour paused. The earlier film in `releases/` stays out of the public build.
 
-- `app/assets/lottie/` — 10 Lottie JSON animations (no embedded text, so
-  device fonts can't break them).
-- `app/assets/sfx/` — 10 WAV effects. Off by default.
-- `app/assets/video/` — the seasons film, used as the onboarding hero film
-  reference and in the launch video.
+## Visual regression checks
 
-No remote fonts, no network calls, no analytics were added.
-
-## Brand launch layer
-
-- The supplied `app-icon-1024.png` is now the Android launcher icon at every
-  mipmap density, and the in-app loading mark (`assets/brand/app_icon.png`).
-- `BootstrapSplash` shows the breathing icon + progress indicator instead of
-  a bare spinner.
-- The supplied vertical splash films play once at startup in release builds:
-  light artboard in light mode, dark artboard in dark mode. They are skippable,
-  muted, and bypassed under reduced motion. Debug/test builds skip the film so
-  automation stays deterministic.
-- Onboarding now has a visible step progress bar and a Back control on every
-  step after Welcome. The supplied seasons film plays muted and skippable on
-  the Welcome page in release builds; debug/tests keep the static orb so
-  automation stays deterministic.
-
-## Honesty notes
-
-- The supplied "still to build" clips (mood faces, flow droplet, moon slider,
-  calendar morph, pairing rings, hormone curve draw) are **not** shipped as raw
-  video players. Only the onboarding film uses video; everything else uses
-  Flutter/Lottie primitives. Do not claim those video effects are in the app.
-- The launch video `Sakhi-beta-launch.mp4` is a motion teaser built from the
-  supplied design artboards + supplied clips — it is **not** a screen recording
-  of the beta.
-- Sound is opt-in, reduce-motion is respected, and nothing blocks the user.
-- See `docs/CLAIM_AUDIT.md` before writing any launch copy.
+Run `flutter test test/screenshots_test.dart test/insights_seeded_test.dart` from `app/`. Inspect any unexpected differences. When changing the intended design, update the reference fixtures after reviewing them. The website build reuses only named fixtures. Do not use anyone’s personal health data for screenshots.
