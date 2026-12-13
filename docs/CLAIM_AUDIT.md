@@ -5,7 +5,7 @@ Verdicts are about **current code**, not marketing ambition.
 
 | Claim | Verdict | Say instead |
 |---|---|---|
-| "No account, no cloud, no analytics, no ads" | TRUE | Keep. No analytics/ad SDKs exist in `pubspec.yaml` or `lib/`. |
+| "No account, no cloud, no analytics, no ads" | SCOPED | The tracker needs no account or cloud sync. Sakhi has no product analytics or ads. Verify third-party SDK network behavior on the signed build. |
 | "Your data never leaves your phone" | FALSE as written | "Logs stay local until you share a PDF, export a passphrase-encrypted backup, or share a limited partner summary over Wi-Fi." |
 | "Zero data retention" | FALSE | "We retain no copy on any server. Your logs are kept on your device until you delete them." |
 | "100% on-device" | MOSTLY TRUE | "All tracking and prediction is on-device. Optional partner sharing, PDF export and encrypted backup are user initiated." |

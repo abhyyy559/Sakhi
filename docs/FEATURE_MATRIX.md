@@ -1,9 +1,9 @@
 # Feature matrix — Sakhi vs Clue, Flo, and Euki/other
 
-**Snapshot:** 30 November 2026. **Status of Sakhi:** public beta, Android-first, not a
+**Competitor snapshot from 30 November 2026.** Sakhi source reviewed on 13 December 2026. **Status of Sakhi:** public beta, Android-first, not a
 store release.
 
-This matrix is a **honest capability comparison**, not a parity claim. Competitor cells
+The [release checklist](RELEASE_CHECKLIST.md) identifies which checks passed on the reviewed source. The downloadable APK predates those changes. Competitor cells
 come only from the permitted research files:
 
 - `research/competitors/00-overview.md`
@@ -56,17 +56,15 @@ plainly.
 | 3. Next-period prediction | **Shipped** — estimate from logged dates; accuracy not guaranteed | **Yes** — advanced predictions up to 12 months (public listing) | **Yes** — “AI-powered predictions” (public listing) | **Not verified** |
 | 4. Fertile window / ovulation estimate | **Shipped** — estimate only; **not** fertility or contraception | **Yes** — PMS/fertile features (public listing) | **Yes** — public listing | **Not verified** |
 | 5. Calendar view | **Shipped** — phase-aware month view | **Yes** — public listing | **Yes** — public listing | **Not verified** |
-| 6. Symptom / mood / energy / sleep logging | **Shipped** — 12 fixed symptoms with severity 1–4; mood/energy 1–5; sleep hours; notes | **Yes** — 200+ symptom vocabulary, unlimited custom tags (public listing) | **Yes** — 70–80+ symptoms (public listing) | **Not verified** |
+| 6. Symptom / mood / energy / sleep logging | **Shipped** — 12 built-in symptoms and custom tags with severity 1–4; mood/energy 1–5; sleep hours; notes | **Yes** — 200+ symptom vocabulary, unlimited custom tags (public listing) | **Yes** — 70–80+ symptoms (public listing) | **Not verified** |
 | 7. Local reminders | **Shipped** — period, fertile window, log nudges, partner expiry; discreet by default; inexact scheduling | **Partial / not verified** — FCM push is present in the artifact; the reminder UX is not verified here | **Partial / not verified** — FCM and exact-alarm permissions are present; the reminder UX is not verified here | **Not verified** |
-| 8. Insights / patterns | **Shipped** — Cycle Echo + FIGO-style flags + stats, deterministic and evidence-backed. **Partial** — ranked insight feed exists only as uncommitted work, not wired to UI | **Yes** — science-based predictions/insights; “Chat With Your Data” is a limited Plus beta (US/English; sourcing inconsistent) | **Yes** — daily insight stories, symptom patterns, cycle trends; 24/7 Health Assistant is Premium and informational | **Not verified** |
+| 8. Insights / patterns | **Shipped** — Cycle Echo, gated flags, stats and a ranked insight feed with evidence | **Yes** — science-based predictions/insights; “Chat With Your Data” is a limited Plus beta (US/English; sourcing inconsistent) | **Yes** — daily insight stories, symptom patterns, cycle trends; 24/7 Health Assistant is Premium and informational | **Not verified** |
 | 9. Cloud backup / cross-device sync | **Planned** — only as an optional E2EE mode; **not built**; local mode must remain complete | **Yes** — account + cloud (AWS Ireland/Germany per policy) | **Yes** — account + cloud; Anonymous Mode is unlinked but still server-side | **No / not verified** — Euki is described as local-only; backup/export not verified |
-| 10. Pregnancy / TTC / perimenopause modes | **Planned** — not built; a self-reported health-context file is WIP and not wired | **Yes** — Period, Conceive, Pregnancy, Perimenopause modes (public listing) | **Yes** — pregnancy, TTC, perimenopause (public listing) | **Not verified** |
+| 10. Pregnancy / TTC / perimenopause modes | **Partial** — a pregnancy switch pauses forecasts. Full life-stage tracking remains planned | **Yes** — Period, Conceive, Pregnancy, Perimenopause modes (public listing) | **Yes** — pregnancy, TTC, perimenopause (public listing) | **Not verified** |
 
-**Read the gaps honestly:** Sakhi is missing three table-stakes expectations that Clue and
-Flo both meet — **cloud backup/sync**, **pregnancy/TTC/perimenopause modes**, and
-**broad symptom vocabulary/custom tags**. Those are real gaps, not marketing details.
-Sakhi's answer is not “we have parity”; it is “we do the local core well, and any cloud
-feature is optional and E2EE.”
+Sakhi supports local backup and custom symptoms. The beta lacks automatic cloud
+sync and full life-stage modes. Its built-in symptom list is narrower than
+the lists reported by Clue and Flo.
 
 ---
 
@@ -74,7 +72,7 @@ feature is optional and E2EE.”
 
 | Feature | Sakhi status | Clue | Flo | Euki / other |
 |---|---|---|---|---|
-| Custom symptom tags | **Planned** — fixed 12-symptom set today | **Yes** — unlimited custom tags (public listing) | **Not verified** — broad symptom list, custom tags not established | **Not verified** |
+| Custom symptom tags | **Shipped** — custom symptom labels saved locally | **Yes** — unlimited custom tags (public listing) | **Not verified** — broad symptom list, custom tags not established | **Not verified** |
 | Doctor-visit PDF | **Shipped** — on-device, user-initiated share; not a medical record | **Yes** — doctor PDF (public listing) | **Yes** — personalized doctor's report (Premium per public listing) | **Not verified** |
 | Partner sharing | **Shipped** — LAN only, five derived fields, X25519 + HKDF + AES-256-GCM, expiry/revoke | **Yes** — Clue Connect (public listing) | **Yes** — Flo for Partners (public listing) | **Not verified** |
 | Wearables | **Partial** — Health Connect read-only, four types, Android only; no direct Oura/WHOOP/Fitbit/Apple Watch integration | **Yes** — Oura/WHOOP/Fitbit/Withings/Apple Watch, Plus (public listing) | **Yes** — wearables and Wear OS (public listing) | **Not verified** |
@@ -84,7 +82,7 @@ feature is optional and E2EE.”
 | Account | **Not planned for local mode** — optional cloud account only if a cloud mode is approved | **Yes** — account required (policy + REA tokens/email) | **Yes** — account required; Anonymous Mode is unlinked but server-side | **No** — Euki is described as no-account |
 | Subscription | **None in beta** — no paid features | **Yes** — Clue Plus ~$9.99/mo or ~$39.99/yr (US; varies) | **Yes** — Flo Premium ~$39.99/yr or ~$11.49–$59.99/mo (varies) | **Not verified** — Euki is described as nonprofit |
 | Ads / analytics / tracking SDKs | **None** — no ad, analytics, or crash SDKs; no ad ID; no billing | **No, not in the “no data” sense** — ad-ID, attribution, Firebase, billing, FCM present in the artifact; policy says no health ad sharing | **No, not in the “no data” sense** — ad-ID, attribution, Firebase, billing, FCM present; policy says no data sale | **Not verified** |
-| Full data export / import | **Partial** — doctor PDF only; no full archive, import, or restore | **Not verified** — account deletion exists; export not established in the permitted sources | **Yes** — data export (public listing) | **Not verified** — optional scheduled deletion is noted; export not established |
+| Full data export / import | **Partial** — encrypted tracking archive with merge/replace restore. Device preferences, partner keys and Health Connect imports are excluded | **Not verified** — account deletion exists; export not established in the permitted sources | **Yes** — data export (public listing) | **Not verified** — optional scheduled deletion is noted; export not established |
 | Localization | **Planned** — English UI today | **Not verified** | **Not verified** | **Not verified** |
 | Accessibility | **Partial** — some Semantics and large-type handling; no formal audit | **Not verified** | **Not verified** | **Not verified** |
 | iOS support | **Partial** — simulator build in CI; HealthKit not wired; no signed device build | **Yes** — iOS + Android | **Yes** — iOS + Android + Wear OS | **Not verified** |
@@ -120,36 +118,22 @@ need server-side data for their cloud features; Sakhi's local mode does not.
 
 ### Gaps that block mainstream parity
 
-1. **No cloud backup, restore, or cross-device sync.** A lost phone means lost logs
-   unless the user has a separate export. The only export today is the doctor PDF. This
-   is the biggest practical gap for real users.
-2. **No pregnancy, TTC, or perimenopause modes.** Clue and Flo both have them. Sakhi has
-   a WIP self-reported health-context file, but it is not wired, not reviewed, and not a
-   mode.
-3. **Narrow symptom vocabulary.** 12 fixed symptoms with severity, versus 70–200+ and
-   custom tags in Clue/Flo. This limits Cycle Echo's pattern surface.
-4. **No direct wearable integrations.** Health Connect gives steps/sleep/hydration/
-   exercise context on Android, but not Oura/WHOOP/Fitbit/Apple Watch sync, and nothing on
-   iOS.
-5. **No iOS HealthKit.** The iOS build is a simulator artifact; there is no signed device
-   build and no HealthKit bridge.
-6. **No full data export/import.** The doctor PDF is a summary, not a portable backup.
+1. **No automatic sync.** Recovery requires an exported archive and its passphrase.
+2. **No full life-stage modes.** The pregnancy switch pauses predictions. Broader
+   pregnancy, TTC and perimenopause support needs separate product and clinical review.
+3. **Fewer built-in symptoms.** Users can add custom labels alongside the 12 defaults.
+4. **Limited wearable support.** Health Connect imports four types on Android. There is
+   no direct wearable integration or iOS HealthKit.
+5. **Partial portability.** The tracking archive excludes device preferences, partner
+   keys, imported records and the custom label list. It includes logged symptom keys.
 
 ### Gaps in the beta experience
 
-7. **Ranked insight feed is not shipped.** The scoring module exists in the working tree,
-   but the Insights screen still shows static stat cards, Echo teaser, flags, hormone
-   strip, history, and symptom counts. Do not describe the ranked feed as shipped.
-8. **Health context is not surfaced.** Pregnancy/condition context is a WIP file with no
-   UI wiring.
-9. **Real-device QA is incomplete.** Two-phone partner transfer, reminder delivery across
-   sleep/restart/timezone changes, and cold-start performance on a low-end phone are not
-   personally verified.
-10. **No localization.** English only; Hindi and other Indian languages are planned.
-11. **No accessibility audit.** Some Semantics exist; a full large-type, TalkBack, and
-    reduced-motion pass is pending.
-12. **No store release.** “Sakhi” is a working title with a name collision; rename,
-    trademark search, and store metadata are outstanding.
+6. **Real-device QA is incomplete.** Verify partner transfer, reminder delivery, upgrades
+   and cold-start performance on real phones.
+7. **No localization.** Hindi and other Indian languages are planned.
+8. **No full accessibility audit.** Large type, TalkBack and reduced motion need device review.
+9. **No store release.** The name, store metadata and signing process need approval.
 
 ### Deliberate exclusions (not gaps to “fix” by copying competitors)
 

@@ -20,21 +20,25 @@ Most cycle trackers monetize the very data they promise to protect — accounts,
 
 - **Cycle tracking** — log periods, browse a phase-aware calendar, and get on-device predictions. Everything is computed locally.
 - **On-device reminders** — period and fertile-window reminders via local notifications. No push servers involved.
-- **Cycle Echo (new)** — an explainable, on-device pattern engine: it connects your own logged mood, sleep, energy and symptoms to your cycle phases and shows the exact days behind every observation. No diagnosis, no probability, no cloud.
+- **Cycle Echo** — an explainable, on-device pattern engine: it connects your own logged mood, sleep, energy and symptoms to your cycle phases and shows the exact days behind every observation. No diagnosis, no probability, no cloud.
 - **Irregular-cycle flags** — FIGO-aligned pattern detection (infrequent, frequent, highly variable cycles, long gaps) shown as insights-only cards with your exact observed numbers. Flags require at least 6 complete logged cycles and are skipped for adolescents or undisclosed age; they never diagnose, never produce a "PCOS score", and never assign a probability or risk score.
 - **Hormone phase education** — learn how estrogen, progesterone, LH, FSH, and testosterone *typically* change across the four cycle phases, with evidence-graded notes ("well established" → "still being studied"). Every view states plainly: *this shows a typical pattern, not your measured levels — Sakhi doesn't test hormones.*
 - **Discreet mode & app lock** — hide the app's true purpose at a glance and lock it behind biometrics/PIN.
+- **Encrypted backup** — export periods, daily logs and symptoms with a passphrase, preview the archive, and choose Merge or Replace when restoring.
+- **Health Connect** — import supported Android records for display with permission. You can disconnect and remove the imported cache.
 - **Doctor-visit PDF** — export a clean summary of your cycle history to take to an appointment.
 - **Consent-controlled partner mode** — share a limited, derived summary (5 fields, you choose what and for how long) with one trusted person over your local Wi-Fi. Pairing uses X25519 key exchange + AES-256-GCM, QR bootstrap, explicit consent steps, and one-tap revocation that deletes keys. Raw logs, symptoms, moods, and notes are never shared. This is opportunistic same-Wi-Fi LAN transfer with manual re-share — not continuous, remote, cloud, or cross-device sync.
 
-### What Sakhi will never do
+### Privacy boundaries in this beta
+
+The app does not do any of the following.
 
 - Ask you to create an account or sign in
-- Upload your cycle data anywhere
+- Send your logs to a Sakhi server
 - Include analytics, crash-reporting SDKs, or ads
 - Diagnose conditions, assign risk scores, or present typical hormone patterns as measured levels
 - Gate features behind payments
-- Sync your data to a cloud backend or another device (there is no such backend)
+- Automatically sync history to another device or to the cloud
 
 ## Tech stack
 
@@ -57,8 +61,8 @@ Prerequisites: [Flutter SDK](https://docs.flutter.dev/get-started/install) with 
 ```bash
 git clone https://github.com/abhyyy559/Sakhi.git
 cd Sakhi/app
-flutter pub get
-dart run build_runner build --delete-conflicting-outputs  # Riverpod + Drift codegen
+flutter pub get --enforce-lockfile
+dart run build_runner build  # Riverpod + Drift codegen
 flutter run
 ```
 
@@ -68,14 +72,14 @@ Run the test suite (unit + widget + golden screenshot tests):
 flutter test
 ```
 
-Format and analyze before every commit — CI enforces both:
+Check formatting and run the analyzer before committing.
 
 ```bash
-dart format lib test --set-exit-if-changed
+dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 ```
 
-A GitHub Actions workflow (`.github/workflows/build-apk.yml`) builds an APK on pushes to `main`.
+The signed Android build requires the release keystore and credentials. For a local debug build, run `flutter build apk --debug --target-platform android-arm64`. Run `npm ci`, `npm test` and `npm run vercel-build` from the repository root to check the website.
 
 ## Project structure
 
@@ -141,14 +145,9 @@ Standing contribution rules:
 
 ## Verification history
 
-Run from `app/` with `C:/src/flutter/bin/flutter` (Flutter 3.47.6 stable, revision `5fc3468`):
+The [release review](docs/RELEASE_CHECKLIST.md) records the checks run on 13 December 2026 and the remaining device and store requirements. On Flutter 3.47.6, 401 tests passed with zero skips before the iOS dependency fix. Two additional file-picker tests passed after the fix. The suite includes PDF text assertions with `pdftotext` installed. Formatting and analysis passed. Earlier reports in the repository describe older builds.
 
-- `flutter test --no-pub` → **246 passed, 4 skipped, 0 failed, exit 0** (re-verified 2026-11-21 after the bug-fix pass). The four skips are `doctor_report_test.dart` PDF-text assertions that require `pdftotext` on PATH. Six of seven earlier full runs were clean.
-- `flutter analyze --no-pub` → **No issues found!, exit 0**.
-- The former residual flake in `app/test/lockout_persistence_test.dart` is fixed: the lock screen now reads time from an injectable `lockClockProvider`, so the test advances a fake clock instead of racing a 1.5 s wall-clock deadline during cold start.
-- The 16 screenshot goldens under `app/test/screenshots/` were regenerated on this machine with Flutter 3.47.6 (again after corrected privacy copy). Both CI workflows now pin the same 3.47.6, so CI runs against the version that baked them. They are still rasterisation-specific: a teammate on a different font/colour stack may see pixel diffs, so pin your toolchain before treating them as portable evidence.
-
-Source: `docs/TEST_PLAN.md` (FINAL VERIFICATION block) and `docs/CODE_REVIEW.md`. Earlier 206/21 and 217/16 test counts in those docs are intermediate, dated stages superseded by the current run above (246 passed / 4 skipped / 0 failed). The 4 skips are environmental (`pdftotext`), not failures.
+**Download version.** The checked-in arm64 APK is version 0.1.0+1. It predates the changes in this review. A signed rebuild, upgrade test and checksum update are required before distributing these changes.
 
 ## Current status and honest limits
 
@@ -159,12 +158,12 @@ Read this before repeating any claim about Sakhi.
 3. **Local-only, no cloud sync.** No account, cloud backup, analytics, or cross-device sync. Partner mode is opportunistic same-Wi-Fi LAN transfer with manual re-share — not continuous or remote sync.
 4. **Health insights are not diagnoses.** Irregular-cycle flags need at least 6 complete logged cycles, skip adolescents/undisclosed age, and never diagnose, score risk, or predict symptoms. Hormone views show typical patterns, not measured levels — Sakhi does not test hormones. The banned-phrase scan must stay passing.
 5. **Goldens are rasterisation-specific.** Regenerated on Flutter 3.47.6, the version CI now pins; other font/colour stacks may still see pixel diffs.
-6. **No known residual test flake.** The lockout persistence test now uses an injected clock (see Verification).
+6. **Device checks are open.** See the [release checklist](docs/RELEASE_CHECKLIST.md) for upgrade, clock, permission, and partner tests.
 
 ## Demo and screenshots
 
-- **Live demo / store listing:** TODO — none yet; blocked on the rename/trademark decision above.
-- The website gallery uses `assets/screens/`. Flutter screenshot tests use separate fixtures in `app/test/screenshots/`.
+- The public website includes a walkthrough. Store submissions are pending.
+- The website gallery uses Flutter widget renders with sample records in `assets/screens/`. Flutter screenshot tests use separate fixtures in `app/test/screenshots/`.
 
 ## License
 
