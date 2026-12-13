@@ -1,0 +1,4 @@
+<resources>
+    <string name="health_permissions_title">How Sakhi uses Health Connect</string>
+    <string name="health_permissions_rationale">If you connect Health Connect, Sakhi reads the steps, sleep, hydration and exercise you allow to show them alongside your daily log. Imported records stay in the encrypted database on this device. Sharing with a partner excludes these records.\n\nSakhi does not write to Health Connect. You can revoke access in Health Connect. To delete records already imported into Sakhi, open Settings → Health Connect and choose Disconnect and delete imported data.</string>
+</resources>
