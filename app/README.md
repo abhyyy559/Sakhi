@@ -1,23 +1,13 @@
-# Sakhi (Flutter app)
+# Sakhi mobile
 
-Privacy-first menstrual-cycle tracker. Everything is computed and stored on
-the device: no account, no cloud, no analytics, no ads.
+Run these commands here with Flutter 3.47.6 and a configured Android SDK or Xcode.
 
-See the repository [`README.md`](../README.md) for features, architecture,
-verification results and known limits. This folder contains only the Flutter
-app; research briefs live in [`../docs/`](../docs/).
-
-## Run locally
-
-Use Flutter 3.47.6 (Dart `^3.13.4`).
-
-```bash
+```sh
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
+flutter analyze
 flutter test
 flutter run
 ```
 
-The SQLite3MultipleCiphers build hook in `pubspec.yaml` supplies the native
-encryption library. `flutter test` runs unit, widget and golden screenshot
-tests; four PDF-text tests skip when `pdftotext` is not installed.
+`lib/main.dart` starts the app. Shared routing, permissions, storage and visual tokens live under `lib/core`. Features keep widgets in `presentation`, testable calculations in `domain` and persistence in `data`. The [contributor guide](../CONTRIBUTING.md) covers visual tests and the website.

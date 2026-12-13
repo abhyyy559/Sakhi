@@ -7,12 +7,14 @@ import { fileURLToPath } from 'node:url';
 import { buildDocs, siteOrigin } from './build-docs.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const web = join(root, 'web');
+const releases = join(root, 'releases');
 const apk = 'Sakhi-release-arm64.apk';
 
 export async function buildPublic(out) {
-  const manifest = await readFile(join(root, apk + '.sha256'), 'utf8');
+  const manifest = await readFile(join(releases, apk + '.sha256'), 'utf8');
   const hash = createHash('sha256');
-  for await (const chunk of createReadStream(join(root, apk))) hash.update(chunk);
+  for await (const chunk of createReadStream(join(releases, apk))) hash.update(chunk);
   const digest = hash.digest('hex');
   if (manifest.trim().toLowerCase() !== digest + '  ' + apk.toLowerCase()) {
     throw new Error('The arm64 APK does not match its SHA-256 manifest.');
@@ -26,16 +28,21 @@ export async function buildPublic(out) {
     'index.html', 'landing.html', 'apk.html', 'architecture.html', 'changelog.html',
     'robots.txt', 'sitemap.xml',
   ]) {
-    const template = await readFile(join(root, path), 'utf8');
+    const template = await readFile(join(web, path), 'utf8');
     await writeFile(join(out, path), template.replaceAll('https://your-domain', siteOrigin()));
   }
   for (const path of [
-    apk, apk + '.sha256', 'Sakhi-launch-film.mp4', 'site.css', 'theme.js',
+    apk, apk + '.sha256', 'Sakhi-launch-film.mp4',
+  ]) {
+    await cp(join(releases, path), join(out, path));
+  }
+  for (const path of [
+    'site.css', 'theme.js',
     'sakhi-story.js', 'vendor/gsap.min.js', 'vendor/ScrollTrigger.min.js', 'vendor/three.min.js',
     'assets/screens', 'assets/motion/end-frame-light.png',
     'assets/motion/design/app-icon-rounded.png', 'assets/motion/design/app-icon-1024.png',
   ]) {
-    await cp(join(root, path), join(out, path), { recursive: true });
+    await cp(join(web, path), join(out, path), { recursive: true });
   }
   await buildDocs(join(out, 'docs-html'));
 }

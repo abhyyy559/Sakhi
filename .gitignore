@@ -46,6 +46,6 @@ node_modules/
 .vercel
 .env*
 
-# Static site output is rebuilt from the root sources and Markdown.
+# Static site output is rebuilt from web/ sources and Markdown.
 /public/
 /docs-html/

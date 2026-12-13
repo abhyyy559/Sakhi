@@ -5,7 +5,7 @@
 # that app/android/app/build.gradle.kts reads (SAKHI_KEYSTORE_PATH etc.).
 # Prints the arm64 SHA-256 at the end.
 #
-# After running: update the SHA in index.html + apk.html, run `npm run vercel-build`,
+# After running: update the SHA in web/index.html + web/apk.html, run `npm run vercel-build`,
 # commit, push, deploy.
 $ErrorActionPreference = 'Stop'
 
@@ -29,9 +29,9 @@ try {
     $arm64Code = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
     if ($arm64Code -ne 0) { throw 'arm64 build failed' }
-    Copy-Item 'build/app/outputs/flutter-apk/app-release.apk' (Join-Path $root 'Sakhi-release-arm64.apk') -Force
-    $sha = (Get-FileHash (Join-Path $root 'Sakhi-release-arm64.apk') -Algorithm SHA256).Hash
-    [IO.File]::WriteAllText((Join-Path $root 'Sakhi-release-arm64.apk.sha256'), "$sha  Sakhi-release-arm64.apk`n")
+    Copy-Item 'build/app/outputs/flutter-apk/app-release.apk' (Join-Path $root 'releases/Sakhi-release-arm64.apk') -Force
+    $sha = (Get-FileHash (Join-Path $root 'releases/Sakhi-release-arm64.apk') -Algorithm SHA256).Hash
+    [IO.File]::WriteAllText((Join-Path $root 'releases/Sakhi-release-arm64.apk.sha256'), "$sha  Sakhi-release-arm64.apk`n")
     Write-Host "arm64 SHA-256: $sha"
 
     $ErrorActionPreference = 'Continue'
@@ -39,8 +39,8 @@ try {
     $universalCode = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
     if ($universalCode -ne 0) { throw 'universal build failed' }
-    Copy-Item 'build/app/outputs/flutter-apk/app-release.apk' (Join-Path $root 'Sakhi-release-universal.apk') -Force
-    Write-Host 'Done. Next: update SHA in index.html/apk.html, npm run vercel-build, commit+push, deploy.'
+    Copy-Item 'build/app/outputs/flutter-apk/app-release.apk' (Join-Path $root 'releases/Sakhi-release-universal.apk') -Force
+    Write-Host 'Done. Next: update SHA in web/index.html/web/apk.html, npm run vercel-build, commit+push, deploy.'
 } finally {
     Pop-Location
 }

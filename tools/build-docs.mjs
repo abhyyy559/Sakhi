@@ -25,7 +25,7 @@ async function walk(dir) {
   const files = [];
   for (const e of entries) {
     const p = join(dir, e.name);
-    if (e.isDirectory()) files.push(...(await walk(p)));
+    if (e.isDirectory() && e.name !== 'history') files.push(...(await walk(p)));
     else if (e.name.toLowerCase().endsWith('.md')) files.push(p);
   }
   return files;
@@ -224,7 +224,7 @@ export async function buildDocs(OUT) {
   }
 
   // stylesheet + shared assets
-  if (existsSync(join(ROOT, 'site.css'))) await copyFile(join(ROOT, 'site.css'), join(OUT, 'site.css'));
+  if (existsSync(join(ROOT, 'web/site.css'))) await copyFile(join(ROOT, 'web/site.css'), join(OUT, 'site.css'));
   await copyAssets(join(ROOT, 'research'), join(OUT, 'research'));
   await copyFile(join(ROOT, 'LICENSE'), join(OUT, 'LICENSE'));
   await writeFile(join(OUT, 'sitemap.xml'),
