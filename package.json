@@ -10,16 +10,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/abhyyy559/Sakhi.git"
+    "url": "git+https://github.com/abhiramkudikala/Sakhi.git"
   },
   "keywords": [],
   "author": "",
   "license": "MIT",
   "type": "commonjs",
   "bugs": {
-    "url": "https://github.com/abhyyy559/Sakhi/issues"
+    "url": "https://github.com/abhiramkudikala/Sakhi/issues"
   },
-  "homepage": "https://github.com/abhyyy559/Sakhi#readme",
+  "homepage": "https://github.com/abhiramkudikala/Sakhi#readme",
   "dependencies": {
     "marked": "^12.0.2"
   },

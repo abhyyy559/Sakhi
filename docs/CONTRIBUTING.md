@@ -39,7 +39,7 @@ font or rasterisation stacks can produce pixel diffs that are not real regressio
 ### First run
 
 ```bash
-git clone https://github.com/abhyyy559/Sakhi.git
+git clone https://github.com/abhiramkudikala/Sakhi.git
 cd Sakhi/app
 flutter pub get
 dart run build_runner build

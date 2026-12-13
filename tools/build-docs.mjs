@@ -161,7 +161,7 @@ ${sidebar(nav, currentOutRel)}
 <div class="docs-scrim" data-docs-scrim aria-hidden="true"></div>
 <article class="doc">
 ${body}
-<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced and honest, not proof of efficacy. Local-first; no cloud by default. <a href="/docs-html/README.html">All docs</a> · <a href="https://github.com/abhyyy559/Sakhi" target="_blank" rel="noopener">Source</a></div>
+<div class="doc-note"><b>Not medical.</b> Sakhi is not a medical device; no diagnosis, treatment, screening, or guarantee. Research and docs are sourced and honest, not proof of efficacy. Local-first; no cloud by default. <a href="/docs-html/README.html">All docs</a> · <a href="https://github.com/abhiramkudikala/Sakhi" target="_blank" rel="noopener">Source</a></div>
 </article></div>
 <footer class="wrap"><span>Sakhi · working title · MIT · Android + iOS</span><span><a href="${HOME}">Home</a> · <a href="/docs-html/README.html">Docs</a></span></footer>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script><script>try{mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});}catch(e){}</script>

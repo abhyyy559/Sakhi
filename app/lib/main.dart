@@ -105,9 +105,8 @@ class _SakhiAppState extends ConsumerState<SakhiApp> {
         home: const BootstrapSplash(),
       );
     }
-    // The brand intro runs once, only in release builds. Debug/profile and
-    // widget tests go straight to the app so automation stays deterministic.
-    if (splashEnabled && !_splashDone) {
+    // Exercise the same launch sequence in review and release builds.
+    if (!_splashDone) {
       return MaterialApp(
         theme: buildAppTheme(),
         darkTheme: buildDarkAppTheme(),

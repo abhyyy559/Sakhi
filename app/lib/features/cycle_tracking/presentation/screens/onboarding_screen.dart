@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import 'package:sakhi/core/branding/brand_intro.dart';
+import 'package:sakhi/core/utils/clock.dart';
 import 'package:sakhi/core/notifications/reminder_providers.dart';
 import 'package:sakhi/core/routing/app_router.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
@@ -20,6 +22,7 @@ import 'package:sakhi/motion/motion.dart';
 
 part 'onboarding/permissions.dart';
 part 'onboarding/questions.dart';
+part 'onboarding/role_reveal.dart';
 
 Color get _roseTint => SakhiColors.primaryTint;
 const _softBeige = Color(0xFFF4E9E2);
@@ -133,7 +136,20 @@ class OnboardingScreen extends ConsumerStatefulWidget {
   ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
+class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
+    with SingleTickerProviderStateMixin {
+  late final _reveal = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+  bool _ready = false;
+
+  @override
+  void dispose() {
+    _reveal.dispose();
+    super.dispose();
+  }
+
   int _page = 0;
   bool _saving = false;
   DateTime? _lastPeriodStart;
@@ -155,7 +171,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   Future<void> _pick() async {
-    final now = today();
+    final now = dateOnly(ref.read(nowProvider));
     final picked = await showDatePicker(
       context: context,
       initialDate: _lastPeriodStart ?? now,
@@ -190,12 +206,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       await roles.saveIdentity(_identity);
       if (!mounted) return;
       ref.invalidate(ageRangeProvider);
+      if (!MediaQuery.disableAnimationsOf(context)) {
+        setState(() => _ready = true);
+        await _reveal.forward(from: 0).orCancel;
+        if (!mounted) return;
+      }
       // The router observes completion and chooses the role's landing page.
       await completion.complete();
+    } on TickerCanceled {
+      // The enclosing session was closed before navigation.
+      return;
     } on CycleLogException catch (e) {
       if (mounted) {
         setState(() {
           _saving = false;
+          _ready = false;
           _problem = e.message;
         });
       }
@@ -203,6 +228,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       if (mounted) {
         setState(() {
           _saving = false;
+          _ready = false;
           _problem = 'Setup could not finish. Please try again.';
         });
       }
@@ -319,7 +345,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       ),
                     ),
                   Expanded(
-                    child: _saving
+                    child: _ready
+                        ? _RoleReveal(role: _role!, animation: _reveal)
+                        : _saving
                         ? Center(
                             child: Column(
                               mainAxisSize: MainAxisSize.min,

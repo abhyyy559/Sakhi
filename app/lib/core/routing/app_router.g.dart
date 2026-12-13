@@ -48,7 +48,7 @@ final class OnboardingStateProvider
   OnboardingState create() => OnboardingState();
 }
 
-String _$onboardingStateHash() => r'ff0c09af4eba232fefa2a71541ae58ecbe85e1c1';
+String _$onboardingStateHash() => r'09e30b88a604d74c6f907ca6fa9b0b06018a7e1d';
 
 /// Whether the user has completed onboarding, persisted across launches.
 ///

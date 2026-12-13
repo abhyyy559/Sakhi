@@ -1,12 +1,9 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/phase_colors.dart';
 import '../../features/cycle_tracking/domain/cycle_phase.dart';
-
-bool get splashEnabled => kReleaseMode;
 
 /// Four coloured arcs resolve into the open ring and dot of the app icon.
 /// No decoder, network, asset initialization or fake progress timer.
@@ -42,19 +39,28 @@ class _BrandIntroState extends State<BrandIntro> {
             tween: Tween(begin: 0, end: 1),
             curve: Curves.easeOutCubic,
             onEnd: _finish,
-            builder: (context, progress, _) => CustomPaint(
-              size: const Size.square(110),
-              painter: _Orbit(
-                progress,
-                Theme.of(context).colorScheme.onSurface,
-                Theme.of(context).scaffoldBackgroundColor,
-              ),
-            ),
+            builder: (context, progress, _) => BrandMark(progress: progress),
           ),
         ),
       ),
     );
   }
+}
+
+/// A single motif shared by the launch and role confirmation transitions.
+class BrandMark extends StatelessWidget {
+  const BrandMark({super.key, required this.progress});
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: const Size.square(110),
+    painter: _Orbit(
+      progress,
+      Theme.of(context).colorScheme.onSurface,
+      Theme.of(context).scaffoldBackgroundColor,
+    ),
+  );
 }
 
 class _Orbit extends CustomPainter {
@@ -88,5 +94,6 @@ class _Orbit extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Orbit old) => old.progress != progress || old.ink != ink;
+  bool shouldRepaint(_Orbit old) =>
+      old.progress != progress || old.ink != ink || old.paper != paper;
 }

@@ -19,6 +19,22 @@ void main() {
     expect(label(18), '3 days ago');
   });
 
+  testWidgets('the animated launch reaches the dashboard callback once', (
+    tester,
+  ) async {
+    var completed = 0;
+    await tester.pumpWidget(
+      MaterialApp(home: BrandIntro(onDone: () => completed++)),
+    );
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.byType(BrandMark), findsOneWidget);
+    expect(completed, 0);
+    await tester.pumpAndSettle();
+    expect(completed, 1);
+    await tester.pump(const Duration(seconds: 2));
+    expect(completed, 1);
+  });
+
   testWidgets(
     'the reduced-motion launch exits once without initializing a decoder',
     (tester) async {

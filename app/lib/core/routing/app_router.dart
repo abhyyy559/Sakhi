@@ -44,7 +44,9 @@ class OnboardingState extends _$OnboardingState {
 
   Future<void> complete() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_prefsKey, true);
+    if (!await prefs.setBool(_prefsKey, true)) {
+      throw StateError('Setup could not be saved.');
+    }
     state = const AsyncData(true);
   }
 }

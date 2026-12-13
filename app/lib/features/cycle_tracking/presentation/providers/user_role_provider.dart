@@ -29,7 +29,9 @@ class UserRoleState extends _$UserRoleState {
   /// Switch role — tracker, supporter, or explorer. Always writable.
   Future<void> setRole(UserRole role) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_rolePrefsKey, role.toStorage());
+    if (!await prefs.setString(_rolePrefsKey, role.toStorage())) {
+      throw StateError('The selected role could not be saved.');
+    }
     state = AsyncData(role);
   }
 
@@ -40,10 +42,9 @@ class UserRoleState extends _$UserRoleState {
 
   Future<void> saveIdentity(GenderIdentity? identity) async {
     final prefs = await SharedPreferences.getInstance();
-    if (identity == null) {
-      await prefs.remove(_identityPrefsKey);
-    } else {
-      await prefs.setString(_identityPrefsKey, identity.toStorage());
-    }
+    final saved = identity == null
+        ? await prefs.remove(_identityPrefsKey)
+        : await prefs.setString(_identityPrefsKey, identity.toStorage());
+    if (!saved) throw StateError('The profile choice could not be saved.');
   }
 }

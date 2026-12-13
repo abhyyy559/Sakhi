@@ -3,8 +3,8 @@
 The evidence below records the earlier review branch. See the [current feature checks](FEATURE_CHECKS.md) for the redesigned app and site.
 
 **13 December 2026 · Hold production distribution.** Initial baseline
-`3498fc4`, including the later homepage revision `e72eb01` from `main`. Changes are in [pull request 1](https://github.com/abhyyy559/Sakhi/pull/1).
-See the [current build checks](https://github.com/abhyyy559/Sakhi/pull/1/checks)
+`3498fc4`, including the later homepage revision `e72eb01` from `main`. Changes are in [pull request 1](https://github.com/abhiramkudikala/Sakhi/pull/1).
+See the [current build checks](https://github.com/abhiramkudikala/Sakhi/pull/1/checks)
 for the exact revision under review.
 
 The public download is still the earlier Android 0.1.0+1 binary. Its checksum

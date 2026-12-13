@@ -32,6 +32,7 @@ void main() {
     double scale = 1,
     String role = 'tracker',
     bool setup = false,
+    bool reducedMotion = true,
     bool dark = false,
   }) async {
     tester.view.physicalSize = Size(width, 800);
@@ -75,7 +76,7 @@ void main() {
           routerConfig: router,
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(
-              disableAnimations: true,
+              disableAnimations: reducedMotion,
               textScaler: TextScaler.linear(scale),
             ),
             child: child!,
@@ -86,6 +87,53 @@ void main() {
     await tester.pumpAndSettle();
     return container;
   }
+
+  testWidgets(
+    'a tracker must confirm the date and the transition saves only one entry',
+    (tester) async {
+      final container = await start(tester, setup: true, reducedMotion: false);
+      await reachPermissions(tester);
+      await choose(tester, 'Not now');
+      await choose(tester, 'Choose a date');
+      await choose(tester, 'Cancel');
+      expect(
+        await container.read(cycleRepositoryProvider).getCycles(),
+        isEmpty,
+      );
+      await choose(tester, 'Choose a date');
+      await choose(tester, 'OK');
+      final button = find.text('Begin tracking');
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.tap(button);
+      for (
+        var i = 0;
+        i < 12 && find.text('Your calendar is ready').evaluate().isEmpty;
+        i++
+      ) {
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      expect(find.text('Your calendar is ready'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      final cycles = await container.read(cycleRepositoryProvider).getCycles();
+      expect(cycles.single.startDate, DateTime(2026, 4, 5));
+    },
+  );
+
+  testWidgets('skipping a selected date leaves tracking history empty', (
+    tester,
+  ) async {
+    final container = await start(tester, setup: true);
+    await reachPermissions(tester);
+    await choose(tester, 'Not now');
+    await choose(tester, 'Choose a date');
+    await choose(tester, 'OK');
+    await choose(tester, 'Add a date later');
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(await container.read(cycleRepositoryProvider).getCycles(), isEmpty);
+  });
 
   testWidgets('empty-date setup and explorer journey never invent a cycle', (
     tester,

@@ -19,7 +19,7 @@ Dates are estimates. They cannot establish whether ovulation occurred. Do not us
 Use Flutter 3.47.6, Java 17 and a configured Android SDK for the mobile project. An iOS build needs Xcode on macOS. Install Poppler for the optional PDF assertions.
 
 ```sh
-git clone https://github.com/abhyyy559/Sakhi.git
+git clone https://github.com/abhiramkudikala/Sakhi.git
 cd Sakhi/app
 flutter pub get --enforce-lockfile
 flutter analyze --no-pub

@@ -63,7 +63,7 @@ final class UserRoleStateProvider
   UserRoleState create() => UserRoleState();
 }
 
-String _$userRoleStateHash() => r'4a4d4b76ad301c7b1c94525a41a0b9d82913bb23';
+String _$userRoleStateHash() => r'a03bf445aa900584e2cee3668c05c7d10b84eb34';
 
 /// The user's chosen role, persisted on-device in [SharedPreferences].
 ///
