@@ -61,7 +61,6 @@ dependencies:
   # Motion system (design package): Lottie rewards + optional sound.
   lottie: ^3.1.0
   audioplayers: ^6.0.0
-  video_player: ^2.14.1
 
   # Health Connect (Android) / HealthKit (iOS) wrapper. Used READ-ONLY:
   # steps, sleep, hydration, exercise are imported as display-only context
@@ -87,10 +86,22 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces_400Regular.ttf
+        - asset: assets/fonts/Fraunces_400Regular_Italic.ttf
+          style: italic
+        - asset: assets/fonts/Fraunces_700Bold.ttf
+          weight: 700
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter_400Regular.ttf
+        - asset: assets/fonts/Inter_700Bold.ttf
+          weight: 700
   assets:
     - assets/lottie/
     - assets/sfx/
-    - assets/video/
     - assets/brand/
 
 # The sqlite3 native library is bundled via Dart build hooks. Selecting the

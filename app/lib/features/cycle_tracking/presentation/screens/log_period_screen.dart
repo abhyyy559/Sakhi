@@ -1,5 +1,8 @@
 import 'dart:math' as math;
 
+import '../providers/home_providers.dart';
+import '../widgets/load_failure.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,8 +35,7 @@ Color _ink(BuildContext context) =>
 Color _muted(BuildContext context) =>
     _isDark(context) ? const Color(0xFFB0B0B0) : Redesign.muted;
 
-Color _paper(BuildContext context) =>
-    _isDark(context) ? Colors.black : Redesign.paper;
+Color _paper(BuildContext context) => Redesign.paper;
 
 /// Premium daily log screen: period flow, mood, energy, sleep, symptoms, notes.
 ///
@@ -60,6 +62,8 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
   ];
 
   bool _saving = false;
+  bool _loading = true;
+  bool _readError = false;
   int? _mood;
   int? _energy;
   double? _sleepHours;
@@ -73,7 +77,9 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
   void initState() {
     super.initState();
     _notesController = TextEditingController();
-    _seedFromDatabase();
+    if (!dateOnly(widget.date).isAfter(dateOnly(ref.read(nowProvider)))) {
+      _seedFromDatabase();
+    }
   }
 
   @override
@@ -84,57 +90,50 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
 
   /// One-time read of any existing log for [widget.date] to pre-fill the form.
   Future<void> _seedFromDatabase() async {
-    final repo = ref.read(dailyLogRepositoryProvider);
-    final log = await repo.getLogForDate(widget.date);
-    if (!mounted) return;
-    setState(() {
-      _mood = log?.mood;
-      _energy = log?.energy;
-      _sleepHours = log?.sleepHours;
-      _notesController.text = log?.notes ?? '';
-    });
-    if (log != null) {
-      final symptoms = await repo.getSymptomsForLog(log.id);
+    try {
+      final repo = ref.read(dailyLogRepositoryProvider);
+      final log = await repo.getLogForDate(widget.date);
+      final symptoms = log == null
+          ? const <Symptom>[]
+          : await repo.getSymptomsForLog(log.id);
       if (!mounted) return;
       setState(() {
+        _mood = log?.mood?.clamp(1, 5);
+        _energy = log?.energy?.clamp(1, 5);
+        _sleepHours = log?.sleepHours?.clamp(0.0, 24.0);
+        _notesController.text = log?.notes ?? '';
         for (final s in symptoms) {
           _symptoms[s.symptomType] = s.severity;
         }
+        _loading = false;
+        _readError = false;
       });
+    } catch (_) {
+      if (mounted) setState(() => _readError = true);
     }
   }
 
   Future<void> _save() async {
-    if (_saving) return;
+    if (_loading ||
+        _saving ||
+        dateOnly(widget.date).isAfter(dateOnly(ref.read(nowProvider)))) {
+      return;
+    }
     setState(() => _saving = true);
     try {
       final repo = ref.read(dailyLogRepositoryProvider);
       final notes = _notesController.text.trim();
       // A future date can arrive via /log?date=…; a check-in is never future.
       final now = dateOnly(ref.read(nowProvider));
-      final date = dateOnly(widget.date); // future days are loggable
-      final log = await repo.upsertLog(
+      final date = dateOnly(widget.date);
+      await repo.saveCheckIn(
         date,
         mood: _mood,
         energy: _energy,
         sleepHours: _sleepHours,
         notes: notes.isEmpty ? null : notes,
-        clearNotes: notes.isEmpty,
+        symptoms: _symptoms,
       );
-
-      // Sync the symptom set: remove deselected, add/update selected.
-      final existing = await repo.getSymptomsForLog(log.id);
-      final existingMap = {for (final s in existing) s.symptomType: s.severity};
-      for (final type in existingMap.keys) {
-        if (!_symptoms.containsKey(type)) {
-          await repo.removeSymptom(log.id, type);
-        }
-      }
-      for (final entry in _symptoms.entries) {
-        if (existingMap[entry.key] != entry.value) {
-          await repo.addSymptom(log.id, entry.key, entry.value);
-        }
-      }
 
       // Checked in for today: today's log nudge has done its job.
       if (isSameDay(date, now)) {
@@ -167,6 +166,15 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
       await SakhiRewards.play(context, Reward.logSaved);
       if (!mounted) return;
       if (context.canPop()) context.pop();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not save. Your edits are still here. Try again.',
+          ),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -204,7 +212,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
             children: [
               Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
               SizedBox(width: 10),
-              Text('Period logged. Take care of yourself.'),
+              Expanded(child: Text('Period logged. Take care of yourself.')),
             ],
           ),
           behavior: SnackBarBehavior.floating,
@@ -226,8 +234,9 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not log period: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not log period. Please try again.')),
+      );
     }
   }
 
@@ -269,7 +278,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
             children: [
               Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
               SizedBox(width: 10),
-              Text('Period log deleted.'),
+              Expanded(child: Text('Period log deleted.')),
             ],
           ),
           behavior: SnackBarBehavior.floating,
@@ -283,7 +292,9 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not delete period log: $e')),
+        SnackBar(
+          content: Text('Could not delete period log. Please try again.'),
+        ),
       );
     }
   }
@@ -291,7 +302,8 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
   Future<void> _endPeriod(Cycle cycle) async {
     try {
       final now = dateOnly(ref.read(nowProvider));
-      final end = widget.date.isAfter(now) ? now : dateOnly(widget.date);
+      if (dateOnly(widget.date).isAfter(now)) return;
+      final end = dateOnly(widget.date);
       await ref.read(cycleRepositoryProvider).endCycle(cycle.id, end);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -300,7 +312,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
             children: [
               Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
               SizedBox(width: 10),
-              Text('Period ended and logged.'),
+              Expanded(child: Text('Period ended and logged.')),
             ],
           ),
           behavior: SnackBarBehavior.floating,
@@ -313,8 +325,9 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not end period: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not end period. Please try again.')),
+      );
     }
   }
 
@@ -381,9 +394,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Redesign.rose,
-              ),
+              style: FilledButton.styleFrom(backgroundColor: Redesign.rose),
               onPressed: () async {
                 final ok = await CustomSymptoms.add(controller.text);
                 if (!context.mounted) return;
@@ -429,9 +440,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
             child: const Text('Keep it'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Redesign.roseDark,
-            ),
+            style: FilledButton.styleFrom(backgroundColor: Redesign.roseDark),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Remove'),
           ),
@@ -448,6 +457,47 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
   @override
   Widget build(BuildContext context) {
     final today = dateOnly(ref.watch(nowProvider));
+    if (dateOnly(widget.date).isAfter(today)) {
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.calendar_today_outlined,
+                    size: 44,
+                    color: SakhiColors.accentText,
+                  ),
+                  const SizedBox(height: 20),
+                  const SakhiDisplay('Not yet', size: 34),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'You can log today or an earlier day. Future dates are for estimates only.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 24),
+                  SakhiPrimaryButton(
+                    label: 'Back to today',
+                    onPressed: () => context.go('/log'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    if (_readError) {
+      return Scaffold(
+        body: LoadFailure(subject: 'check-in', retry: _seedFromDatabase),
+      );
+    }
+    if (_loading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     return Scaffold(
       backgroundColor: _paper(context),
       body: SafeArea(
@@ -470,15 +520,17 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    spacing: 18,
+                    runSpacing: 4,
+                    alignment: WrapAlignment.spaceBetween,
                     children: [
                       _SectionLabel('Mood'),
                       Text(
                         _mood == null
                             ? 'Not logged'
                             : _moodOptions[_mood! - 1].$3,
-                        style: serifDisplay(22, color: _ink(context)),
+                        style: TextStyle(fontSize: 14, color: _muted(context)),
                       ),
                     ],
                   ),
@@ -505,8 +557,10 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    spacing: 18,
+                    runSpacing: 4,
+                    alignment: WrapAlignment.spaceBetween,
                     children: [
                       _SectionLabel('Energy'),
                       Text(
@@ -520,7 +574,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
                                 'High',
                                 'Wired',
                               ][_energy!],
-                        style: serifDisplay(22, color: _ink(context)),
+                        style: TextStyle(fontSize: 14, color: _muted(context)),
                       ),
                     ],
                   ),
@@ -537,21 +591,33 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                  Wrap(
+                    spacing: 18,
+                    runSpacing: 4,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       _SectionLabel('Sleep'),
+                      if (_sleepHours != null)
+                        IconButton(
+                          tooltip: 'Clear sleep',
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => setState(() => _sleepHours = null),
+                        ),
                       Text(
-                        '${(_sleepHours ?? 7).toStringAsFixed(1)} h',
-                        style: serifDisplay(38, color: _ink(context)),
+                        _sleepHours == null
+                            ? 'Not logged'
+                            : '${_sleepHours!.toStringAsFixed(1)} h',
+                        style: TextStyle(fontSize: 14, color: _muted(context)),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   SliderTheme(
                     data: SliderTheme.of(context).copyWith(
-                      activeTrackColor: Redesign.lavender,
+                      activeTrackColor: _sleepHours == null
+                          ? Redesign.hairline
+                          : Redesign.lavender,
                       inactiveTrackColor: Redesign.hairline,
                       thumbColor: Redesign.lavender,
                       overlayColor: Redesign.lavender.withValues(alpha: 0.14),
@@ -563,8 +629,8 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
                     child: Slider(
                       value: _sleepHours ?? 7,
                       min: 0,
-                      max: 12,
-                      divisions: 24,
+                      max: 24,
+                      divisions: 48,
                       label: '${(_sleepHours ?? 7).toStringAsFixed(1)} h',
                       onChanged: (v) => setState(() => _sleepHours = v),
                     ),
@@ -668,6 +734,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
   Color _phaseAccentFor(Cycle? cycle, DateTime date) {
     if (cycle != null && !dateOnly(date).isBefore(dateOnly(cycle.startDate))) {
       return phaseForDay(
+        cycleLength: ref.read(forecastProvider)?.length,
         cycleStart: dateOnly(cycle.startDate),
         date: dateOnly(date),
         periodLengthDays: periodLengthForSpan(
@@ -691,9 +758,12 @@ class _DateHeader extends ConsumerWidget {
     final today = dateOnly(ref.watch(nowProvider));
     CyclePhase? phase;
     int? dayNum;
-    if (cycle != null && !dateOnly(date).isBefore(dateOnly(cycle.startDate))) {
+    if (cycle != null &&
+        ref.watch(forecastProvider) != null &&
+        !dateOnly(date).isBefore(dateOnly(cycle.startDate))) {
       dayNum = daysBetween(cycle.startDate, date) + 1;
       phase = phaseForDay(
+        cycleLength: ref.watch(forecastProvider)?.length,
         cycleStart: dateOnly(cycle.startDate),
         date: dateOnly(date),
         periodLengthDays: periodLengthForSpan(
@@ -825,44 +895,13 @@ class _PeriodSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final today = dateOnly(ref.watch(nowProvider));
-    // Future days are for check-ins only. Offering "Log period start" here
-    // would either be rejected or (worse, as it used to) silently start a
-    // cycle today and reset Home to Day 1.
-    if (dateOnly(date).isAfter(today)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.event_available_rounded,
-                size: 18,
-                color: Redesign.rose,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Future date — check-in only',
-                  style: TextStyle(fontSize: 15, color: _ink(context)),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'You can log mood, symptoms and notes for this day. A period can '
-            'only start today or earlier, so start/end controls stay hidden '
-            'here. Today is ${DateFormat('MMM d').format(today)}.',
-            style: TextStyle(fontSize: 13, height: 1.45, color: _muted(context)),
-          ),
-        ],
-      );
-    }
-
     final cycleAsync = ref.watch(latestCycleStreamProvider);
     return cycleAsync.when(
       data: (cycle) {
-        final active = cycle != null && cycle.endDate == null;
+        final active =
+            cycle != null &&
+            cycle.endDate == null &&
+            !dateOnly(date).isBefore(dateOnly(cycle.startDate));
         if (active) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -960,7 +999,7 @@ class _PeriodSection extends ConsumerWidget {
           child: CircularProgressIndicator(),
         ),
       ),
-      error: (e, _) => Text('Could not load cycles: $e'),
+      error: (e, _) => Text('Could not load cycles. Please try again.'),
     );
   }
 }
@@ -1393,6 +1432,7 @@ class _SaveBar extends StatelessWidget {
                 borderRadius: BorderRadius.circular(30),
               ),
               textStyle: const TextStyle(
+                fontFamily: 'Inter',
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
               ),

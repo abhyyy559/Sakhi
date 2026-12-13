@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
+
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
 
@@ -160,22 +162,24 @@ class PartnerSummaryInput {
     required int avgCycleLength,
     required List<DateTime> currentPeriodDates,
     DateTime? predictedNext,
+    bool predictionsPaused = false,
     DateTime? now,
   }) {
     final today = dateOnly(now ?? DateTime.now());
-    if (latestPeriodStart == null) {
+    if (latestPeriodStart == null ||
+        predictionsPaused ||
+        dateOnly(latestPeriodStart).isAfter(today)) {
       return PartnerSummaryInput(generatedAt: today);
     }
     final start = dateOnly(latestPeriodStart);
     final next = predictedNext != null
         ? dateOnly(predictedNext)
-        : start.add(Duration(days: avgCycleLength));
+        : calendarOffset(start, avgCycleLength.clamp(1, 90));
     final fertile = predictedFertileWindow(
       periodStart: start,
       cycleLength: avgCycleLength,
     );
-    final ovulationOffset = (avgCycleLength - 14).clamp(0, 1 << 30);
-    final ovulation = start.add(Duration(days: ovulationOffset));
+    final ovulation = calendarOffset(start, ovulationOffset(avgCycleLength));
     return PartnerSummaryInput(
       nextPeriodStart: next,
       dueInDays: daysBetween(today, next),
@@ -188,8 +192,8 @@ class PartnerSummaryInput {
       fertileStart: dateOnly(fertile.start),
       fertileEnd: dateOnly(fertile.end),
       ovulationDay: dateOnly(ovulation),
-      pmsStart: next.subtract(const Duration(days: 5)),
-      pmsEnd: next.subtract(const Duration(days: 1)),
+      pmsStart: calendarOffset(next, -5),
+      pmsEnd: calendarOffset(next, -1),
       generatedAt: today,
     );
   }

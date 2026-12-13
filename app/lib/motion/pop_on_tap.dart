@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'feedback.dart';
 import 'motion_tokens.dart';
 
@@ -17,19 +18,25 @@ class _PopOnTapState extends State<PopOnTap> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _down = true),
-      onTapCancel: () => setState(() => _down = false),
-      onTapUp: (_) {
-        setState(() => _down = false);
-        SakhiFeedback.light();
-        widget.onTap();
-      },
-      child: AnimatedScale(
-        scale: _down ? 0.96 : 1,
-        duration: SakhiMotion.quick,
-        curve: SakhiMotion.signature,
-        child: widget.child,
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTap: () {
+          setState(() => _down = false);
+          SakhiFeedback.light();
+          widget.onTap();
+        },
+        child: AnimatedScale(
+          scale: _down ? 0.96 : 1,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : SakhiMotion.quick,
+          curve: SakhiMotion.signature,
+          child: widget.child,
+        ),
       ),
     );
   }

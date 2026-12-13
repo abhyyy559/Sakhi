@@ -15,6 +15,8 @@ import 'package:sakhi/features/cycle_tracking/presentation/screens/onboarding_sc
 import 'package:sakhi/features/partner_mode/presentation/screens/partner_screen.dart';
 import 'package:sakhi/features/settings/presentation/settings_screen.dart';
 
+import 'onboarding_steps.dart';
+
 /// Role-based onboarding: storage, the Q1/Q2 onboarding pages, the
 /// settings role switch (with its safety copy), and the router's
 /// supporter route guard.
@@ -134,14 +136,46 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
     }
 
-    Future<void> dragOnce(WidgetTester tester) async {
-      await tester.drag(find.byType(PageView), const Offset(-540, 0));
+    testWidgets('flings, repeat taps and back cannot skip choices', (
+      tester,
+    ) async {
+      await pumpOnboarding(tester);
+      await tester.fling(find.byType(Scaffold), const Offset(-520, 0), 1800);
       await tester.pumpAndSettle();
-    }
+      await tester.tap(find.text('Get started'));
+      await tester.tap(find.text('Get started'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tracking my own cycle'), findsOneWidget);
+      await tester.fling(find.byType(Scaffold), const Offset(-520, 0), 1800);
+      await tester.pumpAndSettle();
+      expect(find.text('How do you\nidentify?'), findsNothing);
+      await choose(tester, 'Tracking my own cycle');
+      await choose(tester, 'Continue');
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue'))
+            .onPressed,
+        isNull,
+      );
+      await tester.drag(find.byType(Scaffold), const Offset(520, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Woman'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Tracking my own cycle'), findsOneWidget);
+    });
+
+    testWidgets('explorer needs no date or cycle', (tester) async {
+      await pumpOnboarding(tester);
+      await reachPermissions(tester, role: 'Just looking around');
+      await choose(tester, 'Not now');
+      expect(find.text('Start exploring'), findsOneWidget);
+      expect(find.text('Begin tracking'), findsNothing);
+    });
 
     testWidgets('role page renders options and gates Continue', (tester) async {
       await pumpOnboarding(tester);
-      await dragOnce(tester); // welcome -> role
+      await choose(tester, 'Get started');
 
       expect(find.text('What brings you\nto Sakhi?'), findsOneWidget);
       expect(find.text('Tracking my own cycle'), findsOneWidget);
@@ -169,7 +203,7 @@ void main() {
       tester,
     ) async {
       await pumpOnboarding(tester);
-      await dragOnce(tester); // welcome -> role
+      await choose(tester, 'Get started');
       await tester.tap(find.text('Supporting someone I trust'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
@@ -180,11 +214,8 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
       await tester.pumpAndSettle();
 
-      // privacy -> permissions -> supporter done (swipe past each).
-      await dragOnce(tester);
-      await dragOnce(tester);
-      await dragOnce(tester);
-
+      await choose(tester, 'Continue');
+      await choose(tester, 'Not now');
       expect(find.text('Ready when\nthey are.'), findsOneWidget);
       expect(find.text('Get started'), findsOneWidget);
       // No cycle-creation UI on the supporter path.
@@ -194,7 +225,7 @@ void main() {
 
     testWidgets('tracker path still ends on the date page', (tester) async {
       await pumpOnboarding(tester);
-      await dragOnce(tester); // welcome -> role
+      await choose(tester, 'Get started');
       await tester.tap(find.text('Tracking my own cycle'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
@@ -204,12 +235,19 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
       await tester.pumpAndSettle();
 
-      await dragOnce(tester); // privacy
-      await dragOnce(tester); // permissions
-      await dragOnce(tester); // date
-
+      await choose(tester, 'Continue');
+      await choose(tester, 'Not now');
       expect(find.text('When did your\nlast period start?'), findsOneWidget);
       expect(find.text('Begin tracking'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Begin tracking'),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(find.text('Add a date later'), findsOneWidget);
     });
   });
 
@@ -239,9 +277,11 @@ void main() {
       expect(find.text('Your role'), findsOneWidget);
       expect(find.text('Supporting someone I trust'), findsOneWidget);
     });
-    testWidgets('settings has a role switch that opens the picker', (tester) async {
+    testWidgets('settings has a role switch that opens the picker', (
+      tester,
+    ) async {
       await setPrefs(role: 'tracker');
-    
+
       await pumpSettings(tester);
       await tester.scrollUntilVisible(find.text('Your role'), 300);
       expect(find.text('Your role'), findsOneWidget);

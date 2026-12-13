@@ -22,7 +22,7 @@ Color get _roseTint => SakhiColors.primaryTint;
 const _mintSoft = Color(0xFFE7F2EA);
 
 TextStyle _serif(double size) => TextStyle(
-  fontFamily: 'Georgia',
+  fontFamily: 'Fraunces',
   fontFamilyFallback: const ['serif'],
   fontSize: size,
   fontWeight: FontWeight.w600,
@@ -68,10 +68,7 @@ Future<bool?> showStopSharingDialog(BuildContext context) {
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(
               'Keep sharing',
-              style: TextStyle(
-                color: inkNow(),
-                fontWeight: FontWeight.w700,
-              ),
+              style: TextStyle(color: inkNow(), fontWeight: FontWeight.w700),
             ),
           ),
           FilledButton(
@@ -83,6 +80,7 @@ Future<bool?> showStopSharingDialog(BuildContext context) {
                 borderRadius: BorderRadius.circular(999),
               ),
               textStyle: const TextStyle(
+                fontFamily: 'Inter',
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
@@ -118,17 +116,17 @@ class PartnerScreen extends ConsumerWidget {
         actions: const [QuickExitButton()],
       ),
       body: SafeArea(
-        child: connection == null
+        child: connection == null || role == UserRole.supporter
             ? _landing(context, theme, ref)
             : _dashboard(context, theme, ref, connection),
       ),
       // Every role gets the tab bar: supporters see Partner · Settings;
-      // trackers see the full five-tab bar with Partner selected, so the
+      // trackers see the full six-tab bar with Partner selected, so the
       // Partner tab is never a dead end (go_router replaces the stack, so
       // without this the system back button would exit the app).
       bottomNavigationBar: role == null
           ? null
-          : SakhiNavBar(currentIndex: role == UserRole.supporter ? 0 : 4),
+          : SakhiNavBar(currentIndex: role == UserRole.supporter ? 0 : 5),
     );
   }
 
@@ -143,12 +141,7 @@ class PartnerScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Partner', style: _serif(38)),
-          const SizedBox(height: 6),
-          Text(
-            'See what someone shares with you.',
-            style: TextStyle(fontSize: 16, color: mutedNow()),
-          ),
+          Text('See what someone shares with you.', style: _serif(30)),
           const SizedBox(height: 20),
           const Center(child: _PairIllustration()),
           const SizedBox(height: 20),
@@ -175,7 +168,7 @@ class PartnerScreen extends ConsumerWidget {
               ),
               padding: const EdgeInsets.symmetric(vertical: 16),
             ),
-            onPressed: () => context.push('/partner/setup'),
+            onPressed: () => context.push('/partner/view'),
             child: const Text('Connect to someone'),
           ),
         ],
@@ -194,8 +187,6 @@ class PartnerScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Partner', style: _serif(38)),
-          const SizedBox(height: 6),
           Text(
             'Who can see your cycle.',
             style: TextStyle(fontSize: 16, color: mutedNow()),
@@ -260,11 +251,7 @@ class PartnerScreen extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                Icon(
-                  Icons.wifi_outlined,
-                  size: 20,
-                  color: Color(0xFF4F7A63),
-                ),
+                Icon(Icons.wifi_outlined, size: 20, color: Color(0xFF4F7A63)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -295,6 +282,7 @@ class PartnerScreen extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       textStyle: const TextStyle(
+                        fontFamily: 'Inter',
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
@@ -316,6 +304,7 @@ class PartnerScreen extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       textStyle: const TextStyle(
+                        fontFamily: 'Inter',
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
@@ -343,11 +332,7 @@ class PartnerScreen extends ConsumerWidget {
               ),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.lock_outline,
-                    size: 20,
-                    color: Redesign.rose,
-                  ),
+                  Icon(Icons.lock_outline, size: 20, color: Redesign.rose),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -371,20 +356,12 @@ class PartnerScreen extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.check_circle_outline,
-            size: 18,
-            color: Color(0xFF4F7A63),
-          ),
+          Icon(Icons.check_circle_outline, size: 18, color: Color(0xFF4F7A63)),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               text,
-              style: TextStyle(
-                fontSize: 14,
-                height: 1.45,
-                color: inkNow(),
-              ),
+              style: TextStyle(fontSize: 14, height: 1.45, color: inkNow()),
             ),
           ),
         ],
@@ -459,10 +436,7 @@ class PartnerScreen extends ConsumerWidget {
                     const SizedBox(height: 3),
                     Text(
                       '$scopeLabel · ${expiryCountdown(connection.expiresAt)}',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: mutedNow(),
-                      ),
+                      style: TextStyle(fontSize: 13, color: mutedNow()),
                     ),
                   ],
                 ),
@@ -503,8 +477,7 @@ class PartnerScreen extends ConsumerWidget {
                 'Sync now',
                 SakhiColors.primary,
                 Colors.white,
-                () =>
-                    context.push('/partner/pair?connectionId=${connection.id}'),
+                () => context.push('/partner/pair', extra: connection.id),
               ),
               _smallPill(
                 'Change expiry',
@@ -606,11 +579,7 @@ class PartnerScreen extends ConsumerWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      _auditIcon(e.eventType),
-                      size: 18,
-                      color: mutedNow(),
-                    ),
+                    Icon(_auditIcon(e.eventType), size: 18, color: mutedNow()),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -618,18 +587,12 @@ class PartnerScreen extends ConsumerWidget {
                         children: [
                           Text(
                             e.detail,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: inkNow(),
-                            ),
+                            style: TextStyle(fontSize: 14, color: inkNow()),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             _relative(e.createdAt),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: mutedNow(),
-                            ),
+                            style: TextStyle(fontSize: 12, color: mutedNow()),
                           ),
                         ],
                       ),

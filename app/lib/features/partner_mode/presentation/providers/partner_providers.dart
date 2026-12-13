@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:sakhi/core/utils/date_utils.dart';
+import 'package:sakhi/core/utils/clock.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
@@ -21,16 +22,20 @@ PartnerSummaryInput partnerSummaryInput(Ref ref) {
   // The owner's own prediction — the partner summary must never contradict
   // what the owner sees on Home.
   final predictedNext = ref.watch(nextPeriodEtaProvider);
-  if (latest == null) return PartnerSummaryInput();
+  if (latest == null || predictedNext == null) return PartnerSummaryInput();
   final start = dateOnly(latest.startDate);
-  final today = dateOnly(DateTime.now());
+  final today = dateOnly(ref.watch(nowProvider));
   final end = latest.endDate == null
-      ? (today.isBefore(start.add(const Duration(days: 9)))
+      ? (today.isBefore(calendarOffset(start, 9))
             ? today
-            : start.add(const Duration(days: 9)))
+            : calendarOffset(start, 9))
       : dateOnly(latest.endDate!);
   final periodDates = <DateTime>[];
-  for (var d = start; !d.isAfter(end); d = d.add(const Duration(days: 1))) {
+  for (
+    var d = start;
+    !d.isAfter(end) && !d.isAfter(today);
+    d = calendarOffset(d, 1)
+  ) {
     periodDates.add(d);
     if (periodDates.length >= 10) break;
   }

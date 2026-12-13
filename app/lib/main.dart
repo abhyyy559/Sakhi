@@ -1,10 +1,13 @@
+import 'dart:async';
+
+import 'package:sakhi/core/utils/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:sakhi/core/branding/loading_logo.dart';
 import 'package:sakhi/core/branding/sakhi_wordmark.dart';
-import 'package:sakhi/core/branding/splash_video.dart';
+import 'package:sakhi/core/branding/brand_intro.dart';
 import 'package:sakhi/core/database/database_provider.dart';
 import 'package:sakhi/core/dev/dev_seed.dart';
 import 'package:sakhi/core/database/encrypted_database.dart';
@@ -67,14 +70,48 @@ class SakhiApp extends ConsumerStatefulWidget {
   ConsumerState<SakhiApp> createState() => _SakhiAppState();
 }
 
-class _SakhiAppState extends ConsumerState<SakhiApp> {
+class _SakhiAppState extends ConsumerState<SakhiApp>
+    with WidgetsBindingObserver {
+  Timer? _rollover;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _schedule();
+  }
+
+  void _schedule() {
+    _rollover?.cancel();
+    final now = DateTime.now();
+    final midnight = DateTime(now.year, now.month, now.day + 1);
+    _rollover = Timer(midnight.difference(now), _refreshClock);
+  }
+
+  void _refreshClock() {
+    ref.invalidate(nowProvider);
+    _schedule();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshClock();
+  }
+
+  @override
+  void dispose() {
+    _rollover?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
   bool _splashDone = false;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: appThemeController,
-        builder: (context, _) => _buildApp(context),
-      );
+    listenable: appThemeController,
+    builder: (context, _) => _buildApp(context),
+  );
 
   Widget _buildApp(BuildContext context) {
     final ref = this.ref;
@@ -91,7 +128,7 @@ class _SakhiAppState extends ConsumerState<SakhiApp> {
         home: const BootstrapSplash(),
       );
     }
-    // The brand film runs once, only in release builds. Debug/profile and
+    // The brand intro runs once, only in release builds. Debug/profile and
     // widget tests go straight to the app so automation stays deterministic.
     if (splashEnabled && !_splashDone) {
       return MaterialApp(
@@ -99,12 +136,10 @@ class _SakhiAppState extends ConsumerState<SakhiApp> {
         darkTheme: buildDarkAppTheme(),
         themeMode: appThemeController.mode,
         debugShowCheckedModeBanner: false,
-        home: SplashVideoScreen(
-          onDone: () => setState(() => _splashDone = true),
-        ),
+        home: BrandIntro(onDone: () => setState(() => _splashDone = true)),
       );
     }
-     return bootstrap.when(
+    return bootstrap.when(
       data: (_) {
         final router = ref.watch(appRouterProvider);
         // Keeps the on-device reminder schedule in sync with cycle data:

@@ -19,7 +19,7 @@ const _progressIdle = Color(0xFFE7D9D2);
 const _mintInk = Color(0xFF4F7A63);
 
 TextStyle _heading(double size) => TextStyle(
-  fontFamily: 'Georgia',
+  fontFamily: 'Fraunces',
   fontFamilyFallback: ['serif'],
   fontSize: size,
   fontWeight: FontWeight.w600,
@@ -61,7 +61,11 @@ Widget _pillButton(
       foregroundColor: Colors.white,
       disabledBackgroundColor: Redesign.rose.withValues(alpha: 0.35),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-      textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+      textStyle: const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+      ),
       elevation: 0,
     ),
     onPressed: onPressed,
@@ -159,11 +163,11 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
         connectionCode: PairingCrypto.newManualCode(),
       );
       if (!mounted) return;
-      context.pushReplacement('/partner/pair?connectionId=$id');
+      context.pushReplacement('/partner/pair', extra: id);
     } catch (e) {
       setState(() {
         _creating = false;
-        _error = e is StateError ? e.message : 'Could not start sharing: $e';
+        _error = 'Could not start sharing. Please try again.';
       });
     }
   }
@@ -182,7 +186,7 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
         title: Text(
           'Share with someone you trust',
           style: TextStyle(
-            fontFamily: 'Georgia',
+            fontFamily: 'Fraunces',
             fontFamilyFallback: ['serif'],
             fontSize: 20,
             fontWeight: FontWeight.w600,
@@ -351,7 +355,7 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
         Text(
           'Choose what they see',
           style: TextStyle(
-            fontFamily: 'Georgia',
+            fontFamily: 'Fraunces',
             fontFamilyFallback: ['serif'],
             fontSize: 34,
             fontWeight: FontWeight.w600,

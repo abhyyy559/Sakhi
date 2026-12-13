@@ -8,12 +8,12 @@ import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_p
 /// Shared bottom navigation, role-aware.
 ///
 /// Tabs per role:
-/// - tracker: Home · Calendar · Log · Insights · Partner (indices 0–4)
-/// - explorer: Home · Calendar · Log · Insights (indices 0–3, no Partner tab)
+/// - tracker: Today · Calendar · Log · Insights · Learn · Partner (indices 0–5)
+/// - explorer: Today · Calendar · Log · Insights · Learn (indices 0–4, no Partner tab)
 /// - supporter: Partner · Settings (indices 0–1)
 ///
 /// Screens pass their own index; tapping navigates via go_router. Tracker
-/// and explorer share the first four indices, so existing tab screens need
+/// and explorer share the first five indices, so existing tab screens need
 /// no changes when the explorer role hides the Partner tab.
 class SakhiNavBar extends ConsumerWidget {
   const SakhiNavBar({super.key, required this.currentIndex});
@@ -27,6 +27,12 @@ class SakhiNavBar extends ConsumerWidget {
     final selected = currentIndex.clamp(0, tabs.length - 1);
     return NavigationBar(
       selectedIndex: selected,
+      height: 72,
+      labelBehavior:
+          (MediaQuery.sizeOf(context).width / tabs.length < 60 ||
+              MediaQuery.textScalerOf(context).scale(12) > 15)
+          ? NavigationDestinationLabelBehavior.onlyShowSelected
+          : NavigationDestinationLabelBehavior.alwaysShow,
       onDestinationSelected: (index) {
         if (index != selected) context.go(tabs[index].route);
       },
@@ -35,6 +41,7 @@ class SakhiNavBar extends ConsumerWidget {
           NavigationDestination(
             icon: Icon(tab.icon),
             selectedIcon: Icon(tab.selectedIcon),
+            tooltip: tab.label,
             label: tab.label,
           ),
       ],
@@ -53,7 +60,7 @@ class _NavTab {
 
 const _homeTab = _NavTab(
   '/home',
-  'Home',
+  'Today',
   Icons.home_outlined,
   Icons.home_rounded,
 );
@@ -74,6 +81,12 @@ const _insightsTab = _NavTab(
   'Insights',
   Icons.bar_chart_outlined,
   Icons.bar_chart_rounded,
+);
+const _learnTab = _NavTab(
+  '/learn',
+  'Learn',
+  Icons.auto_stories_outlined,
+  Icons.auto_stories_rounded,
 );
 const _partnerTab = _NavTab(
   '/partner',
@@ -96,8 +109,15 @@ List<_NavTab> _tabsFor(UserRole role) {
       return const [_partnerTab, _settingsTab];
     case UserRole.explorer:
       // Full tracker, no partner prompts: the Partner tab is hidden.
-      return const [_homeTab, _calendarTab, _logTab, _insightsTab];
+      return const [_homeTab, _calendarTab, _logTab, _insightsTab, _learnTab];
     case UserRole.tracker:
-      return const [_homeTab, _calendarTab, _logTab, _insightsTab, _partnerTab];
+      return const [
+        _homeTab,
+        _calendarTab,
+        _logTab,
+        _insightsTab,
+        _learnTab,
+        _partnerTab,
+      ];
   }
 }

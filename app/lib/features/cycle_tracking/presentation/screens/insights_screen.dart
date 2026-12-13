@@ -1,5 +1,8 @@
 import 'dart:io';
 
+import '../widgets/load_failure.dart';
+import '../providers/home_providers.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -42,8 +45,7 @@ Color _ink(BuildContext context) =>
 Color _muted(BuildContext context) =>
     _isDark(context) ? const Color(0xFFB0B0B0) : Redesign.muted;
 
-Color _paper(BuildContext context) =>
-    _isDark(context) ? Colors.black : Redesign.paper;
+Color _paper(BuildContext context) => Redesign.paper;
 
 BoxDecoration _card(BuildContext context) =>
     _isDark(context) ? Redesign.darkCard : Redesign.card;
@@ -53,14 +55,16 @@ BoxDecoration _card(BuildContext context) =>
 /// Manual [FutureProvider] (not `@riverpod`) — build_runner is not being
 /// re-run for this change; see the manual-provider note in
 /// cycle_repository.dart for why drift-type codegen is avoided.
-final symptomCountsProvider = FutureProvider<Map<String, int>>((ref) async {
-  final dao = ref.watch(appDatabaseProvider).dailyLogDao;
-  final symptoms = await dao.getAllSymptoms();
-  final counts = <String, int>{};
-  for (final s in symptoms) {
-    counts[s.symptomType] = (counts[s.symptomType] ?? 0) + 1;
-  }
-  return counts;
+final symptomCountsProvider = StreamProvider<Map<String, int>>((ref) {
+  return ref.watch(appDatabaseProvider).dailyLogDao.watchAllSymptoms().map((
+    symptoms,
+  ) {
+    final counts = <String, int>{};
+    for (final s in symptoms) {
+      counts[s.symptomType] = (counts[s.symptomType] ?? 0) + 1;
+    }
+    return counts;
+  });
 });
 
 /// Every daily check-in, used only to find the most recent one (for the
@@ -86,7 +90,8 @@ class InsightsScreen extends ConsumerWidget {
         child: cyclesAsync.when(
           data: (cycles) => _InsightsBody(cycles: cycles),
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('Could not load data: $e')),
+          error: (_, _) =>
+              LoadFailure(retry: () => ref.invalidate(cyclesStreamProvider)),
         ),
       ),
       bottomNavigationBar: const SakhiNavBar(currentIndex: 3),
@@ -110,8 +115,7 @@ class _InsightsBody extends ConsumerWidget {
     final stats = CycleStats.from(sortedAsc);
     final counts =
         ref.watch(symptomCountsProvider).value ?? const <String, int>{};
-    final logs =
-        ref.watch(allDailyLogsProvider).value ?? const <DailyLog>[];
+    final logs = ref.watch(allDailyLogsProvider).value ?? const <DailyLog>[];
     DateTime? lastLog;
     for (final log in logs) {
       if (lastLog == null || log.date.isAfter(lastLog)) lastLog = log.date;
@@ -137,16 +141,26 @@ class _InsightsBody extends ConsumerWidget {
           style: TextStyle(fontSize: 13, height: 1.4, color: _muted(context)),
         ),
         const SizedBox(height: 18),
-        const DailyPlanSection(),
-        const SizedBox(height: 18),
+
         if (feed.top != null) _InsightHero(insight: feed.top!),
         const SizedBox(height: 12),
-        for (final insight in feed.insights.skip(1)) ...[
-          _InsightCard(insight: insight),
-          const SizedBox(height: 10),
-        ],
+        if (feed.insights.length > 1)
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: Text('More patterns (${feed.insights.length - 1})'),
+            children: [
+              for (final insight in feed.insights.skip(1))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _InsightCard(insight: insight),
+                ),
+            ],
+          ),
+
         const SizedBox(height: 6),
         _StatsGrid(stats: stats),
+        const SizedBox(height: 16),
+        const DailyPlanSection(),
         const SizedBox(height: 20),
         const _EchoTeaser(),
         const SizedBox(height: 20),
@@ -154,7 +168,7 @@ class _InsightsBody extends ConsumerWidget {
         const SizedBox(height: 20),
         const _ImportedHealthCard(),
         const SizedBox(height: 20),
-        _HormoneStrip(cycles: sortedAsc),
+        const _HormoneStrip(),
         const SizedBox(height: 20),
         // Irregular-cycle flags (or the keep-logging / adolescent note).
         // This is the ONLY surface flags appear on — never notifications,
@@ -205,7 +219,11 @@ class _InsightHero extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(_categoryIcon(insight.category), size: 16, color: Redesign.rose),
+              Icon(
+                _categoryIcon(insight.category),
+                size: 16,
+                color: Redesign.rose,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -224,12 +242,19 @@ class _InsightHero extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             insight.title,
-            style: serifDisplay(27, color: _ink(context)).copyWith(height: 1.12),
+            style: serifDisplay(
+              27,
+              color: _ink(context),
+            ).copyWith(height: 1.12),
           ),
           const SizedBox(height: 10),
           Text(
             insight.body,
-            style: TextStyle(fontSize: 14, height: 1.55, color: _muted(context)),
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.55,
+              color: _muted(context),
+            ),
           ),
           const SizedBox(height: 14),
           _EvidenceLine(text: insight.evidence),
@@ -429,7 +454,8 @@ class _ImportedHealthCard extends ConsumerWidget {
           exerciseMinutes: ctx.exercise.isEmpty
               ? null
               : ctx.exercise.fold<double>(0, (a, e) => a + e.minutes),
-          sourceLabel: ctx.steps?.sourceLabel ??
+          sourceLabel:
+              ctx.steps?.sourceLabel ??
               ctx.sleep?.sourceLabel ??
               ctx.hydration?.sourceLabel,
         );
@@ -441,30 +467,51 @@ class _ImportedHealthCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(children: [
-                const Icon(Icons.sync_alt_rounded, size: 18, color: Redesign.rose),
-                const SizedBox(width: 8),
-                Text('Imported (read-only)',
-                    style: serifDisplay(18, color: _ink(context))),
-              ]),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final l in lines)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: Redesign.rose.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(l,
-                        style: TextStyle(fontSize: 12, color: _ink(context))),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.sync_alt_rounded,
+                    size: 18,
+                    color: Redesign.rose,
                   ),
-              ]),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Imported (read-only)',
+                    style: serifDisplay(18, color: _ink(context)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final l in lines)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Redesign.rose.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        l,
+                        style: TextStyle(fontSize: 12, color: _ink(context)),
+                      ),
+                    ),
+                ],
+              ),
               const SizedBox(height: 8),
               Text(
                 ImportedHealthSummary.notMedical +
                     (s.sourceLabel == null ? '' : ' · from ${s.sourceLabel}'),
-                style: TextStyle(fontSize: 11, height: 1.4, color: _muted(context)),
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1.4,
+                  color: _muted(context),
+                ),
               ),
               const SizedBox(height: 10),
               Text(
@@ -496,7 +543,8 @@ class _WellnessTeaser extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Move with your cycle. General movement ideas, not medical advice.',
+      label:
+          'Move with your cycle. General movement ideas, not medical advice.',
       child: PopOnTap(
         onTap: () => context.push('/wellness'),
         child: Container(
@@ -689,29 +737,11 @@ class _StatCard extends StatelessWidget {
 ///
 /// Static bundled content — tapping opens the full phase card for the
 /// user's current phase. Free, on-device, no personal data involved.
-class _HormoneStrip extends StatelessWidget {
-  const _HormoneStrip({required this.cycles});
-
-  /// Ascending by start date; non-empty (only rendered with data).
-  final List<Cycle> cycles;
-
+class _HormoneStrip extends ConsumerWidget {
+  const _HormoneStrip();
   @override
-  Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final latest = cycles.last;
-    final phase = phaseForDay(
-      // Use the newest logged start so this card cannot name a phase that
-      // contradicts Home and Calendar.
-      cycleStart: dateOnly(latest.startDate),
-      date: today,
-      // Respect the user's own logged bleed length (e.g. a 2-day period)
-      // instead of always painting days 1“5.
-      periodLengthDays: periodLengthForSpan(
-        PeriodSpan(start: latest.startDate, end: latest.endDate),
-      ),
-    );
-
+  Widget build(BuildContext context, WidgetRef ref) {
+    final phase = ref.watch(currentPhaseProvider) ?? CyclePhase.menstrual;
     return Semantics(
       button: true,
       label: 'Hormones across a typical cycle. Learn how hormones typically shift.',
@@ -941,9 +971,9 @@ class _SymptomPatternsCard extends ConsumerWidget {
                   for (final entry in top)
                     _SymptomBar(
                       label: displaySymptomLabel(
-                            entry.key,
-                            customLabel: CustomSymptoms.labelFor(entry.key),
-                          ),
+                        entry.key,
+                        customLabel: CustomSymptoms.labelFor(entry.key),
+                      ),
                       count: entry.value,
                       fraction: max == 0 ? 0 : entry.value / max,
                     ),
@@ -956,7 +986,7 @@ class _SymptomPatternsCard extends ConsumerWidget {
                 child: CircularProgressIndicator(),
               ),
             ),
-            error: (e, _) => Text('Could not load symptoms: $e'),
+            error: (e, _) => Text('Could not load symptoms. Please try again.'),
           ),
         ],
       ),
@@ -1204,6 +1234,7 @@ class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
                   borderRadius: BorderRadius.circular(30),
                 ),
                 textStyle: const TextStyle(
+                  fontFamily: 'Inter',
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
@@ -1265,7 +1296,7 @@ class _EchoTeaser extends StatelessWidget {
                     Text(
                       'Cycle Echo',
                       style: TextStyle(
-                        fontFamily: 'Georgia',
+                        fontFamily: 'Fraunces',
                         fontSize: 22,
                         fontWeight: FontWeight.w600,
                         color: _ink(context),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:sakhi/core/database/app_database.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
 import 'package:sakhi/core/utils/clock.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
@@ -27,7 +28,8 @@ final dailyPlanProvider = Provider<DailyPlan>((ref) {
   final feedback = ref.watch(planFeedbackProvider);
   final imported = ref.watch(healthConnectDayContextProvider(today)).value;
 
-  if (cycles.isEmpty) {
+  final forecast = ref.watch(forecastProvider);
+  if (cycles.isEmpty || !health.ready) {
     return DailyPlan(
       summary:
           'No period logged yet. The plan starts general and becomes yours '
@@ -79,7 +81,7 @@ final dailyPlanProvider = Provider<DailyPlan>((ref) {
 
   final sortedAsc = List<Cycle>.from(cycles)
     ..sort((a, b) => a.startDate.compareTo(b.startDate));
-  final latest = sortedAsc.last;
+  final latest = ref.watch(latestDisplayCycleProvider).value ?? sortedAsc.last;
   final day = daysBetween(latest.startDate, today) + 1;
   final periodLength = periodLengthForSpan(
     PeriodSpan(start: latest.startDate, end: latest.endDate),
@@ -87,17 +89,19 @@ final dailyPlanProvider = Provider<DailyPlan>((ref) {
   final phase = phaseForDay(
     cycleStart: latest.startDate,
     date: today,
-    periodLengthDays: periodLength,
+    cycleLength: forecast?.length,
+    periodLengthDays: periodLength ?? forecast?.bleedDays,
   );
 
   // Symptoms that belong to a log from the last three calendar days.
-  final cutoff = today.subtract(const Duration(days: 2));
+  final cutoff = calendarOffset(today, -2);
   final dateByLogId = <int, DateTime>{
     for (final l in logs) l.id: dateOnly(l.date),
   };
   final recentSymptoms = <String>{
     for (final s in symptoms)
       if (dateByLogId[s.dailyLogId] != null &&
+          !dateByLogId[s.dailyLogId]!.isAfter(today) &&
           !dateByLogId[s.dailyLogId]!.isBefore(cutoff))
         s.symptomType,
   };

@@ -1,3 +1,11 @@
+import 'visual_harness.dart';
+
+import 'package:sakhi/features/cycle_tracking/data/repositories/daily_log_repository.dart';
+import 'package:sakhi/features/learn/presentation/learn_screen.dart';
+import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/screens/insights_screen.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/screens/echo_screen.dart';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -28,6 +36,8 @@ import 'package:sakhi/features/partner_mode/presentation/screens/partner_screen.
 import 'package:sakhi/features/partner_mode/presentation/widgets/mirror_preview.dart';
 import 'package:sakhi/features/settings/presentation/settings_screen.dart';
 
+import 'onboarding_steps.dart';
+
 /// Renders each Sakhi screen at phone size and saves PNG screenshots.
 /// Run with: flutter test test/screenshots_test.dart
 void main() {
@@ -37,8 +47,9 @@ void main() {
   final fixedNow = DateTime(2026, 9, 25, 10, 30);
   final nowOverride = nowProvider.overrideWithValue(fixedNow);
 
-  setUpAll(() {
+  setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    await loadVisualFonts();
 
     // SharedPreferences has no platform implementation in unit tests.
     SharedPreferences.setMockInitialValues({});
@@ -82,7 +93,7 @@ void main() {
   });
 
   Future<void> snap(WidgetTester tester, String name, Widget screen) async {
-    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.physicalSize = const Size(780, 1688);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
 
@@ -96,7 +107,15 @@ void main() {
         ),
       ),
     );
-    await tester.pump(const Duration(milliseconds: 500));
+    if (name == 'onboarding' || name == 'home_empty') {
+      await tester.runAsync(
+        () => precacheImage(
+          const AssetImage('assets/brand/sakhi.webp'),
+          tester.element(find.byType(Scaffold).first),
+        ),
+      );
+    }
+    await tester.pumpAndSettle();
 
     await expectLater(
       find.byType(MaterialApp),
@@ -104,12 +123,67 @@ void main() {
     );
   }
 
+  final previews = <String, Widget>{
+    'home': const HomeScreen(),
+    'learn': const LearnScreen(),
+    'calendar_seeded': const CalendarScreen(),
+    'insights': const InsightsScreen(),
+    'partner': const PartnerScreen(),
+    'echo': const EchoScreen(),
+    'hormones': const PhaseHormoneScreen(initialPhase: CyclePhase.follicular),
+  };
+  for (final entry in previews.entries) {
+    testWidgets('preview: ${entry.key}', (tester) async {
+      tester.view.physicalSize = const Size(780, 1688);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final repo = CycleRepository(db.cycleDao);
+      for (final ago in [97, 68, 40, 10]) {
+        final start = DateTime(
+          fixedNow.year,
+          fixedNow.month,
+          fixedNow.day - ago,
+        );
+        final id = await repo.addCycle(startDate: start);
+        await repo.endCycle(id, start.add(const Duration(days: 3)));
+        for (final day in [0, 2, 5, 9]) {
+          final date = start.add(Duration(days: day));
+          await DailyLogRepository(db.dailyLogDao).saveCheckIn(
+            date,
+            mood: day < 3 ? 2 : 4,
+            energy: day < 3 ? 2 : 5,
+            sleepHours: day < 3 ? 6 : 8,
+            symptoms: {if (day < 3) 'cramps': 2},
+          );
+        }
+      }
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [nowOverride, appDatabaseProvider.overrideWithValue(db)],
+          child: MaterialApp(
+            theme: buildAppTheme(),
+            debugShowCheckedModeBanner: false,
+            home: entry.value,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('screenshots/${entry.key}.png'),
+      );
+    });
+  }
+
   testWidgets('screenshot: onboarding', (tester) async {
     await snap(tester, 'onboarding', const OnboardingScreen());
   });
 
   testWidgets('screenshot: onboarding role page', (tester) async {
-    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.physicalSize = const Size(780, 1688);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
 
@@ -125,9 +199,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
 
-    // Drag exactly one page width at a time: welcome -> role.
-    await tester.drag(find.byType(PageView), const Offset(-540, 0));
-    await tester.pumpAndSettle();
+    await choose(tester, 'Get started');
 
     await expectLater(
       find.byType(MaterialApp),
@@ -136,7 +208,7 @@ void main() {
   });
 
   testWidgets('screenshot: onboarding identity page', (tester) async {
-    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.physicalSize = const Size(780, 1688);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
 
@@ -152,11 +224,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
 
-    // welcome -> role -> identity.
-    await tester.drag(find.byType(PageView), const Offset(-540, 0));
-    await tester.pumpAndSettle();
-    await tester.drag(find.byType(PageView), const Offset(-540, 0));
-    await tester.pumpAndSettle();
+    await reachIdentity(tester);
 
     await expectLater(
       find.byType(MaterialApp),
@@ -165,7 +233,7 @@ void main() {
   });
 
   testWidgets('screenshot: onboarding permissions page', (tester) async {
-    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.physicalSize = const Size(780, 1688);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
 
@@ -181,17 +249,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
 
-    // Drag exactly one page width at a time:
-    // welcome -> role -> identity -> privacy -> permissions.
-    // (A fling's velocity can skip pages; a drag moves precisely one.)
-    for (var i = 0; i < 4; i++) {
-      await tester.drag(find.byType(PageView), const Offset(-540, 0));
-      await tester.pumpAndSettle();
-    }
-    // The Health Connect opt-in resolves its availability asynchronously;
-    // give that future one more frame turn so the golden is deterministic
-    // regardless of how much the isolate was loaded beforehand.
-    await tester.pump(const Duration(milliseconds: 500));
+    await reachPermissions(tester);
 
     await expectLater(
       find.byType(MaterialApp),

@@ -55,7 +55,7 @@ final class CurrentCycleDayProvider
   }
 }
 
-String _$currentCycleDayHash() => r'8d000704dcc49677cb6f1d8d91a145334ba0e8b1';
+String _$currentCycleDayHash() => r'53210563946b7942900422d74c9c1f7ddc791231';
 
 /// The current cycle phase, derived from the latest cycle start.
 /// Null when no cycle is logged yet.
@@ -104,31 +104,19 @@ final class CurrentPhaseProvider
   }
 }
 
-String _$currentPhaseHash() => r'41522e5661a22c9e842f8ec5a3b641295d3223b5';
+String _$currentPhaseHash() => r'bcc6197ea7b2afc6a4f53eb66ad19b124fff25a3';
 
 /// Predicted next period start (date-only), or null when no cycle logged.
-///
-/// Baseline-aware: with too few logged intervals the ETA falls back to the
-/// user's own onboarding answer, not 28 — so the ETA and the fertile
-/// window (anchored to [averageCycleLengthValue]) can never disagree.
 
 @ProviderFor(nextPeriodEta)
 final nextPeriodEtaProvider = NextPeriodEtaProvider._();
 
 /// Predicted next period start (date-only), or null when no cycle logged.
-///
-/// Baseline-aware: with too few logged intervals the ETA falls back to the
-/// user's own onboarding answer, not 28 — so the ETA and the fertile
-/// window (anchored to [averageCycleLengthValue]) can never disagree.
 
 final class NextPeriodEtaProvider
     extends $FunctionalProvider<DateTime?, DateTime?, DateTime?>
     with $Provider<DateTime?> {
   /// Predicted next period start (date-only), or null when no cycle logged.
-  ///
-  /// Baseline-aware: with too few logged intervals the ETA falls back to the
-  /// user's own onboarding answer, not 28 — so the ETA and the fertile
-  /// window (anchored to [averageCycleLengthValue]) can never disagree.
   NextPeriodEtaProvider._()
     : super(
         from: null,
@@ -162,22 +150,14 @@ final class NextPeriodEtaProvider
   }
 }
 
-String _$nextPeriodEtaHash() => r'4c4159330f1e7c129070a02af5972dc6823b841b';
-
-/// Average cycle length in days (last 3 intervals, fallback 28).
-/// Used for the home ring progress and predictions.
+String _$nextPeriodEtaHash() => r'86aae3564729813af7aef27c912ec39916192379';
 
 @ProviderFor(averageCycleLengthValue)
 final averageCycleLengthValueProvider = AverageCycleLengthValueProvider._();
 
-/// Average cycle length in days (last 3 intervals, fallback 28).
-/// Used for the home ring progress and predictions.
-
 final class AverageCycleLengthValueProvider
     extends $FunctionalProvider<int, int, int>
     with $Provider<int> {
-  /// Average cycle length in days (last 3 intervals, fallback 28).
-  /// Used for the home ring progress and predictions.
   AverageCycleLengthValueProvider._()
     : super(
         from: null,
@@ -212,4 +192,4 @@ final class AverageCycleLengthValueProvider
 }
 
 String _$averageCycleLengthValueHash() =>
-    r'29d4fd0523ec87e395f89901da7f024f85e819a9';
+    r'6ce293fb2c916df41f5d1c1fc3aa849a6fd1370e';

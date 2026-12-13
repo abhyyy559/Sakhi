@@ -287,7 +287,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                 Text(
                   'Enter your PIN',
                   style: TextStyle(
-                    fontFamily: 'Georgia',
+                    fontFamily: 'Fraunces',
                     fontFamilyFallback: const ['serif'],
                     fontSize: 26,
                     fontWeight: FontWeight.w600,
@@ -301,10 +301,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                     child: Text(
                       'Too many wrong PINs — try again in '
                       '${_lockoutRemainingSeconds}s',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Redesign.roseDark,
-                      ),
+                      style: TextStyle(fontSize: 14, color: Redesign.roseDark),
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -314,10 +311,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                     child: Text(
                       'Secure storage is unavailable. Use "Forgot PIN?" to '
                       'remove the lock with your device credential.',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Redesign.roseDark,
-                      ),
+                      style: TextStyle(fontSize: 13, color: Redesign.roseDark),
                       textAlign: TextAlign.center,
                     ),
                   ),

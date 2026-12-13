@@ -4,6 +4,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:sakhi/core/utils/date_utils.dart';
+import 'package:sakhi/core/utils/clock.dart';
+import 'package:sakhi/features/learn/presentation/learn_screen.dart';
+import 'package:sakhi/features/partner_mode/domain/pairing_crypto.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
@@ -93,8 +96,28 @@ GoRouter appRouter(Ref ref) {
       if (onOnboarding || path == '/boot') {
         return role == UserRole.supporter ? '/partner' : '/home';
       }
+      if (role == UserRole.explorer &&
+          (path == '/partner' || path.startsWith('/partner/'))) {
+        return '/home';
+      }
       if (role == UserRole.supporter && !_isSupporterRoute(path)) {
         return '/partner';
+      }
+      // Credentials only travel as in-memory extras from an explicit action.
+      if (path == '/partner/pair' &&
+          (state.extra is! int || (state.extra as int) <= 0)) {
+        return '/partner/setup';
+      }
+      if (path == '/partner/view/join') {
+        final args = state.extra;
+        if (args is! ({String host, int port, String code}) ||
+            args.host.trim().isEmpty ||
+            args.port < 1 ||
+            args.port > 65535 ||
+            args.code.length != 6 ||
+            !args.code.split('').every(PairingCrypto.codeAlphabet.contains)) {
+          return '/partner/view/manual';
+        }
       }
       return null;
     },
@@ -104,34 +127,54 @@ GoRouter appRouter(Ref ref) {
         path: '/onboarding',
         builder: (context, state) => const OnboardingScreen(),
       ),
-      GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
-      GoRoute(
-        path: '/log',
-        builder: (context, state) {
-          final dateParam = state.uri.queryParameters['date'];
-          final parsed = dateParam == null
-              ? null
-              : DateTime.tryParse(dateParam);
-          final date = dateOnly(parsed ?? today());
-          // ValueKey resets the form state when navigating between dates.
-          return LogPeriodScreen(
-            key: ValueKey(dateParam ?? 'today'),
-            date: date,
-          );
-        },
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => shell,
+        branches: [
+          for (final tab in <GoRoute>[
+            GoRoute(
+              path: '/home',
+              builder: (context, state) => const HomeScreen(),
+            ),
+            GoRoute(
+              path: '/log',
+              builder: (context, state) {
+                final dateParam = state.uri.queryParameters['date'];
+                final parsed = dateParam == null
+                    ? null
+                    : DateTime.tryParse(dateParam);
+                final date = dateOnly(parsed ?? ref.read(nowProvider));
+                // ValueKey resets the form state when navigating between dates.
+                return LogPeriodScreen(
+                  key: ValueKey(dateParam ?? 'today'),
+                  date: date,
+                );
+              },
+            ),
+            GoRoute(
+              path: '/calendar',
+              builder: (context, state) => const CalendarScreen(),
+            ),
+            GoRoute(
+              path: '/insights',
+              builder: (context, state) => const InsightsScreen(),
+            ),
+            GoRoute(
+              path: '/learn',
+              builder: (context, state) {
+                final phase = state.uri.queryParameters['phase'];
+                return LearnScreen(
+                  key: ValueKey(phase),
+                  initialPhase: CyclePhase.values
+                      .where((p) => p.name == phase)
+                      .firstOrNull,
+                );
+              },
+            ),
+          ])
+            StatefulShellBranch(routes: [tab]),
+        ],
       ),
-      GoRoute(
-        path: '/calendar',
-        builder: (context, state) => const CalendarScreen(),
-      ),
-      GoRoute(
-        path: '/insights',
-        builder: (context, state) => const InsightsScreen(),
-      ),
-      GoRoute(
-        path: '/echo',
-        builder: (context, state) => const EchoScreen(),
-      ),
+      GoRoute(path: '/echo', builder: (context, state) => const EchoScreen()),
       GoRoute(
         path: '/wellness',
         builder: (context, state) => const WellnessScreen(),
@@ -161,11 +204,7 @@ GoRouter appRouter(Ref ref) {
           GoRoute(
             path: 'pair',
             builder: (context, state) {
-              final id = int.tryParse(
-                state.uri.queryParameters['connectionId'] ?? '',
-              );
-              if (id == null) return const PartnerScreen();
-              return PartnerPairingScreen(connectionId: id);
+              return PartnerPairingScreen(connectionId: state.extra! as int);
             },
           ),
           GoRoute(
@@ -183,14 +222,13 @@ GoRouter appRouter(Ref ref) {
               GoRoute(
                 path: 'join',
                 builder: (context, state) {
-                  final q = state.uri.queryParameters;
-                  final port = int.tryParse(q['port'] ?? '');
-                  final host = q['host'];
-                  final code = q['code'];
-                  if (host == null || port == null || code == null) {
-                    return const PartnerScanScreen();
-                  }
-                  return PartnerJoinScreen(host: host, port: port, code: code);
+                  final args =
+                      state.extra! as ({String host, int port, String code});
+                  return PartnerJoinScreen(
+                    host: args.host,
+                    port: args.port,
+                    code: args.code,
+                  );
                 },
               ),
             ],
@@ -218,7 +256,8 @@ GoRouter appRouter(Ref ref) {
 /// and shows no tracking UI.
 bool _isSupporterRoute(String path) {
   return path == '/partner' ||
-      path.startsWith('/partner/') ||
+      path == '/partner/view' ||
+      path.startsWith('/partner/view/') ||
       path == '/settings';
 }
 

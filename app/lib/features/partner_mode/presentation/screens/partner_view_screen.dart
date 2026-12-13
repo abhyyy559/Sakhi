@@ -66,7 +66,7 @@ class PartnerViewScreen extends ConsumerWidget {
           Text(
             'Shared with you',
             style: TextStyle(
-              fontFamily: 'Georgia',
+              fontFamily: 'Fraunces',
               fontFamilyFallback: ['serif'],
               fontSize: 38,
               fontWeight: FontWeight.w600,
@@ -170,7 +170,7 @@ class TextStyleAwareTitle extends StatelessWidget {
     return Text(
       'Shared cycle',
       style: TextStyle(
-        fontFamily: 'Georgia',
+        fontFamily: 'Fraunces',
         fontFamilyFallback: ['serif'],
         fontSize: 19,
         fontWeight: FontWeight.w600,

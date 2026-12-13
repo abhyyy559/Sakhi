@@ -8,17 +8,17 @@ import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 /// Visual system for the 2026 redesign (the attached "core-redesign" artboards).
 ///
 /// One idea: warm paper, oversized serif numbers, generous space, and the
-/// four phase colours doing all the decoration. System fonts only — no
+/// four phase colours doing all the decoration. Bundled fonts only — no
 /// network fetches, so the app's zero-telemetry claim stays true.
 abstract final class Redesign {
   static Color get paper => SakhiColors.background;
   static Color get ink => SakhiColors.text;
   static Color get muted => SakhiColors.muted;
   static Color get hairline => SakhiColors.border;
-  static const rose = Color(0xFFB54A5E);
+  static const rose = Color(0xFFBE185D);
   static const roseDark = Color(0xFF8F3547);
-  static const night = Color(0xFF000000);
-  static const nightCard = Color(0xFF101010);
+  static const night = Color(0xFF151116);
+  static const nightCard = Color(0xFF211B20);
   static const mintSurface = Color(0xFFE7F2EA);
   static const lavender = Color(0xFF9B8EC4);
   static const coral = Color(0xFFE8A87C);
@@ -62,11 +62,11 @@ class SakhiDisplay extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text,
     style: TextStyle(
-      fontFamily: 'Georgia',
+      fontFamily: 'Fraunces',
       fontFamilyFallback: ['serif'],
       fontSize: size,
-      fontWeight: FontWeight.w600,
-      letterSpacing: -1.5,
+      fontWeight: FontWeight.w400,
+      letterSpacing: -1.0,
       height: height,
       color: color ?? SakhiColors.text,
     ),
@@ -110,15 +110,16 @@ class SakhiPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
-    height: 58,
     child: FilledButton(
       style: FilledButton.styleFrom(
         backgroundColor: color,
         foregroundColor: textColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(30),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        textStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
         ),
-        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
       ),
       onPressed: onPressed,
       child: Text(label),
@@ -185,15 +186,19 @@ class SakhiUpcomingRow extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: TextStyle(fontSize: 16, color: inkOf(context)),
+            style: TextStyle(fontSize: 14, color: inkOf(context)),
           ),
         ),
-        Text(
-          when,
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: Redesign.ink,
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            when,
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: Redesign.ink,
+            ),
           ),
         ),
       ],

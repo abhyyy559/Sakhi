@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:sakhi/core/utils/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -52,7 +53,9 @@ final latestCycleStreamProvider = StreamProvider<Cycle?>((ref) {
 /// surfaces (Home, Calendar, Insights, partner summary) must use the earliest
 /// start of that cluster or they disagree about the current cycle day.
 final latestDisplayCycleProvider = StreamProvider<Cycle?>((ref) {
-  return ref.watch(appDatabaseProvider).cycleDao.watchAll().map((cycles) {
+  final now = dateOnly(ref.watch(nowProvider));
+  return ref.watch(appDatabaseProvider).cycleDao.watchAll().map((rows) {
+    final cycles = rows.where((row) => !dateOnly(row.startDate).isAfter(now));
     if (cycles.isEmpty) return null;
     final sorted = List<Cycle>.from(cycles)
       ..sort((a, b) => a.startDate.compareTo(b.startDate));
@@ -88,7 +91,7 @@ class CycleRepository {
     required DateTime startDate,
     int? flowIntensity,
     String? notes,
-  }) async {
+  }) => _dao.atomic(() async {
     final day = normalizeDate(startDate);
     if (day.isAfter(normalizeDate(DateTime.now()))) {
       throw const CycleLogException(
@@ -104,6 +107,13 @@ class CycleRepository {
     for (final cycle in existing) {
       final other = normalizeDate(cycle.startDate);
       final signedGap = daysBetween(other, day);
+      if (signedGap >= minPeriodStartGapDays &&
+          cycle.endDate != null &&
+          !day.isAfter(dateOnly(cycle.endDate!))) {
+        throw const CycleLogException(
+          'This date overlaps a logged period. Check the previous end date.',
+        );
+      }
       if (signedGap.abs() >= minPeriodStartGapDays) continue;
       final gap = signedGap.abs();
       final days = gap == 1 ? '1 day' : '$gap days';
@@ -122,12 +132,12 @@ class CycleRepository {
         notes: Value(notes),
       ),
     );
-  }
+  });
 
   /// Marks a cycle as ended. Throws [StateError] if the id is unknown or
   /// [endDate] precedes the cycle's start (which would corrupt bleed stats
   /// with negative period lengths).
-  Future<void> endCycle(int id, DateTime endDate) async {
+  Future<void> endCycle(int id, DateTime endDate) => _dao.atomic(() async {
     final existing = await _dao.getById(id);
     if (existing == null) {
       throw StateError('Cannot end cycle $id: no such cycle.');
@@ -143,12 +153,21 @@ class CycleRepository {
         '(${normalizeDate(existing.startDate)}).',
       );
     }
+    if ((await _dao.getAll()).any(
+      (row) =>
+          row.startDate.isAfter(existing.startDate) &&
+          !normalizeDate(row.startDate).isAfter(end),
+    )) {
+      throw const CycleLogException(
+        'The end must be before the next period starts.',
+      );
+    }
     await _dao.replace(
       existing
           .copyWith(endDate: Value(end), updatedAt: DateTime.now())
           .toCompanion(false),
     );
-  }
+  });
 
   Future<void> deleteCycle(int id) => _dao.deleteById(id);
 }

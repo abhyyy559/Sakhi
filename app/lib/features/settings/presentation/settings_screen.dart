@@ -28,10 +28,9 @@ Color _inkOf(BuildContext c) => _isDark(c) ? Colors.white : Redesign.ink;
 Color _mutedOf(BuildContext c) =>
     _isDark(c) ? const Color(0xFFB0B0B0) : Redesign.muted;
 Color _paperOf(BuildContext c) => _isDark(c) ? Colors.black : Redesign.paper;
-Color _cardOf(BuildContext c) =>
-    _isDark(c) ? Redesign.nightCard : Colors.white;
+Color _cardOf(BuildContext c) => _isDark(c) ? Redesign.nightCard : Colors.white;
 TextStyle _serif(double size, {Color? color}) => TextStyle(
-  fontFamily: 'Georgia',
+  fontFamily: 'Fraunces',
   fontFamilyFallback: const ['serif'],
   fontSize: size,
   fontWeight: FontWeight.w600,
@@ -121,7 +120,8 @@ class SettingsScreen extends ConsumerWidget {
       body: lockAsync.when(
         data: (settings) => _SettingsBody(settings: settings),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Could not load settings: $e')),
+        error: (e, _) =>
+            Center(child: Text('Could not load settings. Please try again.')),
       ),
       // Supporters get the two-tab bar (Partner · Settings) with Settings
       // selected. For everyone else Settings stays outside the tab
@@ -260,16 +260,14 @@ class _SettingsBody extends ConsumerWidget {
                                 children: [
                                   SimpleDialogOption(
                                     onPressed: () =>
-                                        Navigator.of(dialogContext).pop(
-                                      CropStyle.circle,
-                                    ),
+                                        Navigator.of(dialogContext)
+                                            .pop(CropStyle.circle),
                                     child: const Text('Circle'),
                                   ),
                                   SimpleDialogOption(
                                     onPressed: () =>
-                                        Navigator.of(dialogContext).pop(
-                                      CropStyle.rectangle,
-                                    ),
+                                        Navigator.of(dialogContext)
+                                            .pop(CropStyle.rectangle),
                                     child: const Text('Square'),
                                   ),
                                 ],
@@ -303,11 +301,11 @@ class _SettingsBody extends ConsumerWidget {
                             if (cropped == null) return;
                             final dir =
                                 await getApplicationDocumentsDirectory();
-                            final dest =
-                                '${dir.path}/sakhi_profile_photo.jpg';
-                            await File(dest)
-                                .writeAsBytes(await cropped.readAsBytes(),
-                                    flush: true);
+                            final dest = '${dir.path}/sakhi_profile_photo.jpg';
+                            await File(dest).writeAsBytes(
+                              await cropped.readAsBytes(),
+                              flush: true,
+                            );
                             setSheet(() => photoPath = dest);
                           } catch (_) {
                             if (sheetContext.mounted) {
@@ -325,10 +323,7 @@ class _SettingsBody extends ConsumerWidget {
                       ),
                       if (photoPath.isNotEmpty)
                         OutlinedButton.icon(
-                          icon: const Icon(
-                            Icons.hide_image_outlined,
-                            size: 18,
-                          ),
+                          icon: const Icon(Icons.hide_image_outlined, size: 18),
                           label: const Text('Remove photo'),
                           onPressed: () => setSheet(() => photoPath = ''),
                         ),
@@ -474,13 +469,15 @@ class _SettingsBody extends ConsumerWidget {
                           height: 56,
                           decoration: BoxDecoration(
                             color: Color(
-                              UserProfile.avatarColors[profile.avatarColorIndex],
+                              UserProfile.avatarColors[profile
+                                  .avatarColorIndex],
                             ).withValues(alpha: 0.22),
                             shape: BoxShape.circle,
                           ),
                           alignment: Alignment.center,
                           clipBehavior: Clip.antiAlias,
-                          child: profile.photoPath.isNotEmpty &&
+                          child:
+                              profile.photoPath.isNotEmpty &&
                                   File(profile.photoPath).existsSync()
                               ? ClipOval(
                                   child: Image.file(
@@ -490,8 +487,7 @@ class _SettingsBody extends ConsumerWidget {
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, _, _) => Text(
                                       profile.avatarLetter,
-                                      style:
-                                          _serif(30, color: Redesign.rose),
+                                      style: _serif(30, color: Redesign.rose),
                                     ),
                                   ),
                                 )
@@ -554,7 +550,9 @@ class _SettingsBody extends ConsumerWidget {
             valueListenable: SakhiFeedback.soundOnNotifier,
             builder: (context, soundOn, _) => SwitchListTile(
               title: Text('Sound effects'),
-              subtitle: Text('Optional on-device SFX. Off by default; nothing is uploaded.'),
+              subtitle: Text(
+                'Optional on-device SFX. Off by default; nothing is uploaded.',
+              ),
               value: soundOn,
               activeThumbColor: Redesign.rose,
               activeTrackColor: Redesign.rose.withValues(alpha: 0.45),
@@ -692,85 +690,82 @@ class _SettingsBody extends ConsumerWidget {
           'app. Sakhi cannot read it and cannot recover a forgotten '
           'passphrase. Partner keys are never included.',
         ),
-          _sectionTitle('Appearance'),
-          _card(context, [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Theme',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: SakhiColors.text,
+        _sectionTitle('Appearance'),
+        _card(context, [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Theme',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: SakhiColors.text,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Light mode stays warm. Dark mode uses the same tokens '
+                  'with inverted surfaces and lighter text.',
+                  style: TextStyle(fontSize: 12, color: SakhiColors.muted),
+                ),
+                const SizedBox(height: 12),
+                SegmentedButton<ThemeMode>(
+                  segments: const [
+                    ButtonSegment(
+                      value: ThemeMode.system,
+                      label: Text('System'),
+                      icon: Icon(Icons.brightness_auto_outlined),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Light mode stays warm. Dark mode uses the same tokens '
-                    'with inverted surfaces and lighter text.',
-                    style: TextStyle(fontSize: 12, color: SakhiColors.muted),
-                  ),
-                  const SizedBox(height: 12),
-                  SegmentedButton<ThemeMode>(
-                    segments: const [
-                      ButtonSegment(
-                        value: ThemeMode.system,
-                        label: Text('System'),
-                        icon: Icon(Icons.brightness_auto_outlined),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.light,
-                        label: Text('Light'),
-                        icon: Icon(Icons.light_mode_outlined),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.dark,
-                        label: Text('Dark'),
-                        icon: Icon(Icons.dark_mode_outlined),
-                      ),
-                    ],
-                    selected: {appThemeController.mode},
-                    onSelectionChanged: (selection) =>
-                        appThemeController.set(selection.first),
-                  ),
-                ],
-              ),
+                    ButtonSegment(
+                      value: ThemeMode.light,
+                      label: Text('Light'),
+                      icon: Icon(Icons.light_mode_outlined),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.dark,
+                      label: Text('Dark'),
+                      icon: Icon(Icons.dark_mode_outlined),
+                    ),
+                  ],
+                  selected: {appThemeController.mode},
+                  onSelectionChanged: (selection) =>
+                      appThemeController.set(selection.first),
+                ),
+              ],
             ),
-          ]),
-          _sectionTitle('Your role'),
-          _card(context, [
-            ListTile(
-              leading: Icon(
-                Icons.person_outline_rounded,
-                color: Redesign.rose,
-              ),
-              title: Text(role.label),
-              subtitle: Text(role.description),
-              trailing: Icon(Icons.chevron_right_rounded),
-              onTap: () async {
-                final picked = await showDialog<UserRole>(
-                  context: context,
-                  builder: (context) => _RolePickerDialog(current: role),
-                );
-                if (picked != null && picked != role && context.mounted) {
-                  await ref.read(userRoleStateProvider.notifier).setRole(picked);
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Role switched to ${picked.label}')),
-                    );
-                  }
-                }
-              },
-            ),
-          ]),
-          _caption(
-            'Tracker: log your own cycle. '
-            'Supporter: see shared cycle summaries from someone you trust. '
-            'Explorer: look around without logging.',
           ),
+        ]),
+        _sectionTitle('Your role'),
+        _card(context, [
+          ListTile(
+            leading: Icon(Icons.person_outline_rounded, color: Redesign.rose),
+            title: Text(role.label),
+            subtitle: Text(role.description),
+            trailing: Icon(Icons.chevron_right_rounded),
+            onTap: () async {
+              final picked = await showDialog<UserRole>(
+                context: context,
+                builder: (context) => _RolePickerDialog(current: role),
+              );
+              if (picked != null && picked != role && context.mounted) {
+                await ref.read(userRoleStateProvider.notifier).setRole(picked);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Role switched to ${picked.label}')),
+                  );
+                }
+              }
+            },
+          ),
+        ]),
+        _caption(
+          'Tracker: log your own cycle. '
+          'Supporter: see shared cycle summaries from someone you trust. '
+          'Explorer: look around without logging.',
+        ),
         if (role != UserRole.supporter) ...[
           _sectionTitle('Connected data'),
           _card(context, [

@@ -159,9 +159,7 @@ class _HealthConnectScreenState extends ConsumerState<HealthConnectScreen> {
     final today = DateTime(now.year, now.month, now.day);
     final todayCtx = ref.watch(healthConnectDayContextProvider(today)).value;
     final anyGranted =
-        _states?.values.any(
-          (s) => s == HealthConnectPermissionState.granted,
-        ) ??
+        _states?.values.any((s) => s == HealthConnectPermissionState.granted) ??
         false;
 
     return Scaffold(
@@ -183,7 +181,10 @@ class _HealthConnectScreenState extends ConsumerState<HealthConnectScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text('Today at a glance', style: sakhiSerif(size: 20)),
+                      child: Text(
+                        'Today at a glance',
+                        style: sakhiSerif(size: 20),
+                      ),
                     ),
                     TextButton.icon(
                       onPressed: _busy ? null : _syncNow,
@@ -356,7 +357,9 @@ class _ActivityGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final twoUp = constraints.maxWidth > 320;
-        final width = twoUp ? (constraints.maxWidth - 10) / 2 : constraints.maxWidth;
+        final width = twoUp
+            ? (constraints.maxWidth - 10) / 2
+            : constraints.maxWidth;
         return Wrap(
           spacing: 10,
           runSpacing: 10,
@@ -458,7 +461,7 @@ class _ActivityTile extends StatelessWidget {
           Text(
             value,
             style: TextStyle(
-              fontFamily: 'Georgia',
+              fontFamily: 'Fraunces',
               fontFamilyFallback: const ['serif'],
               fontSize: 26,
               height: 1,
@@ -467,10 +470,7 @@ class _ActivityTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            unit,
-            style: TextStyle(fontSize: 11, color: SakhiColors.muted),
-          ),
+          Text(unit, style: TextStyle(fontSize: 11, color: SakhiColors.muted)),
         ],
       ),
     );
@@ -486,7 +486,9 @@ class _WeekStepsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final days = [for (var i = 6; i >= 0; i--) today.subtract(Duration(days: i))];
+    final days = [
+      for (var i = 6; i >= 0; i--) today.subtract(Duration(days: i)),
+    ];
     final values = <double?>[
       for (final d in days)
         ref.watch(healthConnectDayContextProvider(d)).value?.steps?.total,

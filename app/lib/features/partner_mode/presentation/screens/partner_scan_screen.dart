@@ -18,7 +18,7 @@ const _roseTint = Color(0xFFFBE7EA);
 const _mintSoft = Color(0xFFE7F2EA);
 
 TextStyle _serif(double size) => TextStyle(
-  fontFamily: 'Georgia',
+  fontFamily: 'Fraunces',
   fontFamilyFallback: const ['serif'],
   fontSize: size,
   fontWeight: FontWeight.w600,
@@ -48,7 +48,11 @@ Widget _pillButton(String label, VoidCallback? onPressed) => SizedBox(
       backgroundColor: Redesign.rose,
       foregroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-      textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+      textStyle: const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+      ),
       elevation: 0,
     ),
     onPressed: onPressed,
@@ -230,10 +234,8 @@ class _PartnerQrScanViewState extends ConsumerState<PartnerQrScanView> {
     }
     _handled = true;
     context.pushReplacement(
-      '/partner/view/join'
-      '?host=${Uri.encodeComponent(payload.host)}'
-      '&port=${payload.port}'
-      '&code=${Uri.encodeComponent(payload.manualCode)}',
+      '/partner/view/join',
+      extra: (host: payload.host, port: payload.port, code: payload.manualCode),
     );
   }
 
@@ -334,10 +336,8 @@ class _PartnerManualEntryViewState
       return;
     }
     context.pushReplacement(
-      '/partner/view/join'
-      '?host=${Uri.encodeComponent(host)}'
-      '&port=$port'
-      '&code=${Uri.encodeComponent(code)}',
+      '/partner/view/join',
+      extra: (host: host, port: port, code: code),
     );
   }
 
@@ -494,7 +494,7 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
         'and their pairing screen is open.',
       );
     } catch (e) {
-      _fail('Pairing was rejected: $e');
+      _fail('Pairing was rejected. Please try again.');
     }
   }
 
@@ -535,7 +535,7 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
       if (!mounted) return;
       context.go('/partner/view');
     } catch (e) {
-      _fail('Could not receive the summary: $e');
+      _fail('Could not receive the summary. Please try again.');
     }
   }
 
@@ -614,7 +614,7 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
               child: Text(
                 _confirmationCode ?? '…',
                 style: TextStyle(
-                  fontFamily: 'Georgia',
+                  fontFamily: 'Fraunces',
                   fontFamilyFallback: ['serif'],
                   fontSize: 46,
                   fontWeight: FontWeight.w700,
@@ -637,6 +637,7 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   textStyle: const TextStyle(
+                    fontFamily: 'Inter',
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -677,11 +678,7 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
         const SizedBox(height: 20),
         Text(
           text,
-          style: TextStyle(
-            fontSize: 16,
-            height: 1.5,
-            color: Redesign.ink,
-          ),
+          style: TextStyle(fontSize: 16, height: 1.5, color: Redesign.ink),
           textAlign: TextAlign.center,
         ),
         if (action != null) ...[const SizedBox(height: 28), action],

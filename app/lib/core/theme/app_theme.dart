@@ -2,45 +2,13 @@ import 'package:flutter/material.dart';
 
 import 'sakhi_design.dart';
 
-/// Sakhi premium design system — "Soft UI Evolution".
-///
-/// Canonical tokens live in [sakhi_design.dart] ([SakhiColors], [SakhiShadows]).
-/// The aliases below exist for backward compatibility — prefer [SakhiColors]
-/// in new code.
-///
-/// Palette:
-/// - Primary blush rose: #BE185D
-/// - Warm background: #FDF7F4
-/// - Cards: pure white #FFFFFF, 1px #F7E3EB border, soft shadows
-/// - Text: #0F172A, muted #475569
-///
-/// Phase UI must use [CyclePhaseColors] (phase_colors.dart) — never these
-/// defaults. System fonts only: no google_fonts, zero network calls.
-
-/// Blush rose primary.
-const Color sakhiBlushRose = SakhiColors.primary;
-
-/// Warm blush scaffold background (light mode).
-Color _warmBg = SakhiColors.background;
-
-/// Hairline card border.
-Color _cardBorder = SakhiColors.border;
-
-/// Primary text ink.
-Color _ink = SakhiColors.text;
-
-/// Muted secondary text.
-Color _muted = SakhiColors.muted;
-
-/// Standard card corner radius — canonical token, imported from
-/// sakhi_design.dart (single source of truth).
-
-/// Soft shadow for elevated cards — softer than flat, clearer than
-/// neumorphism. Blur 20, offset (0, 4), very low opacity.
-const BoxShadow sakhiSoftShadow = SakhiShadows.soft;
-
-/// Serif helpers ([serifDisplay], [serifHeadline]) live in sakhi_design.dart
-/// alongside the other canonical tokens.
+// Keep the light scheme independent of the last theme rendered by the app.
+const sakhiBlushRose = SakhiColors.primary;
+const _warmBg = Color(0xFFFFFAF4);
+const _cardBorder = Color(0xFFE9DED9);
+const _ink = Color(0xFF301F29);
+const _muted = Color(0xFF695861);
+const sakhiSoftShadow = SakhiShadows.soft;
 
 ThemeData buildAppTheme() {
   final scheme =
@@ -61,10 +29,11 @@ ThemeData buildAppTheme() {
 
   return ThemeData(
     useMaterial3: true,
+    fontFamily: 'Inter',
     colorScheme: scheme,
     scaffoldBackgroundColor: _warmBg,
     cardTheme: CardThemeData(
-      elevation: 3,
+      elevation: 1,
       shadowColor: const Color(0x1F6B0F2A),
       surfaceTintColor: Colors.transparent,
       color: Colors.white,
@@ -83,6 +52,7 @@ ThemeData buildAppTheme() {
         padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
         shape: const StadiumBorder(),
         textStyle: const TextStyle(
+          fontFamily: 'Inter',
           fontSize: 16,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.2,
@@ -97,20 +67,28 @@ ThemeData buildAppTheme() {
         padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
         shape: const StadiumBorder(),
         side: const BorderSide(color: sakhiBlushRose, width: 1.5),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: sakhiBlushRose,
-        minimumSize: const Size(44, 44),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        minimumSize: const Size(48, 48),
+        textStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
         foregroundColor: _ink,
-        minimumSize: const Size(44, 44),
+        minimumSize: const Size(48, 48),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -137,7 +115,8 @@ ThemeData buildAppTheme() {
       backgroundColor: Colors.transparent,
       foregroundColor: _ink,
       titleTextStyle: TextStyle(
-        fontSize: 18,
+        fontFamily: 'Fraunces',
+        fontSize: 24,
         fontWeight: FontWeight.w700,
         color: _ink,
         letterSpacing: -0.2,
@@ -153,7 +132,8 @@ ThemeData buildAppTheme() {
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return TextStyle(
-          fontSize: 12,
+          fontFamily: 'Inter',
+          fontSize: 11,
           fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           color: selected ? sakhiBlushRose : _muted,
         );
@@ -172,8 +152,16 @@ ThemeData buildAppTheme() {
       backgroundColor: _ink.withValues(alpha: 0.05),
       selectedColor: sakhiBlushRose.withValues(alpha: 0.16),
       checkmarkColor: sakhiBlushRose,
-      labelStyle: TextStyle(color: _ink, fontWeight: FontWeight.w600),
-      secondaryLabelStyle: TextStyle(color: _ink, fontWeight: FontWeight.w600),
+      labelStyle: TextStyle(
+        fontFamily: 'Inter',
+        color: _ink,
+        fontWeight: FontWeight.w600,
+      ),
+      secondaryLabelStyle: TextStyle(
+        fontFamily: 'Inter',
+        color: _ink,
+        fontWeight: FontWeight.w600,
+      ),
       iconTheme: const IconThemeData(color: sakhiBlushRose, size: 16),
     ),
     textSelectionTheme: const TextSelectionThemeData(
@@ -181,11 +169,7 @@ ThemeData buildAppTheme() {
       selectionHandleColor: sakhiBlushRose,
       cursorColor: sakhiBlushRose,
     ),
-    dividerTheme: DividerThemeData(
-      color: _cardBorder,
-      thickness: 1,
-      space: 1,
-    ),
+    dividerTheme: DividerThemeData(color: _cardBorder, thickness: 1, space: 1),
     textTheme: const TextTheme().copyWith(
       displayLarge: serifDisplay(40),
       displayMedium: serifDisplay(34),
@@ -228,19 +212,16 @@ ThemeData buildAppTheme() {
 }
 
 ThemeData buildDarkAppTheme() {
-  // True-black, neutral dark mode. The phase colours are the only colour in
-  // the UI — the shell itself stays black/white/grey so text is crisp and
-  // nothing reads as pink-tinted.
-  const darkBg = Color(0xFF000000);
-  const darkCard = Color(0xFF101010);
-  const darkBorder = Color(0xFF2A2A2A);
+  const darkBg = Color(0xFF151116);
+  const darkCard = Color(0xFF211B20);
+  const darkBorder = Color(0xFF3F333C);
   const darkInk = Color(0xFFFFFFFF);
   const darkMuted = Color(0xFFB0B0B0);
-  const darkPrimary = Color(0xFFFFFFFF);
+  const darkPrimary = Color(0xFFFFB5C7);
 
   final scheme =
       ColorScheme.fromSeed(
-        seedColor: const Color(0xFF9E9E9E),
+        seedColor: const Color(0xFFE9A7B3),
         brightness: Brightness.dark,
       ).copyWith(
         primary: darkPrimary,
@@ -254,6 +235,7 @@ ThemeData buildDarkAppTheme() {
 
   return ThemeData(
     useMaterial3: true,
+    fontFamily: 'Inter',
     colorScheme: scheme,
     scaffoldBackgroundColor: darkBg,
     cardTheme: CardThemeData(
@@ -275,6 +257,7 @@ ThemeData buildDarkAppTheme() {
         padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
         shape: const StadiumBorder(),
         textStyle: const TextStyle(
+          fontFamily: 'Inter',
           fontSize: 16,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.2,
@@ -289,20 +272,28 @@ ThemeData buildDarkAppTheme() {
         padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
         shape: const StadiumBorder(),
         side: const BorderSide(color: darkPrimary, width: 1.5),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: darkPrimary,
-        minimumSize: const Size(44, 44),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        minimumSize: const Size(48, 48),
+        textStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
         foregroundColor: darkInk,
-        minimumSize: const Size(44, 44),
+        minimumSize: const Size(48, 48),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -329,7 +320,8 @@ ThemeData buildDarkAppTheme() {
       backgroundColor: Colors.transparent,
       foregroundColor: darkInk,
       titleTextStyle: TextStyle(
-        fontSize: 18,
+        fontFamily: 'Fraunces',
+        fontSize: 24,
         fontWeight: FontWeight.w700,
         color: darkInk,
         letterSpacing: -0.2,
@@ -339,12 +331,13 @@ ThemeData buildDarkAppTheme() {
       backgroundColor: darkCard,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: const Color(0xFF1E1E1E),
+      indicatorColor: const Color(0xFF492639),
       indicatorShape: const StadiumBorder(),
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return TextStyle(
-          fontSize: 12,
+          fontFamily: 'Inter',
+          fontSize: 11,
           fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           color: selected ? darkPrimary : darkMuted,
         );
@@ -366,10 +359,12 @@ ThemeData buildDarkAppTheme() {
       selectedColor: darkPrimary.withValues(alpha: 0.18),
       checkmarkColor: darkInk,
       labelStyle: const TextStyle(
+        fontFamily: 'Inter',
         color: darkInk,
         fontWeight: FontWeight.w600,
       ),
       secondaryLabelStyle: const TextStyle(
+        fontFamily: 'Inter',
         color: darkInk,
         fontWeight: FontWeight.w600,
       ),

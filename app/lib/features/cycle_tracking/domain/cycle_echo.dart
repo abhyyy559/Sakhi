@@ -7,6 +7,8 @@
 /// - pure Dart: no Flutter, no Drift, no network, no clock reads.
 library;
 
+import 'package:sakhi/core/utils/date_utils.dart';
+
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 
 /// One day of user-entered data, already mapped from the database layer.
@@ -77,13 +79,15 @@ EchoReport buildEchoReport({
   required List<EchoLog> logs,
   required DateTime now,
 }) {
-  final starts = List<DateTime>.from(periodStarts)
-      .map((d) => DateTime(d.year, d.month, d.day))
-      .toSet()
-      .toList()
-    ..sort();
-  final cleanLogs = List<EchoLog>.from(logs)
-    ..sort((a, b) => a.date.compareTo(b.date));
+  final starts = collapsePeriodStarts(
+    periodStarts.where((d) => !dateOnly(d).isAfter(dateOnly(now))),
+  );
+  final length = averageCycleLength([
+    for (final s in starts) PeriodCycle(startDate: s),
+  ]);
+  final cleanLogs =
+      logs.where((log) => !dateOnly(log.date).isAfter(dateOnly(now))).toList()
+        ..sort((a, b) => a.date.compareTo(b.date));
 
   if (starts.length < 2 || cleanLogs.length < 6) {
     return const EchoReport(
@@ -107,7 +111,11 @@ EchoReport buildEchoReport({
       }
     }
     if (idx < 0) continue; // before the first logged period
-    final phase = phaseForDay(cycleStart: starts[idx], date: log.date);
+    final phase = phaseForDay(
+      cycleStart: starts[idx],
+      date: log.date,
+      cycleLength: length,
+    );
     records.add(_Record(log, phase, idx));
   }
 
@@ -122,9 +130,9 @@ EchoReport buildEchoReport({
     hasEnoughData: true,
     summary: insights.isEmpty
         ? 'No clear pattern yet from ${records.length} logged days. Keep logging — '
-            'Echo only reports what is actually in your entries.'
+              'Echo only reports what is actually in your entries.'
         : '${insights.length} pattern${insights.length == 1 ? '' : 's'} from '
-            '${records.length} of your own logged days.',
+              '${records.length} of your own logged days.',
     insights: insights,
   );
 }
@@ -166,7 +174,10 @@ List<EchoInsight> _moodByPhase(List<_Record> records) {
         confidence: _confidence(rows.length),
         evidence: [
           for (final r in rows.take(5))
-            EchoEvidence(r.log.date, 'mood ${r.log.mood}/5, day ${r.cycleIndex + 1}'),
+            EchoEvidence(
+              r.log.date,
+              'mood ${r.log.mood}/5, cycle ${r.cycleIndex + 1}',
+            ),
         ],
         suggestion: 'Notice it if it matters to you — it is not a diagnosis.',
       ),
@@ -197,9 +208,15 @@ List<EchoInsight> _sleepAndMood(List<_Record> records) {
       confidence: _confidence(long.length + short.length),
       evidence: [
         for (final r in long.take(3))
-          EchoEvidence(r.log.date, '${r.log.sleepHours!.toStringAsFixed(1)}h · mood ${r.log.mood}/5'),
+          EchoEvidence(
+            r.log.date,
+            '${r.log.sleepHours!.toStringAsFixed(1)}h · mood ${r.log.mood}/5',
+          ),
         for (final r in short.take(3))
-          EchoEvidence(r.log.date, '${r.log.sleepHours!.toStringAsFixed(1)}h · mood ${r.log.mood}/5'),
+          EchoEvidence(
+            r.log.date,
+            '${r.log.sleepHours!.toStringAsFixed(1)}h · mood ${r.log.mood}/5',
+          ),
       ],
       suggestion: 'You decide what, if anything, to do with that.',
     ),
@@ -216,9 +233,7 @@ List<EchoInsight> _symptomByPhase(List<_Record> records) {
   final out = <EchoInsight>[];
   for (final entry in bySymptom.entries) {
     for (final phase in CyclePhase.values) {
-      final phaseRows = entry.value
-          .where((r) => r.phase == phase)
-          .toList();
+      final phaseRows = entry.value.where((r) => r.phase == phase).toList();
       final cycles = phaseRows.map((r) => r.cycleIndex).toSet().length;
       if (phaseRows.length < 2 || cycles < 2) continue;
       if (phaseRows.length * 2 < entry.value.length) continue;
@@ -236,7 +251,8 @@ List<EchoInsight> _symptomByPhase(List<_Record> records) {
             for (final r in phaseRows.take(5))
               EchoEvidence(r.log.date, entry.key),
           ],
-          suggestion: 'Bring these dates to a clinician if you want to discuss them.',
+          suggestion:
+              'Bring these dates to a clinician if you want to discuss them.',
         ),
       );
     }
@@ -245,8 +261,12 @@ List<EchoInsight> _symptomByPhase(List<_Record> records) {
 }
 
 List<EchoInsight> _energyTrend(List<_Record> records) {
-  final early = records.where((r) => r.cycleIndex == 0 && r.log.energy != null).toList();
-  final later = records.where((r) => r.cycleIndex > 0 && r.log.energy != null).toList();
+  final early = records
+      .where((r) => r.cycleIndex == 0 && r.log.energy != null)
+      .toList();
+  final later = records
+      .where((r) => r.cycleIndex > 0 && r.log.energy != null)
+      .toList();
   if (early.length < 3 || later.length < 3) return const [];
   final a = _mean(early.map((r) => r.log.energy!.toDouble()));
   final b = _mean(later.map((r) => r.log.energy!.toDouble()));

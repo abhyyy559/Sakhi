@@ -8,6 +8,8 @@ class DailyLogDao {
   DailyLogDao(this._db);
 
   final AppDatabase _db;
+  Future<T> atomic<T>(Future<T> Function() operation) =>
+      _db.transaction(operation);
 
   Future<DailyLog?> getByDate(DateTime date) {
     final d = normalizeDate(date);
@@ -24,10 +26,9 @@ class DailyLogDao {
   }
 
   /// Every daily log, live — used by the on-device Cycle Echo engine.
-  Stream<List<DailyLog>> watchAll() =>
-      (_db.select(_db.dailyLogs)
-            ..orderBy([(l) => OrderingTerm(expression: l.date)]))
-          .watch();
+  Stream<List<DailyLog>> watchAll() => (_db.select(
+    _db.dailyLogs,
+  )..orderBy([(l) => OrderingTerm(expression: l.date)])).watch();
 
   /// Insert or update the log for its date (date column is unique).
   ///

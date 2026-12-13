@@ -58,7 +58,12 @@ class EchoScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             for (final insight in report.insights)
-              _InsightCard(insight: insight, ink: ink, muted: muted, dark: dark),
+              _InsightCard(
+                insight: insight,
+                ink: ink,
+                muted: muted,
+                dark: dark,
+              ),
             const SizedBox(height: 12),
           ],
           const SizedBox(height: 24),
@@ -98,7 +103,10 @@ class _EmptyState extends StatelessWidget {
       children: [
         SakhiDisplay('Keep logging.', size: 30, color: ink),
         const SizedBox(height: 10),
-        Text(summary, style: TextStyle(fontSize: 15, color: muted, height: 1.5)),
+        Text(
+          summary,
+          style: TextStyle(fontSize: 15, color: muted, height: 1.5),
+        ),
         const SizedBox(height: 20),
         SakhiPrimaryButton(
           label: 'Log today',
@@ -161,14 +169,17 @@ class _InsightCard extends StatelessWidget {
         Text(
           insight.title,
           style: TextStyle(
-            fontFamily: 'Georgia',
+            fontFamily: 'Fraunces',
             fontSize: 22,
             fontWeight: FontWeight.w600,
             color: ink,
           ),
         ),
         const SizedBox(height: 8),
-        Text(insight.body, style: TextStyle(fontSize: 14, color: muted, height: 1.5)),
+        Text(
+          insight.body,
+          style: TextStyle(fontSize: 14, color: muted, height: 1.5),
+        ),
         const SizedBox(height: 14),
         SakhiLabel('your evidence'),
         const SizedBox(height: 6),

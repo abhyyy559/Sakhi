@@ -1,3 +1,5 @@
+import 'visual_harness.dart';
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,13 +17,16 @@ import 'package:sakhi/features/cycle_tracking/presentation/screens/insights_scre
 /// Seeded-data render test for Insights: four cycles with daily logs and
 /// symptoms, so stats/history/flags/Echo all have real values to display.
 void main() {
-  setUpAll(() {
+  setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    await loadVisualFonts();
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('Insights renders seeded cycles with real numbers', (tester) async {
-    tester.view.physicalSize = const Size(1080, 2400);
+  testWidgets('Insights renders seeded cycles with real numbers', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(780, 1688);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
 

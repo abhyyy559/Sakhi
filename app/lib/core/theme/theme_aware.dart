@@ -15,27 +15,28 @@ Color mutedOf(BuildContext context) =>
     isDarkMode(context) ? const Color(0xFFB0B0B0) : Redesign.muted;
 
 Color paperOf(BuildContext context) =>
-    isDarkMode(context) ? Colors.black : Redesign.paper;
+    isDarkMode(context) ? Redesign.night : Redesign.paper;
 
 Color cardOf(BuildContext context) =>
     isDarkMode(context) ? Redesign.nightCard : Colors.white;
 
 Color lineOf(BuildContext context) =>
-    isDarkMode(context) ? const Color(0xFF2A2A2A) : Redesign.hairline;
+    isDarkMode(context) ? const Color(0xFF3F333C) : Redesign.hairline;
 
 /// Current platform brightness, mirrored from [MaterialApp.builder] so
 /// top-level helper widgets (which have no param for context) can still pick
 /// the right light/dark colour.
 Brightness currentBrightness = Brightness.light;
 
-Color inkNow() => currentBrightness == Brightness.dark ? Colors.white : Redesign.ink;
+Color inkNow() =>
+    currentBrightness == Brightness.dark ? Colors.white : Redesign.ink;
 Color mutedNow() => currentBrightness == Brightness.dark
     ? const Color(0xFFB0B0B0)
     : Redesign.muted;
 Color paperNow() =>
-    currentBrightness == Brightness.dark ? Colors.black : Redesign.paper;
+    currentBrightness == Brightness.dark ? Redesign.night : Redesign.paper;
 Color cardNow() =>
     currentBrightness == Brightness.dark ? Redesign.nightCard : Colors.white;
 Color lineNow() => currentBrightness == Brightness.dark
-    ? const Color(0xFF2A2A2A)
+    ? const Color(0xFF3F333C)
     : Redesign.hairline;

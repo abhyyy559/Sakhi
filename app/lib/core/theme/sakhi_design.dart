@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// "Soft UI Evolution" design tokens for Sakhi.
 ///
 /// White cards on a warm background, soft low-opacity shadows, 20px radii,
-/// Georgia serif display type with clean sans body. System fonts only —
+/// Fraunces serif display type with clean sans body. Bundled fonts only —
 /// no google_fonts, zero network calls.
 abstract final class SakhiColors {
   /// Mirrored from MaterialApp.builder so every screen, shared widget and
@@ -15,7 +15,7 @@ abstract final class SakhiColors {
 
   /// Warm page background (light) / true black (dark).
   static Color get background =>
-      isDark ? const Color(0xFF000000) : const Color(0xFFFDF7F4);
+      isDark ? const Color(0xFF151116) : const Color(0xFFFFFAF4);
 
   /// Blush rose — primary brand color.
   static const primary = Color(0xFFBE185D);
@@ -29,17 +29,19 @@ abstract final class SakhiColors {
       isDark ? const Color(0xFFE9A7B3) : const Color(0xFFBE185D);
 
   /// Headline / body text.
-  static Color get text => isDark ? const Color(0xFFFFFFFF) : const Color(0xFF0F172A);
+  static Color get text =>
+      isDark ? const Color(0xFFFFFFFF) : const Color(0xFF301F29);
 
   /// Secondary text.
-  static Color get muted => isDark ? const Color(0xFFB0B0B0) : const Color(0xFF475569);
+  static Color get muted =>
+      isDark ? const Color(0xFFB0B0B0) : const Color(0xFF695861);
 
   /// Card borders / dividers.
   static Color get border =>
-      isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF7E3EB);
+      isDark ? const Color(0xFF3F333C) : const Color(0xFFE9DED9);
 
   /// Card surface.
-  static Color get card => isDark ? const Color(0xFF101010) : Colors.white;
+  static Color get card => isDark ? const Color(0xFF211B20) : Colors.white;
 }
 
 /// Soft depth: blur 20, offset (0, 4), low opacity.
@@ -70,7 +72,7 @@ BoxDecoration sakhiCardDecoration({double radius = sakhiCardRadius}) {
   );
 }
 
-/// Georgia serif display style (system serif fallback — no webfont fetch).
+/// Fraunces serif display style (bundled serif — no webfont fetch).
 TextStyle sakhiSerif({
   double size = 24,
   FontWeight weight = FontWeight.w700,
@@ -78,7 +80,7 @@ TextStyle sakhiSerif({
   double letterSpacing = -0.25,
 }) {
   return TextStyle(
-    fontFamily: 'Georgia',
+    fontFamily: 'Fraunces',
     fontFamilyFallback: const ['serif'],
     fontSize: size,
     fontWeight: weight,
@@ -89,14 +91,14 @@ TextStyle sakhiSerif({
 
 /// Elegant serif for hero / display text.
 ///
-/// System fonts only — Georgia with a generic serif fallback.
+/// Bundled fonts only — Fraunces with a generic serif fallback.
 /// The core tracking module makes zero network calls; remote font fetching
 /// would violate that constraint.
 TextStyle serifDisplay(double fontSize, {Color? color}) => TextStyle(
-  fontFamily: 'Georgia',
+  fontFamily: 'Fraunces',
   fontFamilyFallback: const ['serif'],
   fontSize: fontSize,
-  fontWeight: FontWeight.w600,
+  fontWeight: FontWeight.w400,
   letterSpacing: -0.5,
   height: 1.15,
   color: color,
@@ -104,10 +106,10 @@ TextStyle serifDisplay(double fontSize, {Color? color}) => TextStyle(
 
 /// Serif for headlines and emphasized headings (slightly tighter rhythm).
 TextStyle serifHeadline(double fontSize, {Color? color}) => TextStyle(
-  fontFamily: 'Georgia',
+  fontFamily: 'Fraunces',
   fontFamilyFallback: const ['serif'],
   fontSize: fontSize,
-  fontWeight: FontWeight.w600,
+  fontWeight: FontWeight.w400,
   letterSpacing: -0.25,
   height: 1.25,
   color: color,

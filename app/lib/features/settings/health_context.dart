@@ -17,11 +17,12 @@ class HealthContextNotifier extends Notifier<HealthContext> {
   @override
   HealthContext build() {
     _load();
-    return const HealthContext();
+    return const HealthContext(ready: false);
   }
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!ref.mounted || state.ready) return;
     state = HealthContext(
       pregnant: prefs.getBool(_pregnantKey) ?? false,
       conditions: (prefs.getStringList(_conditionsKey) ?? const <String>[])

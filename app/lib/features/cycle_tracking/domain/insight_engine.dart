@@ -44,10 +44,12 @@ class InsightCycle {
 /// copy and to avoid unsafe movement suggestions elsewhere in the app.
 class HealthContext {
   const HealthContext({
+    this.ready = true,
     this.pregnant = false,
     this.conditions = const <String>{},
   });
 
+  final bool ready;
   final bool pregnant;
 
   /// Human-readable self-reported labels, e.g. `{'PCOS', 'Endometriosis'}`.
@@ -128,8 +130,7 @@ class Insight {
   }
 
   /// The documented ranking score. Exposed so tests and the UI can explain it.
-  double get score =>
-      relevance * novelty * confidence.weight * recencyWeight;
+  double get score => relevance * novelty * confidence.weight * recencyWeight;
 }
 
 /// The ranked feed plus the counts used to build it.
@@ -154,7 +155,7 @@ DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 int _daysSince(DateTime date, DateTime now) {
   final a = _dateOnly(date);
   final b = _dateOnly(now);
-  return b.difference(a).inDays;
+  return cycleDaysBetween(a, b);
 }
 
 /// Builds the ranked feed from on-device data only.
@@ -173,8 +174,9 @@ InsightFeed buildInsightFeed({
   HealthContext health = const HealthContext(),
   DateTime? lastLogDate,
 }) {
-  final sorted = List<InsightCycle>.from(cycles)
-    ..sort((a, b) => a.start.compareTo(b.start));
+  final sorted =
+      cycles.where((c) => !_dateOnly(c.start).isAfter(_dateOnly(now))).toList()
+        ..sort((a, b) => a.start.compareTo(b.start));
   final spans = sorted
       .map((c) => PeriodSpan(start: c.start, end: c.end))
       .toList();
@@ -183,7 +185,9 @@ InsightFeed buildInsightFeed({
   final periodLengths = sanePeriodLengths(spans);
   final avgPeriod = recentAverage(periodLengths, variationWindow);
   final latestStart = starts.isEmpty ? null : starts.last;
-  final latestCycle = sorted.isEmpty ? null : sorted.last;
+  final latestCycle = starts.isEmpty
+      ? null
+      : sorted.firstWhere((c) => _dateOnly(c.start) == starts.last);
 
   final insights = <Insight>[];
 
@@ -274,8 +278,7 @@ InsightFeed buildInsightFeed({
         category: InsightCategory.safety,
         title: flag.title,
         body: flag.body,
-        evidence:
-            '${evaluation.completeCycles} complete cycles in your logs.',
+        evidence: '${evaluation.completeCycles} complete cycles in your logs.',
         confidence: InsightConfidence.clear,
         relevance: 0.95,
         novelty: 0.85,
@@ -320,8 +323,9 @@ InsightFeed buildInsightFeed({
               'lighter than usual, or come with pain, mention it to a '
               'clinician. Sakhi is not medical advice.',
           evidence: '$n logged periods · average $rounded days.',
-          confidence:
-              n >= 3 ? InsightConfidence.clear : InsightConfidence.emerging,
+          confidence: n >= 3
+              ? InsightConfidence.clear
+              : InsightConfidence.emerging,
           relevance: 0.75,
           novelty: 0.8,
           ageDays: latestStart == null ? 0 : _daysSince(latestStart, now),
@@ -334,7 +338,10 @@ InsightFeed buildInsightFeed({
   // 6. A real trend, only when there are enough intervals to compare.
   if (intervals.length >= 6) {
     final recent = intervals.sublist(intervals.length - 3);
-    final previous = intervals.sublist(intervals.length - 6, intervals.length - 3);
+    final previous = intervals.sublist(
+      intervals.length - 6,
+      intervals.length - 3,
+    );
     final recentAvg = recent.reduce((a, b) => a + b) / recent.length;
     final previousAvg = previous.reduce((a, b) => a + b) / previous.length;
     final shift = recentAvg - previousAvg;
@@ -397,21 +404,27 @@ InsightFeed buildInsightFeed({
   }
 
   // 8. Today's phase, with honest hormone wording ("typical", not measured).
-  if (latestStart != null && latestCycle != null) {
+  if (health.ready &&
+      !health.pregnant &&
+      latestStart != null &&
+      latestCycle != null) {
     final bleed = periodLengthForSpan(
       PeriodSpan(start: latestCycle.start, end: latestCycle.end),
     );
     final phase = phaseForDay(
       cycleStart: latestStart,
+      cycleLength: averageCycleLength(
+        sorted.map((c) => PeriodCycle(startDate: c.start)).toList(),
+      ),
       date: now,
-      periodLengthDays: bleed,
+      periodLengthDays: bleed ?? avgPeriod?.round(),
     );
     final day = _daysSince(latestStart, now) + 1;
     add(
       Insight(
         id: 'phase_${phase.name}',
         category: InsightCategory.phase,
-        title: 'You are in your ${phase.displayName.toLowerCase()} phase',
+        title: 'Estimated phase · ${phase.displayName}',
         body: _phaseEducation(phase),
         evidence: 'Day $day, counted from your last logged period.',
         confidence: InsightConfidence.clear,

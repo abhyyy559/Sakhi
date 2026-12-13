@@ -4,11 +4,11 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sakhi/core/lock/app_lock.dart';
 import 'package:sakhi/core/notifications/notification_service.dart';
 import 'package:sakhi/core/notifications/reminder_prefs.dart';
-import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
 import 'package:sakhi/features/partner_mode/presentation/providers/partner_providers.dart';
-import 'package:sakhi/features/settings/health_context.dart';
+import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
 
 part 'reminder_providers.g.dart';
 
@@ -23,18 +23,15 @@ NotificationService notificationService(Ref ref) => NotificationService();
 @riverpod
 List<ScheduledReminder> cycleReminders(Ref ref) {
   final now = DateTime.now();
-  final nextPeriod = ref.watch(nextPeriodEtaProvider);
-  final cycleLength = ref.watch(averageCycleLengthValueProvider);
-  final latest = ref.watch(latestDisplayCycleProvider).value;
-  final pregnant = ref.watch(healthContextProvider).pregnant;
-
-  DateTime? fertileStart;
-  if (latest != null && !pregnant) {
-    fertileStart = predictedFertileWindow(
-      periodStart: latest.startDate,
-      cycleLength: cycleLength,
-    ).start;
-  }
+  if (ref.watch(userRoleStateProvider).value != UserRole.tracker) return [];
+  final forecast = ref.watch(forecastProvider);
+  final nextPeriod = forecast?.expected;
+  final fertileStart = forecast == null
+      ? null
+      : predictedFertileWindow(
+          periodStart: forecast.start,
+          cycleLength: forecast.length,
+        ).start;
 
   // Discreet by default: lock-screen previews never reveal cycle details
   // unless the user opts into it in Settings → Privacy.

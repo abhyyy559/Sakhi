@@ -8,6 +8,10 @@
 /// carry health data anywhere.
 library;
 
+import 'package:sakhi/core/utils/date_utils.dart';
+
+import 'cycle_phase.dart';
+
 /// A single reminder to schedule on-device.
 class ScheduledReminder {
   const ScheduledReminder({
@@ -56,12 +60,11 @@ abstract final class ReminderIds {
   required int cycleLength,
 }) {
   final start = DateTime(periodStart.year, periodStart.month, periodStart.day);
-  final ovulationOffset = (cycleLength - 14).clamp(0, 1 << 30);
-  final ovulation = start.add(Duration(days: ovulationOffset));
-  final windowStart = ovulation.subtract(const Duration(days: 5));
+  final ovulation = calendarOffset(start, ovulationOffset(cycleLength));
+  final windowStart = calendarOffset(ovulation, -5);
   return (
     start: windowStart.isBefore(start) ? start : windowStart,
-    end: ovulation.add(const Duration(days: 1)),
+    end: calendarOffset(ovulation, 1),
   );
 }
 
@@ -113,24 +116,23 @@ List<ScheduledReminder> computeReminders({
     final fireDate = DateTime(day.year, day.month, day.day);
     final today = DateTime(now.year, now.month, now.day);
     if (fireDate == today) {
-      return at(9, 0, today.add(const Duration(days: 1)));
+      return at(9, 0, calendarOffset(today, 1));
     }
     return null;
   }
 
-  int daysUntil(DateTime fireAt, DateTime event) =>
-      DateTime(event.year, event.month, event.day)
-          .difference(DateTime(fireAt.year, fireAt.month, fireAt.day))
-          .inDays;
+  int daysUntil(DateTime fireAt, DateTime event) => DateTime(
+    event.year,
+    event.month,
+    event.day,
+  ).difference(DateTime(fireAt.year, fireAt.month, fireAt.day)).inDays;
 
   // Neutral copy used for every reminder in discreet mode.
   const discreetTitle = 'Sakhi';
   const discreetBody = 'A gentle reminder is waiting for you.';
 
   if (periodReminders && nextPeriodStart != null) {
-    final fireAt = actionableMorning(
-      nextPeriodStart.subtract(const Duration(days: 2)),
-    );
+    final fireAt = actionableMorning(calendarOffset(nextPeriodStart, -2));
     if (fireAt != null) {
       final days = daysUntil(fireAt, nextPeriodStart);
       reminders.add(
@@ -144,8 +146,8 @@ List<ScheduledReminder> computeReminders({
                     'day${days == 1 ? '' : 's'}. Time to restock, plan a slow '
                     'evening, and be nice to yourself. 🩸'
               : 'Your period is expected in $days '
-                  'day${days == 1 ? '' : 's'}. '
-                  'Stock up and be gentle with yourself.',
+                    'day${days == 1 ? '' : 's'}. '
+                    'Stock up and be gentle with yourself.',
           dateTime: fireAt,
         ),
       );
@@ -153,9 +155,7 @@ List<ScheduledReminder> computeReminders({
   }
 
   if (fertileReminders && fertileWindowStart != null) {
-    final fireAt = actionableMorning(
-      fertileWindowStart.subtract(const Duration(days: 1)),
-    );
+    final fireAt = actionableMorning(calendarOffset(fertileWindowStart, -1));
     if (fireAt != null) {
       final days = daysUntil(fireAt, fertileWindowStart);
       reminders.add(
@@ -171,8 +171,8 @@ List<ScheduledReminder> computeReminders({
                     : 'Your estimated fertile window starts tomorrow. No '
                           'pressure either way — just a heads-up. 🌱'
               : days <= 0
-                  ? 'Your fertile window starts today.'
-                  : 'Your fertile window starts tomorrow.',
+              ? 'Your fertile window starts today.'
+              : 'Your fertile window starts tomorrow.',
           dateTime: fireAt,
         ),
       );
@@ -183,9 +183,7 @@ List<ScheduledReminder> computeReminders({
   // symptoms commonly show up. It is a comfort prompt, not a prediction of
   // your symptoms and not a medical assessment.
   if (pmsReminders && nextPeriodStart != null) {
-    final fireAt = actionableMorning(
-      nextPeriodStart.subtract(const Duration(days: 3)),
-    );
+    final fireAt = actionableMorning(calendarOffset(nextPeriodStart, -3));
     if (fireAt != null) {
       final days = daysUntil(fireAt, nextPeriodStart);
       reminders.add(
@@ -208,7 +206,7 @@ List<ScheduledReminder> computeReminders({
 
   final today = DateTime(now.year, now.month, now.day);
   for (var i = 0; i < (logNudges ? logNudgeDays : 0); i++) {
-    final fireAt = at(20, 0, today.add(Duration(days: i)));
+    final fireAt = at(20, 0, calendarOffset(today, i));
     if (fireAt.isAfter(now)) {
       reminders.add(
         ScheduledReminder(

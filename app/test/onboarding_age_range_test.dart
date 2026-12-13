@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sakhi/core/theme/app_theme.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/screens/onboarding_screen.dart';
 
+import 'onboarding_steps.dart';
+
 /// The optional age-range question lives on the last onboarding page.
 /// It must render, be selectable/deselectable, and never block onboarding.
 void main() {
@@ -31,12 +33,8 @@ void main() {
   }
 
   Future<void> goToLastPage(WidgetTester tester) async {
-    // welcome -> role -> identity -> privacy -> permissions -> date
-    // (+ age question).
-    for (var i = 0; i < 5; i++) {
-      await tester.drag(find.byType(PageView), const Offset(-540, 0));
-      await tester.pumpAndSettle();
-    }
+    await reachPermissions(tester);
+    await choose(tester, 'Not now');
   }
 
   testWidgets('age-range question renders on the last onboarding page', (

@@ -1,5 +1,9 @@
 import 'dart:math' as math;
 
+import '../widgets/forecast_panel.dart';
+import '../widgets/load_failure.dart';
+import '../../domain/forecast.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,13 +19,13 @@ import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository
 import 'package:sakhi/features/cycle_tracking/data/repositories/daily_log_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
-import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
+
 import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/hormone_cycle_chart.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/custom_symptoms.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/symptom_chip.dart';
-import 'package:sakhi/features/settings/health_context.dart';
+
 import 'package:sakhi/motion/motion.dart';
 
 /// Redesign foreground helpers (the artboards are light; keep dark legible).
@@ -34,8 +38,7 @@ Color _ink(BuildContext context) =>
 Color _muted(BuildContext context) =>
     _isDark(context) ? const Color(0xFFB0B0B0) : Redesign.muted;
 
-Color _paper(BuildContext context) =>
-    _isDark(context) ? Colors.black : Redesign.paper;
+Color _paper(BuildContext context) => Redesign.paper;
 
 /// Premium month calendar: every day tinted by its phase, period days marked,
 /// predicted next period outlined (dashed).
@@ -67,6 +70,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   void _onDayTap(DateTime day) {
+    if (day.isAfter(dateOnly(ref.read(nowProvider)))) return;
     if (isSameDay(day, _selectedDate)) {
       context.push('/log?date=${_queryDate(day)}');
     } else {
@@ -84,58 +88,34 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       body: SafeArea(
         child: cyclesAsync.when(
           data: (cycles) {
-            final sorted = List<Cycle>.from(cycles)
-              ..sort((a, b) => a.startDate.compareTo(b.startDate));
+            final sorted =
+                cycles
+                    .where((c) => !dateOnly(c.startDate).isAfter(today))
+                    .toList()
+                  ..sort((a, b) => a.startDate.compareTo(b.startDate));
             // Starts logged less than ten days apart are one bleeding episode.
             // Using every raw start reset the phase to "day 1" mid-period and
             // painted a ten-day menstrual smear (seen with a 6-day gap).
             final displayCycles = _displayCycles(sorted);
-            final periodCycles = displayCycles
-                .map(
-                  (c) => PeriodCycle(
-                    startDate: dateOnly(c.startDate),
-                    endDate: c.endDate == null ? null : dateOnly(c.endDate!),
-                  ),
-                )
-                .toList();
-            final predicted = predictedNextPeriod(
-              periodCycles,
-              from: ref.watch(nowProvider),
-            );
-
+            final forecast = ref.watch(forecastProvider);
             final selectedDay = _selectedDate;
             final covering = _cycleForDay(displayCycles, selectedDay);
-            CyclePhase? phase;
-            int? dayNum;
-            if (covering != null) {
-              phase = phaseForDay(
-                cycleStart: dateOnly(covering.startDate),
-                date: selectedDay,
-                periodLengthDays: periodLengthForSpan(
-                  PeriodSpan(start: covering.startDate, end: covering.endDate),
-                ),
-              );
-              dayNum = daysBetween(covering.startDate, selectedDay) + 1;
-            }
-            final avgLength = ref.watch(averageCycleLengthValueProvider);
-            final pregnant = ref.watch(healthContextProvider).pregnant;
-            final fertile = displayCycles.isEmpty || pregnant
+            final phase = _phase(covering, selectedDay, forecast);
+            final dayNum = covering == null
                 ? null
-                : predictedFertileWindow(
-                    periodStart: displayCycles.last.startDate,
-                    cycleLength: avgLength,
-                  );
-
+                : daysBetween(covering.startDate, selectedDay) + 1;
             return ListView(
-              padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
               children: [
-                _CalendarHero(
-                  date: selectedDay,
-                  phase: phase,
-                  dayNum: dayNum,
-                  cycleLength: avgLength,
-                  fertileStart: fertile?.start,
-                  fertileEnd: fertile?.end,
+                Row(
+                  children: [
+                    const Expanded(child: SakhiDisplay('Calendar', size: 34)),
+                    IconButton(
+                      tooltip: 'Open insights',
+                      onPressed: () => context.go('/insights'),
+                      icon: const Icon(Icons.insights_rounded),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 22),
                 Container(
@@ -171,17 +151,17 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       _MonthGrid(
                         focusedMonth: _focusedMonth,
                         sortedCycles: displayCycles,
-                        predictedStart: predicted,
+                        forecast: forecast,
                         selectedDate: _selectedDate,
                         today: today,
-                        showPredictions: !pregnant,
+
                         onDayTap: _onDayTap,
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 12),
-                _LegendRow(showPredictions: !pregnant),
+                _LegendRow(showPredictions: forecast != null),
                 const SizedBox(height: 18),
                 _DaySummary(
                   date: _selectedDate,
@@ -191,16 +171,26 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   isToday: isSameDay(_selectedDate, today),
                 ),
                 const SizedBox(height: 22),
-                HormoneCycleChart(
-                  day: dayNum,
-                  phase: phase,
-                  showRoles: false,
-                ),
+                if (forecast != null) ...[
+                  ForecastPanel(
+                    forecast: forecast,
+                    now: today,
+                    inCalendar: true,
+                  ),
+                  const SizedBox(height: 20),
+                ],
+                if (phase != null)
+                  HormoneCycleChart(
+                    day: dayNum,
+                    phase: phase,
+                    showRoles: false,
+                  ),
               ],
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('Could not load cycles: $e')),
+          error: (_, _) =>
+              LoadFailure(retry: () => ref.invalidate(cyclesStreamProvider)),
         ),
       ),
       bottomNavigationBar: const SakhiNavBar(currentIndex: 1),
@@ -236,192 +226,22 @@ Cycle? _cycleForDay(List<Cycle> sortedAsc, DateTime day) {
   return result;
 }
 
-/// Phase-tinted hero: giant day number, flower accent, day-of-cycle, and a
-/// bold serif heading derived from the same prediction engines as reminders.
-class _CalendarHero extends StatelessWidget {
-  const _CalendarHero({
-    required this.date,
-    required this.phase,
-    required this.dayNum,
-    required this.cycleLength,
-    required this.fertileStart,
-    required this.fertileEnd,
-  });
-
-  final DateTime date;
-  final CyclePhase? phase;
-  final int? dayNum;
-  final int cycleLength;
-  final DateTime? fertileStart;
-  final DateTime? fertileEnd;
-
-  @override
-  Widget build(BuildContext context) {
-    if (phase == null) return const SizedBox.shrink();
-    final accent = phase!.color;
-    final fertileOpen =
-        fertileStart != null &&
-        fertileEnd != null &&
-        !dateOnly(date).isBefore(dateOnly(fertileStart!)) &&
-        !dateOnly(date).isAfter(dateOnly(fertileEnd!));
-
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: _isDark(context) ? Redesign.nightCard : Redesign.mintSurface,
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(48)),
-      ),
-      padding: const EdgeInsets.fromLTRB(0, 12, 0, 26),
-      child: Container(
-        decoration: Redesign.phaseSurface(accent),
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 26),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: SakhiDisplay(
-                    '${date.day}',
-                    size: 112,
-                    color: _ink(context),
-                  ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    _PhaseFlower(color: accent),
-                    const SizedBox(height: 10),
-                    Text(
-                      DateFormat('EEEE').format(date),
-                      style: serifDisplay(24, color: _ink(context)),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      phase!.displayName,
-                      style: TextStyle(fontSize: 15, color: _muted(context)),
-                    ),
-                    if (dayNum case final day?)
-                      Text(
-                        day > cycleLength
-                            ? 'Day $day · ${day - cycleLength} '
-                                  'day${day - cycleLength == 1 ? '' : 's'} late'
-                            : 'Day $day of $cycleLength',
-                        style: TextStyle(fontSize: 14, color: _muted(context)),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Text(
-              fertileOpen
-                  ? 'Your fertile window is open.'
-                  : _phaseHeading(phase!),
-              style: serifDisplay(
-                26,
-                color: _ink(context),
-              ).copyWith(height: 1.18),
-            ),
-            const SizedBox(height: 10),
-            SakhiUpcomingRow(
-              label: 'Fertile window',
-              when: _relative(date, fertileStart, fertileEnd),
-              color: CyclePhase.ovulatory.color,
-            ),
-            SakhiUpcomingRow(
-              label: 'Next period',
-              when: _relative(
-                date,
-                null,
-                null,
-                fallback: _nextPeriodWhen(date, cycleLength, dayNum),
-              ),
-              color: CyclePhase.menstrual.color,
-              border: false,
-            ),
-          ],
-        ),
-      ),
-    );
+CyclePhase? _phase(Cycle? cycle, DateTime day, CycleForecast? forecast) {
+  if (cycle == null) return null;
+  final logged = periodLengthForSpan(
+    PeriodSpan(start: cycle.startDate, end: cycle.endDate),
+  );
+  if (forecast == null || day.isAfter(forecast.expected)) {
+    return daysBetween(cycle.startDate, day) < (logged ?? 1)
+        ? CyclePhase.menstrual
+        : null;
   }
-
-  String _phaseHeading(CyclePhase p) {
-    switch (p) {
-      case CyclePhase.menstrual:
-        return 'Rest is productive — your body is renewing itself.';
-      case CyclePhase.follicular:
-        return 'Energy is rising — a good week for new beginnings.';
-      case CyclePhase.ovulatory:
-        return 'You\u2019re at your peak — confidence comes easy today.';
-      case CyclePhase.luteal:
-        return 'Slow down gently — your body is preparing to reset.';
-    }
-  }
-
-  String _relative(
-    DateTime from,
-    DateTime? start,
-    DateTime? end, {
-    String? fallback,
-  }) {
-    if (start == null || end == null) return fallback ?? '—';
-    final a = dateOnly(start);
-    final b = dateOnly(end);
-    final d = dateOnly(from);
-    if (!d.isBefore(a) && !d.isAfter(b)) return 'now';
-    final target = d.isBefore(a) ? a : b;
-    final days = daysBetween(d, target).abs();
-    return days == 0 ? 'now' : 'in $days day${days == 1 ? '' : 's'}';
-  }
-
-  /// Rough next-period countdown from the day-of-cycle and cycle length,
-  /// used only when the predictor has no window for this date.
-  String _nextPeriodWhen(DateTime from, int length, int? dayNum) {
-    if (dayNum == null) return '—';
-    final remaining = length - dayNum;
-    if (remaining <= 0) return 'any day now';
-    return 'in $remaining day${remaining == 1 ? '' : 's'}';
-  }
-}
-
-/// Six-petal phase flower used as the calendar hero accent.
-class _PhaseFlower extends StatelessWidget {
-  const _PhaseFlower({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 58,
-      height: 58,
-      child: CustomPaint(painter: _FlowerPainter(color)),
-    );
-  }
-}
-
-class _FlowerPainter extends CustomPainter {
-  _FlowerPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.width * 0.19;
-    final orbit = size.width * 0.27;
-    final petal = Paint()..color = color.withValues(alpha: 0.85);
-    for (var i = 0; i < 6; i++) {
-      final a = -math.pi / 2 + i * math.pi / 3;
-      canvas.drawCircle(c + Offset(math.cos(a), math.sin(a)) * orbit, r, petal);
-    }
-    canvas.drawCircle(c, r * 0.82, Paint()..color = Redesign.coral);
-  }
-
-  @override
-  bool shouldRepaint(covariant _FlowerPainter old) => old.color != color;
+  return phaseForDay(
+    cycleStart: cycle.startDate,
+    date: day,
+    periodLengthDays: logged ?? forecast.bleedDays,
+    cycleLength: forecast.length,
+  );
 }
 
 class _MonthHeader extends StatelessWidget {
@@ -448,8 +268,8 @@ class _MonthHeader extends StatelessWidget {
           child: PopOnTap(
             onTap: onPrevious,
             child: Container(
-              width: 40,
-              height: 40,
+              width: 48,
+              height: 48,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(color: Redesign.hairline),
@@ -469,22 +289,15 @@ class _MonthHeader extends StatelessWidget {
               label: 'Today',
               child: PopOnTap(
                 onTap: onToday,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    SakhiDisplay(
-                      DateFormat('MMMM').format(focusedMonth),
-                      size: 34,
-                      color: _ink(context),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Center(
+                    child: Text(
+                      DateFormat('MMMM y').format(focusedMonth),
+                      textAlign: TextAlign.center,
+                      style: serifDisplay(24),
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '${focusedMonth.year}',
-                      style: TextStyle(fontSize: 17, color: _muted(context)),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -496,8 +309,8 @@ class _MonthHeader extends StatelessWidget {
           child: PopOnTap(
             onTap: onNext,
             child: Container(
-              width: 40,
-              height: 40,
+              width: 48,
+              height: 48,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(color: Redesign.hairline),
@@ -546,19 +359,18 @@ class _MonthGrid extends StatelessWidget {
   const _MonthGrid({
     required this.focusedMonth,
     required this.sortedCycles,
-    required this.predictedStart,
+    required this.forecast,
     required this.selectedDate,
     required this.today,
-    required this.showPredictions,
+
     required this.onDayTap,
   });
 
   final DateTime focusedMonth;
   final List<Cycle> sortedCycles;
-  final DateTime predictedStart;
+  final CycleForecast? forecast;
   final DateTime selectedDate;
   final DateTime today;
-  final bool showPredictions;
   final ValueChanged<DateTime> onDayTap;
 
   @override
@@ -571,13 +383,14 @@ class _MonthGrid extends StatelessWidget {
       focusedMonth.month + 1,
       0,
     ).day;
-    final predictedEnd = predictedStart.add(const Duration(days: 5));
+    final predictedStart = forecast?.expected;
 
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 7,
+        mainAxisExtent: 48,
         mainAxisSpacing: 4,
         crossAxisSpacing: 4,
       ),
@@ -588,20 +401,14 @@ class _MonthGrid extends StatelessWidget {
         final day = DateTime(focusedMonth.year, focusedMonth.month, dayNum);
 
         final cycle = _cycleForDay(sortedCycles, day);
-        final phase = cycle == null
-            ? null
-            : phaseForDay(
-                cycleStart: dateOnly(cycle.startDate),
-                date: day,
-                periodLengthDays: periodLengthForSpan(
-                  PeriodSpan(start: cycle.startDate, end: cycle.endDate),
-                ),
-              );
+        final future = day.isAfter(today);
+        final phase = future ? null : _phase(cycle, day, forecast);
         final isPeriodDay = phase == CyclePhase.menstrual;
         final isPredicted =
-            showPredictions &&
+            predictedStart != null &&
+            !day.isBefore(today) &&
             !day.isBefore(predictedStart) &&
-            day.isBefore(predictedEnd) &&
+            daysBetween(predictedStart, day) < forecast!.bleedDays &&
             !isPeriodDay;
         final isToday = isSameDay(day, today);
         final isSelected = isSameDay(day, selectedDate);
@@ -613,10 +420,12 @@ class _MonthGrid extends StatelessWidget {
             : phase == null
             ? Colors.transparent
             : (_isDark(context) ? phase.darkTint : phase.tint);
-        final textColor = isSelected || isPeriodDay
+        final textColor = isPeriodDay && !isSelected
+            ? const Color(0xFF301F29)
+            : isSelected
             ? _ink(context)
             : phase == null
-            ? _muted(context).withValues(alpha: 0.6)
+            ? _muted(context)
             : _ink(context);
 
         Widget cell = AnimatedContainer(
@@ -625,8 +434,11 @@ class _MonthGrid extends StatelessWidget {
           decoration: BoxDecoration(
             color: bg,
             shape: BoxShape.circle,
-            border: isSelected
-                ? Border.all(color: _ink(context), width: 2)
+            border: isSelected || isToday
+                ? Border.all(
+                    color: isSelected ? _ink(context) : SakhiColors.accentText,
+                    width: isSelected ? 2 : 1,
+                  )
                 : null,
           ),
           child: Stack(
@@ -666,10 +478,22 @@ class _MonthGrid extends StatelessWidget {
           );
         }
 
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => onDayTap(day),
-          child: cell,
+        return Semantics(
+          button: !future,
+          enabled: !future,
+          selected: isSelected,
+          label: '${formatFullDate(day)}${isPredicted ? ', predicted' : ''}',
+          onTap: future ? null : () => onDayTap(day),
+          child: ExcludeSemantics(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: future ? null : () => onDayTap(day),
+              child: Opacity(
+                opacity: future && !isPredicted ? .56 : 1,
+                child: cell,
+              ),
+            ),
+          ),
         );
       },
     );
@@ -814,15 +638,7 @@ class _DaySummary extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cycle = _cycleForDay(sortedCycles, date);
-    final phase = cycle == null
-        ? null
-        : phaseForDay(
-            cycleStart: dateOnly(cycle.startDate),
-            date: date,
-            periodLengthDays: periodLengthForSpan(
-              PeriodSpan(start: cycle.startDate, end: cycle.endDate),
-            ),
-          );
+    final phase = _phase(cycle, date, ref.watch(forecastProvider));
     final dayNum = cycle == null
         ? null
         : daysBetween(cycle.startDate, date) + 1;
@@ -847,23 +663,25 @@ class _DaySummary extends ConsumerWidget {
                 ),
               ),
               if (phase != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: phase.tint,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    dayNum != null
-                        ? 'Day $dayNum · ${phase.displayName}'
-                        : phase.displayName,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: phase.color,
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: phase.tint,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      dayNum != null
+                          ? 'Day $dayNum · ${phase.displayName}'
+                          : phase.displayName,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF301F29),
+                      ),
                     ),
                   ),
                 ),
@@ -997,9 +815,9 @@ class _SymptomSummary extends ConsumerWidget {
                 ),
                 child: Text(
                   displaySymptomLabel(
-                      s.symptomType,
-                      customLabel: CustomSymptoms.labelFor(s.symptomType),
-                    ),
+                    s.symptomType,
+                    customLabel: CustomSymptoms.labelFor(s.symptomType),
+                  ),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,

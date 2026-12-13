@@ -53,7 +53,7 @@ class MirrorPreview extends StatelessWidget {
                       ? 'What they see'
                       : 'What $viewerName sees',
                   style: TextStyle(
-                    fontFamily: 'Georgia',
+                    fontFamily: 'Fraunces',
                     fontFamilyFallback: ['serif'],
                     fontSize: 21,
                     fontWeight: FontWeight.w600,

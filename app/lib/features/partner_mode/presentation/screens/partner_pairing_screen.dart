@@ -22,7 +22,7 @@ const _softBeige = Color(0xFFF4E9E2);
 const _roseTintSoft = Color(0xFFFBE7EA);
 
 TextStyle _serif(double size) => TextStyle(
-  fontFamily: 'Georgia',
+  fontFamily: 'Fraunces',
   fontFamilyFallback: const ['serif'],
   fontSize: size,
   fontWeight: FontWeight.w600,
@@ -51,7 +51,11 @@ Widget _pillButton(String label, VoidCallback? onPressed) => SizedBox(
       backgroundColor: Redesign.rose,
       foregroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-      textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+      textStyle: const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+      ),
       elevation: 0,
     ),
     onPressed: onPressed,
@@ -172,10 +176,13 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
       // The grant row exists (we loaded it above) — the failure is auditable.
       await ref
           .read(partnerRepositoryProvider)
-          .recordPairingFailure(widget.connectionId, 'Pairing failed: $e');
+          .recordPairingFailure(
+            widget.connectionId,
+            'Pairing failed. Please try again.',
+          );
       setState(() {
         _phase = _Phase.error;
-        _error = 'Could not start pairing: $e';
+        _error = 'Could not start pairing. Please try again.';
       });
     }
   }
@@ -216,10 +223,13 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
       if (!mounted) return;
       await ref
           .read(partnerRepositoryProvider)
-          .recordPairingFailure(widget.connectionId, 'Pairing failed: $e');
+          .recordPairingFailure(
+            widget.connectionId,
+            'Pairing failed. Please try again.',
+          );
       setState(() {
         _phase = _Phase.error;
-        _error = 'Pairing failed: $e';
+        _error = 'Pairing failed. Please try again.';
       });
     }
   }
@@ -273,10 +283,13 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
       if (!mounted) return;
       await ref
           .read(partnerRepositoryProvider)
-          .recordPairingFailure(widget.connectionId, 'Summary send failed: $e');
+          .recordPairingFailure(
+            widget.connectionId,
+            'Summary send failed. Please try again.',
+          );
       setState(() {
         _phase = _Phase.error;
-        _error = 'Could not send the summary: $e';
+        _error = 'Could not send the summary. Please try again.';
       });
     }
   }
@@ -436,7 +449,7 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
               SelectableText(
                 _session?.payload.manualCode ?? '…',
                 style: TextStyle(
-                  fontFamily: 'Georgia',
+                  fontFamily: 'Fraunces',
                   fontFamilyFallback: ['serif'],
                   fontSize: 34,
                   fontWeight: FontWeight.w700,
@@ -554,7 +567,7 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
               Text(
                 _confirmationCode ?? '…',
                 style: TextStyle(
-                  fontFamily: 'Georgia',
+                  fontFamily: 'Fraunces',
                   fontFamilyFallback: ['serif'],
                   fontSize: 46,
                   fontWeight: FontWeight.w700,
@@ -585,6 +598,7 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
                 borderRadius: BorderRadius.circular(999),
               ),
               textStyle: const TextStyle(
+                fontFamily: 'Inter',
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
@@ -650,11 +664,7 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
         const SizedBox(height: 20),
         Text(
           _error ?? 'Something went wrong.',
-          style: TextStyle(
-            fontSize: 16,
-            height: 1.5,
-            color: Redesign.ink,
-          ),
+          style: TextStyle(fontSize: 16, height: 1.5, color: Redesign.ink),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 28),

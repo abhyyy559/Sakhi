@@ -6,12 +6,16 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/daos/daily_log_dao.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/utils/date_utils.dart';
+import '../../../../core/utils/clock.dart';
 
 part 'daily_log_repository.g.dart';
 
 @riverpod
 DailyLogRepository dailyLogRepository(Ref ref) {
-  return DailyLogRepository(ref.watch(appDatabaseProvider).dailyLogDao);
+  return DailyLogRepository(
+    ref.watch(appDatabaseProvider).dailyLogDao,
+    clock: () => ref.read(nowProvider),
+  );
 }
 
 /// The log for [date] (pass a normalized date — see [normalizeDate]),
@@ -38,7 +42,55 @@ final symptomsStreamProvider = StreamProvider.family<List<Symptom>, int>((
 });
 
 class DailyLogRepository {
-  DailyLogRepository(this._dao);
+  DailyLogRepository(this._dao, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
+
+  final DateTime Function() _clock;
+
+  DateTime _writableDay(DateTime date) {
+    final day = normalizeDate(date);
+    if (day.isAfter(normalizeDate(_clock()))) {
+      throw ArgumentError('A check-in cannot be in the future.');
+    }
+    return day;
+  }
+
+  /// A failed symptom edit must roll back changes to the daily log as well.
+  Future<void> saveCheckIn(
+    DateTime date, {
+    int? mood,
+    int? energy,
+    double? sleepHours,
+    String? notes,
+    required Map<String, int> symptoms,
+  }) {
+    final selected = Map<String, int>.of(symptoms);
+    return _dao.atomic(() async {
+      final log = await upsertLog(
+        date,
+        mood: mood,
+        energy: energy,
+        sleepHours: sleepHours,
+        notes: notes,
+        clearNotes: notes == null,
+      );
+      final existing = {
+        for (final item in await getSymptomsForLog(log.id))
+          item.symptomType: item.severity,
+      };
+      for (final key in existing.keys) {
+        if (!selected.containsKey(key)) await removeSymptom(log.id, key);
+      }
+      for (final entry in selected.entries) {
+        if (entry.key.trim().isEmpty || entry.value < 1 || entry.value > 4) {
+          throw ArgumentError('Invalid symptom or severity.');
+        }
+        if (existing[entry.key] != entry.value) {
+          await addSymptom(log.id, entry.key, entry.value);
+        }
+      }
+    });
+  }
 
   final DailyLogDao _dao;
 
@@ -50,7 +102,7 @@ class DailyLogRepository {
 
   /// Returns the log for [date], creating an empty one if needed.
   Future<DailyLog> ensureLogForDate(DateTime date) async {
-    final d = normalizeDate(date);
+    final d = _writableDay(date);
     final existing = await _dao.getByDate(d);
     if (existing != null) return existing;
     await _dao.upsert(DailyLogsCompanion.insert(date: d));
@@ -70,8 +122,14 @@ class DailyLogRepository {
     String? notes,
     bool clearNotes = false,
   }) async {
-    final d = normalizeDate(date);
+    final d = _writableDay(date);
     final existing = await _dao.getByDate(d);
+    if ((mood != null && (mood < 1 || mood > 5)) ||
+        (energy != null && (energy < 1 || energy > 5)) ||
+        (sleepHours != null &&
+            (!sleepHours.isFinite || sleepHours < 0 || sleepHours > 24))) {
+      throw ArgumentError('Invalid check-in values.');
+    }
     if (existing == null) {
       await _dao.upsert(
         DailyLogsCompanion.insert(
