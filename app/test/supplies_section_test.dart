@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:url_launcher_platform_interface/link.dart';
@@ -10,6 +11,7 @@ import 'package:sakhi/features/cycle_tracking/presentation/widgets/supplies_sect
 class _FakeUrlLauncher extends UrlLauncherPlatform
     with MockPlatformInterfaceMixin {
   String? launchedUrl;
+  bool fail = false;
   LaunchOptions? launchOptions;
 
   @override
@@ -17,6 +19,7 @@ class _FakeUrlLauncher extends UrlLauncherPlatform
 
   @override
   Future<bool> launchUrl(String url, LaunchOptions options) async {
+    if (fail) throw PlatformException(code: 'no_activity');
     launchedUrl = url;
     launchOptions = options;
     return true;
@@ -61,8 +64,7 @@ void main() {
       expect(
         kSuppliesPrivacyLine,
         'Shop links open in your browser or the retailer\u2019s app. '
-        'Nothing about your cycle ever leaves Sakhi \u2014 these are plain links, '
-        'we earn nothing from them.',
+        'These links contain no cycle data or affiliate codes. We earn nothing from them.',
       );
     });
 
@@ -85,6 +87,16 @@ void main() {
         PreferredLaunchMode.externalApplication,
         reason: 'links must never open in an in-app WebView',
       );
+    });
+
+    testWidgets('reports an unavailable external browser', (tester) async {
+      final previous = UrlLauncherPlatform.instance;
+      UrlLauncherPlatform.instance = _FakeUrlLauncher()..fail = true;
+      addTearDown(() => UrlLauncherPlatform.instance = previous);
+      await _pumpSection(tester);
+      await tester.tap(find.text('Menstrual cups'));
+      await tester.pump();
+      expect(find.text('Couldn\u2019t open that link.'), findsOneWidget);
     });
 
     test('all shipped URLs are plain: no tracking params, no health data', () {

@@ -50,6 +50,15 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
   CyclePhase? _choice;
 
   @override
+  void didUpdateWidget(LearnScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialPhase != null &&
+        widget.initialPhase != oldWidget.initialPhase) {
+      _choice = widget.initialPhase;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final current = ref.watch(currentPhaseProvider);
     final phase =
@@ -218,6 +227,7 @@ class _Reading extends StatelessWidget {
   final String title, text, url, source;
   @override
   Widget build(BuildContext context) => ExpansionTile(
+    key: PageStorageKey("reading-$url"),
     title: Text(title),
     tilePadding: EdgeInsets.zero,
     expandedCrossAxisAlignment: CrossAxisAlignment.start,

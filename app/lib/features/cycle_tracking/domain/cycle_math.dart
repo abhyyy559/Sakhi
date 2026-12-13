@@ -88,10 +88,7 @@ List<int> sanePeriodLengths(
 /// aggregate stats, the calendar's menstrual painting and the phase model.
 /// Sharing it is what keeps a logged 2-day period from being painted as a
 /// default 5-day bleed on the calendar.
-int? periodLengthForSpan(
-  PeriodSpan span, {
-  int maxDays = maxSanePeriodDays,
-}) {
+int? periodLengthForSpan(PeriodSpan span, {int maxDays = maxSanePeriodDays}) {
   final end = span.end;
   if (end == null) return null;
   final days = cycleDaysBetween(span.start, end) + 1;

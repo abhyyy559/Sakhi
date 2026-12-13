@@ -1,6 +1,6 @@
 # Static site and Android beta download
 
-The root HTML, CSS, JavaScript, Markdown, website assets and existing arm64 APK
+The files under `web/`, Markdown, bundled app fonts, approved screenshot fixtures and existing arm64 APK
 are the inputs. Vercel runs `npm run vercel-build` and serves `public/`.
 The build renders the documentation and verifies the APK against
 `Sakhi-release-arm64.apk.sha256` before copying the download. The
@@ -20,7 +20,7 @@ python3 -m http.server 8000 --directory public
 
 Open `http://localhost:8000`. The download page links both the APK and its
 checksum. The site test builds into a temporary directory and checks the
-links in the public pages and rendered documentation.
+links in the public pages and rendered documentation. Use `npm run test:browser` after installing Chromium with `npx playwright install chromium` or setting `CHROME_PATH`.
 
 ## Vercel settings
 
@@ -31,7 +31,7 @@ the preview hostname, or localhost for local builds.
 
 ## Publishing another Android build
 
-Build and verify a signed APK, update the root APK and checksum together,
+Build and verify a signed APK, update the APK and checksum in `releases/` together,
 and update the version and release notes on the download page. The public
 build fails if the APK is missing or the checksum differs. The static site
 needs no access to signing keys or any user's health data.

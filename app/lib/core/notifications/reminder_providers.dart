@@ -3,12 +3,13 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:sakhi/core/lock/app_lock.dart';
 import 'package:sakhi/core/notifications/notification_service.dart';
+import 'package:sakhi/core/utils/clock.dart';
 import 'package:sakhi/core/notifications/reminder_prefs.dart';
 import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
-import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
-import 'package:sakhi/features/partner_mode/presentation/providers/partner_providers.dart';
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
+import 'package:sakhi/features/partner_mode/presentation/providers/partner_providers.dart';
 
 part 'reminder_providers.g.dart';
 
@@ -22,8 +23,9 @@ NotificationService notificationService(Ref ref) => NotificationService();
 /// updated). Pure data — the sync provider below hands it to the OS.
 @riverpod
 List<ScheduledReminder> cycleReminders(Ref ref) {
-  final now = DateTime.now();
-  if (ref.watch(userRoleStateProvider).value != UserRole.tracker) return [];
+  final role = ref.watch(userRoleStateProvider).value;
+  if (role == null || role == UserRole.supporter) return const [];
+  final now = ref.watch(nowProvider);
   final forecast = ref.watch(forecastProvider);
   final nextPeriod = forecast?.expected;
   final fertileStart = forecast == null
@@ -63,18 +65,12 @@ List<ScheduledReminder> cycleReminders(Ref ref) {
 @riverpod
 Future<void> notificationSync(Ref ref) async {
   final service = ref.watch(notificationServiceProvider);
-  try {
-    await service.init();
-  } catch (e) {
-    // Reminders are best-effort, but a dead init must not be silent:
-    // without this log there is no signal at all that scheduling never
-    // started (previously the failure vanished into an unobserved provider).
-    debugPrint('[notifications] init failed, reminders disabled: $e');
-    return;
-  }
-  // Watched (not read): re-runs whenever predictions change, so newly
-  // logged periods automatically move the reminders.
   final reminders = ref.watch(cycleRemindersProvider);
   final partner = ref.watch(partnerExpiryRemindersProvider);
-  await service.refreshReminders([...reminders, ...partner]);
+  try {
+    await service.init();
+    if (ref.mounted) await service.refreshReminders([...reminders, ...partner]);
+  } catch (_) {
+    debugPrint('[notifications] Could not update the on-device schedule.');
+  }
 }

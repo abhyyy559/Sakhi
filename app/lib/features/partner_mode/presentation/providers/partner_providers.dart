@@ -1,7 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/core/utils/clock.dart';
+import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
@@ -22,22 +22,20 @@ PartnerSummaryInput partnerSummaryInput(Ref ref) {
   // The owner's own prediction — the partner summary must never contradict
   // what the owner sees on Home.
   final predictedNext = ref.watch(nextPeriodEtaProvider);
-  if (latest == null || predictedNext == null) return PartnerSummaryInput();
+  if (latest == null) return PartnerSummaryInput();
   final start = dateOnly(latest.startDate);
   final today = dateOnly(ref.watch(nowProvider));
-  final end = latest.endDate == null
-      ? (today.isBefore(calendarOffset(start, 9))
-            ? today
-            : calendarOffset(start, 9))
-      : dateOnly(latest.endDate!);
+  // An open start establishes only the first day. Do not tell a partner
+  // that bleeding continued on days the owner has not confirmed.
+  final end = latest.endDate == null ? start : dateOnly(latest.endDate!);
   final periodDates = <DateTime>[];
-  for (
-    var d = start;
-    !d.isAfter(end) && !d.isAfter(today);
-    d = calendarOffset(d, 1)
-  ) {
-    periodDates.add(d);
-    if (periodDates.length >= 10) break;
+  for (var offset = 0; offset < 10; offset++) {
+    final day = DateTime(start.year, start.month, start.day + offset);
+    if (day.isAfter(end) || day.isAfter(today)) break;
+    periodDates.add(day);
+  }
+  if (predictedNext == null) {
+    return PartnerSummaryInput(periodDates: periodDates, generatedAt: today);
   }
   return PartnerSummaryInput.derive(
     latestPeriodStart: start,
@@ -53,10 +51,15 @@ PartnerSummaryInput partnerSummaryInput(Ref ref) {
 /// (and what the mirror preview renders).
 @riverpod
 Future<PartnerSummary> livePartnerSummary(Ref ref, int connectionId) async {
-  final repo = ref.watch(partnerRepositoryProvider);
   final input = ref.watch(partnerSummaryInputProvider);
-  final enabled = await repo.enabledFields(connectionId);
-  return buildPartnerSummary(input: input, enabledFields: enabled);
+  final scopes = await ref.watch(scopesStreamProvider(connectionId).future);
+  return buildPartnerSummary(
+    input: input,
+    enabledFields: {
+      for (final scope in scopes)
+        if (scope.isEnabled) scope.fieldName,
+    },
+  );
 }
 
 /// Runs the expiry sweep whenever the partner area is opened: past-expiry

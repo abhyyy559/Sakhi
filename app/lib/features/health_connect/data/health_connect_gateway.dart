@@ -56,10 +56,9 @@ class ImportedHealthRecord {
   final String sourceAppName;
 }
 
-/// Thin seam between Sakhi and the `health` plugin. Every method is
-/// total: platform failures (no Health Connect, revoked mid-call, channel
-/// errors) surface as benign values, never exceptions, so a hostile OS
-/// state can never crash or block the app. Tests implement this interface
+/// Thin seam between Sakhi and the `health` plugin. Failed reads reach the
+/// repository so a platform error is distinguishable from an empty import.
+/// Tests implement this interface
 /// directly — no MethodChannel mocking required.
 abstract class HealthConnectGateway {
   /// Whether Health Connect is usable on this device right now.
@@ -70,13 +69,13 @@ abstract class HealthConnectGateway {
     HealthConnectDataType type,
   );
 
-  /// Shows the OS permission sheet for one data type. Returns true only if
-  /// the OS reports the type granted afterwards. Never throws, never
-  /// blocks: a dismissal is just `false`.
-  Future<bool> requestPermission(HealthConnectDataType type);
+  /// Shows one read-only OS sheet for exactly the requested categories.
+  Future<Set<HealthConnectDataType>> requestPermissions(
+    Set<HealthConnectDataType> types,
+  );
 
-  /// Reads [type] in [start, end). Returns [] on any failure — including
-  /// ungranted types and revoked-mid-read. Times are normalized to UTC.
+  /// Reads [type] in [start, end). A failed read must not mark cached data
+  /// as current. Times are normalized to UTC.
   Future<List<ImportedHealthRecord>> readRecords({
     required HealthConnectDataType type,
     required DateTime start,
@@ -163,25 +162,29 @@ class HealthPluginGateway implements HealthConnectGateway {
   }
 
   @override
-  Future<bool> requestPermission(HealthConnectDataType type) async {
+  Future<Set<HealthConnectDataType>> requestPermissions(
+    Set<HealthConnectDataType> types,
+  ) async {
+    if (!await isAvailable()) return {};
+    final requested = {...types};
     try {
-      if (!await isAvailable()) return false;
-      // Android requires Activity Recognition for fitness data (steps);
-      // without it Health Connect silently denies the steps type.
-      if (type == HealthConnectDataType.steps) {
-        final state = await Permission.activityRecognition.request();
-        if (!state.isGranted) return false;
+      if (requested.contains(HealthConnectDataType.steps) &&
+          !(await Permission.activityRecognition.request()).isGranted) {
+        requested.remove(HealthConnectDataType.steps);
       }
-      // Health Connect's OS sheet must be granted for all four types in one
-      // request. Asking one at a time is a common cause of "nothing happens"
-      // or a sheet that reappears without granting anything.
+      if (requested.isEmpty) return {};
       await _health.requestAuthorization(
-        HealthConnectDataType.values.map(_map).toList(),
+        requested.map(_map).toList(),
+        permissions: List.filled(requested.length, HealthDataAccess.READ),
       );
-      return await permissionState(type) ==
-          HealthConnectPermissionState.granted;
+      return {
+        for (final type in requested)
+          if (await permissionState(type) ==
+              HealthConnectPermissionState.granted)
+            type,
+      };
     } catch (_) {
-      return false;
+      return {};
     }
   }
 
@@ -191,39 +194,28 @@ class HealthPluginGateway implements HealthConnectGateway {
     required DateTime start,
     required DateTime end,
   }) async {
-    try {
-      if (!await isAvailable()) return const [];
-      if (await permissionState(type) != HealthConnectPermissionState.granted) {
-        // Gating every query: Android throws on ungranted types.
-        return const [];
-      }
-      final points = await _health.getHealthDataFromTypes(
-        types: [_map(type)],
-        startTime: start,
-        endTime: end,
-        preferredUnits: {HealthDataType.WATER: HealthDataUnit.LITER},
+    final points = await _health.getHealthDataFromTypes(
+      types: [_map(type)],
+      startTime: start,
+      endTime: end,
+      preferredUnits: {HealthDataType.WATER: HealthDataUnit.LITER},
+    );
+    final records = <ImportedHealthRecord>[];
+    for (final point in points) {
+      final canonical = _canonicalize(type, point);
+      if (canonical == null) continue;
+      records.add(
+        ImportedHealthRecord(
+          dataType: type,
+          startUtc: point.dateFrom.toUtc(),
+          endUtc: point.dateTo.toUtc(),
+          value: canonical.$1,
+          unit: canonical.$2,
+          sourcePackage: point.sourceId,
+          sourceAppName: point.sourceName,
+        ),
       );
-      final records = <ImportedHealthRecord>[];
-      for (final point in points) {
-        final canonical = _canonicalize(type, point);
-        if (canonical == null) continue;
-        records.add(
-          ImportedHealthRecord(
-            dataType: type,
-            startUtc: point.dateFrom.toUtc(),
-            endUtc: point.dateTo.toUtc(),
-            value: canonical.$1,
-            unit: canonical.$2,
-            sourcePackage: point.sourceId,
-            sourceAppName: point.sourceName,
-          ),
-        );
-      }
-      return records;
-    } catch (_) {
-      // Revoked mid-read, provider update race, channel failure — the
-      // repository treats [] as "nothing new", never as an error.
-      return const [];
     }
+    return records;
   }
 }

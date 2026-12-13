@@ -14,7 +14,7 @@ part 'home_providers.g.dart';
 /// Gate every actionable forecast together, including on preference load.
 final forecastProvider = Provider<CycleForecast?>((ref) {
   final health = ref.watch(healthContextProvider);
-  if (!health.ready || health.pregnant) return null;
+  if (health.pregnant) return null;
   final rows = ref.watch(cyclesStreamProvider).value;
   if (rows == null) return null;
   return CycleForecast.from(

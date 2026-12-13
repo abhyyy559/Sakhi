@@ -3,7 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:sakhi/core/database/device_secure_storage.dart';
 
 import 'package:sakhi/core/branding/sakhi_wordmark.dart';
 import 'package:sakhi/core/lock/app_lock.dart';
@@ -46,7 +46,10 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   static const _maxLockoutSeconds = 300;
   static const _kAttemptsKey = AppLockController.failedAttemptsKey;
   static const _kLockoutUntilKey = AppLockController.lockoutUntilKey;
-  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
+  final _secureStorage = deviceSecureStorage;
+  bool _lockoutLoaded = false;
+  bool _lockoutReadFailed = false;
+  bool _checkingPin = false;
   int _failedAttempts = 0;
   DateTime? _lockoutUntil;
   Timer? _lockoutTicker;
@@ -102,6 +105,8 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       final untilMs = await _secureStorage.read(key: _kLockoutUntilKey);
       if (!mounted) return;
       setState(() {
+        _lockoutLoaded = true;
+        _lockoutReadFailed = false;
         _failedAttempts = int.tryParse(attempts ?? '') ?? 0;
         final ms = int.tryParse(untilMs ?? '');
         _lockoutUntil = ms == null
@@ -110,7 +115,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       });
       if (_isLockedOut) _startLockoutTicker();
     } catch (_) {
-      // Best effort: a storage failure must never block the lock screen.
+      if (mounted) setState(() => _lockoutReadFailed = true);
     }
   }
 
@@ -181,7 +186,10 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   }
 
   Future<void> _onPin(String pin) async {
-    if (_isLockedOut) return;
+    if (!_lockoutLoaded || _isLockedOut || _checkingPin || _biometricBusy) {
+      return;
+    }
+    setState(() => _checkingPin = true);
     final ok = await ref.read(appLockProvider.notifier).verifyPin(pin);
     if (!mounted) return;
     if (ok) {
@@ -192,7 +200,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       _failedAttempts++;
       if (_failedAttempts >= _maxAttemptsBeforeLockout) {
         final seconds = min(
-          30 * (1 << (_failedAttempts - _maxAttemptsBeforeLockout)),
+          30 * (1 << min(4, _failedAttempts - _maxAttemptsBeforeLockout)),
           _maxLockoutSeconds,
         );
         _lockoutUntil = _now.add(Duration(seconds: seconds));
@@ -203,6 +211,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       await _persistLockout();
       if (!mounted) return;
       setState(() {
+        _checkingPin = false;
         _wrongPin = true;
         _padKey++;
       });
@@ -315,12 +324,22 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                       textAlign: TextAlign.center,
                     ),
                   ),
+                if (_lockoutReadFailed)
+                  TextButton(
+                    onPressed: _loadPersistedLockout,
+                    child: const Text('Retry secure storage'),
+                  ),
                 PinPad(
                   key: ValueKey(_padKey),
                   onCompleted: _onPin,
                   showError: _wrongPin,
                   errorText: 'Wrong PIN — try again',
-                  enabled: !_isLockedOut,
+                  enabled:
+                      _lockoutLoaded &&
+                      !_isLockedOut &&
+                      !_checkingPin &&
+                      !_biometricBusy &&
+                      !storageUnavailable,
                 ),
                 const SizedBox(height: 12),
                 if (showBiometric)

@@ -10,6 +10,7 @@ work offline. Sakhi runs without a backend, sign-in, ads or analytics.
 - A doctor PDF includes selected history. The file is readable by its recipient.
 - An encrypted backup includes periods, logs and symptoms. You hold the passphrase.
 
+The app keeps temporary files for sharing and attempts to clear old exports on the next launch. A doctor PDF is readable without a passphrase.
 The system share sheet lets you choose the destination for exports. A recipient
 or storage provider can keep a copy even after you erase your phone.
 See [the product guide](PRODUCT_EXPLAINER.md) for details.
@@ -18,37 +19,44 @@ See [the product guide](PRODUCT_EXPLAINER.md) for details.
 
 | Thing | Collected? |
 |---|---|
-| Profile | Optional local name and avatar, with no account |
+| Profile | Optional local display name, avatar or user-selected photo. These live outside the cycle database |
 | Cycle data, symptoms, moods, notes | **On-device only, encrypted; never sent to us** |
 | Location | **No** (no permission) |
 | Contacts | **No** (no permission) |
-| Camera | **Only** one-shot QR for partner pairing; no photos stored; no internet |
+| Camera | QR pairing uses the live image. The QR scanner does not save photos. |
 | Device identifiers / IP | **Not collected by us; no analytics** |
 | Usage analytics / event tracking | **No** |
 | Crash reporting | **No** |
 | Advertising ID | **No** |
-| Health data (Health Connect / HealthKit) | **Read-only; stays inside app; never written back; never sent** |
+| Health Connect on Android | Read-only, with per-type permission. Disconnect clears the imported cache. HealthKit is unavailable. |
 | Purchase receipts | **No paid features; none** |
 
-No `INTERNET` use for any tracking. No third-party network SDKs. (`android.permission.INTERNET`
-exists **only** for **local LAN** partner pairing; **no internet host is ever contacted.**)
+Tracking works offline. The app opens a local network connection for partner sharing. Supplies links open an external retailer in another app when selected. That app receives the visit. The link contains no cycle data.
 
-## 3. Android permissions (from `AndroidManifest.xml`, verified)
+## 3. Android permissions and dependencies
 
 | Permission | Why | Data leaves? |
 |---|---|---|
 | `POST_NOTIFICATIONS` | local cycle reminders | No (on-device) |
 | `RECEIVE_BOOT_COMPLETED` | restore scheduled reminders after restart | No |
 | `USE_BIOMETRIC` | optional app lock | Device authentication result only |
-| `CAMERA` | one-shot QR scan for partner pairing | No photos stored; no internet |
-| `INTERNET` | **LAN-only** partner pairing socket | **No internet hosts; no cloud** |
+| `CAMERA` | QR scanning for pairing | The scanner does not save a photo |
+| `INTERNET` | Direct partner connection | The selected summary goes to the paired device |
 | `health.READ_STEPS` / `READ_SLEEP` / `READ_HYDRATION` / `READ_EXERCISE` | **read-only** display context (Health Connect) | No; never written back |
 | `ACTIVITY_RECOGNITION` | required by Health Connect for steps | No |
 | `START_VIEW_PERMISSION_USAGE` / `ACTION_SHOW_PERMISSIONS_RATIONALE` | Health Connect rationale linking | No |
 | `PROCESS_TEXT` query | Android text handling | No |
 
-**Not requested:** location, contacts, SMS, storage/media, phone, accounts, `WRITE_*` health.
-**`android:allowBackup="false"`** → **no Google/OS cloud backup** of app data.
+This table covers the app manifest. Native libraries also contribute
+permissions such as network state, wake lock, vibration and fingerprint
+access to the packaged APK. The Android scanner includes ML Kit barcode
+scanning and Google data transport dependencies. Their presence alone
+does not establish what traffic occurs. Verify the release build on a
+device before making claims about third-party diagnostics or all network
+connections.
+
+The app does not request location, contacts, SMS or health write access.
+Android disables automatic backup and excludes cloud backup and device transfer in its extraction rules. Check the resulting behavior on target devices.
 
 ## 4. Optional partner mode
 
@@ -69,7 +77,7 @@ exists **only** for **local LAN** partner pairing; **no internet host is ever co
   rest.** (Not claiming Zetetic SQLCipher.)
 - **Encryption key** is generated on-device and stored in **OS Keystore (Android) /
   Keychain (iOS)**; **never leaves the device; never sent to us.**
-- **No cloud backup.** `allowBackup=false`. **Export your data** yourself (local). 
+- **No Sakhi cloud backup.** You can export an encrypted archive yourself.
   **Delete** any time; deletion is on-device.
 - **Only the lock is removed** when you disable app lock; **your logged data stays.**
 
@@ -79,72 +87,28 @@ exists **only** for **local LAN** partner pairing; **no internet host is ever co
   (local `local_auth`; falls back to device credential; **lock is local-only; no biometric
   data is read by us or sent anywhere**). Lock removal **doesn't delete data.**
 
-## 7. "AI insights" — honest
+## 7. Insights
 
-- **Sakhi has no cloud AI and no ML model today.** Insights are **deterministic,
-  explainable, on-device**. 
-- **Cycle Echo:** patterns from **your own past days**; **not a guess; not a population
-  average; every insight shows evidence; not medical; not diagnosis; not hormone testing.**
-- **FIGO-*style* flags:** insights only; **not a diagnosis; not screening; not
-  contraception; adolescent guard; not a medical device.**
-- **Predictions:** estimates from your logged dates; **accuracy not guaranteed;** not
-  fertility/contraception; not medical. 
-- **If we ever label anything "AI," it will run on-device + be labeled beta + not medical +
-  not guaranteed.** **We will not send your data to a cloud LLM.** (Clue/Flo-style cloud AI
-  **is incompatible** with no-data; see `docs/COMPETITIVE_RESEARCH.md`.)
-- **Cannot reverse-engineer or claim parity with Clue/Flo.**
+The app uses deterministic calculations on locally logged history.
+Cycle Echo shows evidence for its observations. Estimates and pattern flags
+are informational. They cannot measure hormone levels or establish a
+diagnosis. The beta has no cloud AI integration.
 
-## 8. Other external touchpoints
+## 8. How to check the implementation
 
-- **Doctor PDF:** generated **on-device**; sharing it is **your choice**; not a medical
-  record/diagnosis. 
-- **Supplies links ("need supplies?"):** open **external browser/retailer**; **no health
-  data attached.** Never in-app checkout/WebView. 
-- **On-device reminders:** local notifications; no network. 
-- **Health Connect:** read-only; no data written back; nothing sent.
+Start with the [feature map](FEATURE_MODULES.md), [claim audit](CLAIM_AUDIT.md)
+and [release checklist](RELEASE_CHECKLIST.md). Compare the source manifest
+with the packaged permissions after every native dependency change. For
+a signed build at the repository root, Android SDK Build Tools provide the
+following checks.
 
-## 9. Open source + transparency
-
-- **MIT licensed.** Public repo `github.com/abhyyy559/Sakhi`. (Making the repo publicly
-  visible is your GitHub setting; not verified from here.) 
-- **No hidden telemetry.** No analytics/ads SDKs in `pubspec`/`lib`. 
-- **`docs/CLAIM_AUDIT.md`** = what we can/can't say. **`docs/PRIVACY_ARCHITECTURE.md`** =
-  this. **`docs/PRODUCT_EXPLAINER.md`**, **`docs/COMPETITIVE_RESEARCH.md`.**
-
-## 10. How to verify it yourself (no trust required)
-
-```bash
-# permissions + manifest
-cat app/android/app/src/main/AndroidManifest.xml
-# no network / analytics / ads SDKs
-grep -RniE 'https?://|Dio\(|HttpClient|WebSocket|Socket\(|firebase|Firebase|analytics|crashlytics|Sentry|posthog|amplitude|appsflyer' app/lib
-# no analytics/ads deps
-cat app/pubspec.yaml
-# reverse-engineer our own shipped APK with Reverse Engineer Anything:
-#   inspect_android_package / inspect_artifact   (needs REA_JADX_MCP_JAR + apktool)
-# rebuild + test
-cd app && flutter analyze --no-pub && flutter test --no-pub
+```sh
+aapt dump permissions Sakhi-release-arm64.apk
+apksigner verify --verbose Sakhi-release-arm64.apk
+sha256sum -c Sakhi-release-arm64.apk.sha256
 ```
 
-**Evidence gathered here:** REA artifact inventory on `Sakhi-release-arm64.apk`
-(SHA-256 `284041c5…1e00590`); manifest read; network/analytics grep; `pubspec` read;
-`CLAIM_AUDIT` cross-check. **Full app logic is readable source.**
-
-## 11. Honest limits (don't over-claim)
-
-- **Not "unbreakable" / "military-grade" / "bank-grade"; no security audit certification**
-  claimed. (Flo/Clue have ISO; **Sakhi does not claim ISO.**)
-- **Encrypted at rest ≠ protection if your device is compromised.**
-- **Partner mode** sends a derived summary to a paired device; **can't recall what a
-  partner saw.**
-- **Revocation is local.**
-- **Not medical; not diagnosis; not a clinical record; not a substitute for professional
-  care.** 
-- **No guarantee of accuracy.**
-- **Public beta; not a store release.** 
-- **"No data collection" = nothing reaches us; we can't show server-side telemetry because
-  there is no server.**
-
-*Compare honestly: Clue + Flo are great but **not** no-data; they require account + server +
-not local-only (Flo Anonymous Mode still stores unlinked data server-side; Clue stores on
-EU servers + account). See `docs/COMPETITIVE_RESEARCH.md`.*
+A checksum establishes that a file matches the published digest. It cannot
+show how the app behaves on a device. Check pairing, OS backup, permissions,
+and network behavior with synthetic data on the exact build being distributed.
+No independent security certification or clinical validation is claimed.

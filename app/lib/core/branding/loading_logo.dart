@@ -21,7 +21,17 @@ class _SakhiLoadingLogoState extends State<SakhiLoadingLogo>
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1600),
-  )..repeat();
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
 
   @override
   void dispose() {
@@ -40,11 +50,14 @@ class _SakhiLoadingLogoState extends State<SakhiLoadingLogo>
       height: 104,
     );
 
-    final ring = CustomPaint(
-      size: const Size(132, 132),
-      painter: _LogoRingPainter(
-        color: ringColor,
-        progress: reduce ? 0.55 : _controller.value,
+    final ring = AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => CustomPaint(
+        size: const Size(132, 132),
+        painter: _LogoRingPainter(
+          color: ringColor,
+          progress: reduce ? 0.55 : _controller.value,
+        ),
       ),
     );
 
@@ -96,13 +109,7 @@ class _LogoRingPainter extends CustomPainter {
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round;
     // A third-of-circle arc that rotates with progress.
-    canvas.drawArc(
-      rect,
-      progress * math.pi * 2,
-      math.pi * 0.66,
-      false,
-      fg,
-    );
+    canvas.drawArc(rect, progress * math.pi * 2, math.pi * 0.66, false, fg);
   }
 
   @override

@@ -1,12 +1,10 @@
 import 'dart:io';
 
-import '../widgets/load_failure.dart';
 import '../providers/home_providers.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -50,21 +48,12 @@ Color _paper(BuildContext context) => Redesign.paper;
 BoxDecoration _card(BuildContext context) =>
     _isDark(context) ? Redesign.darkCard : Redesign.card;
 
-/// Aggregated symptom counts across all daily logs.
-///
-/// Manual [FutureProvider] (not `@riverpod`) — build_runner is not being
-/// re-run for this change; see the manual-provider note in
-/// cycle_repository.dart for why drift-type codegen is avoided.
+/// Live historical counts, excluding planned check-ins after today.
 final symptomCountsProvider = StreamProvider<Map<String, int>>((ref) {
-  return ref.watch(appDatabaseProvider).dailyLogDao.watchAllSymptoms().map((
-    symptoms,
-  ) {
-    final counts = <String, int>{};
-    for (final s in symptoms) {
-      counts[s.symptomType] = (counts[s.symptomType] ?? 0) + 1;
-    }
-    return counts;
-  });
+  return ref
+      .watch(appDatabaseProvider)
+      .dailyLogDao
+      .watchSymptomCountsThrough(ref.watch(nowProvider));
 });
 
 /// Every daily check-in, used only to find the most recent one (for the
@@ -90,8 +79,12 @@ class InsightsScreen extends ConsumerWidget {
         child: cyclesAsync.when(
           data: (cycles) => _InsightsBody(cycles: cycles),
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) =>
-              LoadFailure(retry: () => ref.invalidate(cyclesStreamProvider)),
+          error: (_, _) => Center(
+            child: TextButton(
+              onPressed: () => ref.invalidate(cyclesStreamProvider),
+              child: const Text('Could not load insights. Try again'),
+            ),
+          ),
         ),
       ),
       bottomNavigationBar: const SakhiNavBar(currentIndex: 3),
@@ -110,14 +103,15 @@ class _InsightsBody extends ConsumerWidget {
       return _EmptyInsights();
     }
 
-    final sortedAsc = List<Cycle>.from(cycles)
-      ..sort((a, b) => a.startDate.compareTo(b.startDate));
+    final sortedAsc = collapseCycleEpisodes(cycles, (c) => c.startDate);
+    final now = ref.watch(nowProvider);
     final stats = CycleStats.from(sortedAsc);
     final counts =
         ref.watch(symptomCountsProvider).value ?? const <String, int>{};
     final logs = ref.watch(allDailyLogsProvider).value ?? const <DailyLog>[];
     DateTime? lastLog;
     for (final log in logs) {
+      if (daysBetween(now, log.date) > 0) continue;
       if (lastLog == null || log.date.isAfter(lastLog)) lastLog = log.date;
     }
     final feed = buildInsightFeed(
@@ -125,7 +119,7 @@ class _InsightsBody extends ConsumerWidget {
           .map((c) => InsightCycle(start: c.startDate, end: c.endDate))
           .toList(),
       symptomCounts: counts,
-      now: ref.watch(nowProvider),
+      now: now,
       ageRange: ref.watch(ageRangeProvider).value,
       health: ref.watch(healthContextProvider),
       lastLogDate: lastLog,
@@ -454,13 +448,21 @@ class _ImportedHealthCard extends ConsumerWidget {
           exerciseMinutes: ctx.exercise.isEmpty
               ? null
               : ctx.exercise.fold<double>(0, (a, e) => a + e.minutes),
-          sourceLabel:
-              ctx.steps?.sourceLabel ??
-              ctx.sleep?.sourceLabel ??
-              ctx.hydration?.sourceLabel,
         );
         if (s.isEmpty) return const SizedBox.shrink();
         final lines = importedHealthLines(s);
+        String source(String label, bool fresh) =>
+            fresh ? label : '$label (cached)';
+        final sources = [
+          if (ctx.steps case final value?)
+            'Steps: ${source(value.sourceLabel, value.isFresh)}',
+          if (ctx.sleep case final value?)
+            'Sleep: ${source(value.sourceLabel, value.isFresh)}',
+          if (ctx.hydration case final value?)
+            'Water: ${source(value.sourceLabel, value.isFresh)}',
+          if (ctx.exercise.isNotEmpty)
+            'Exercise: ${ctx.exercise.map((e) => source(e.sourceLabel, e.isFresh)).toSet().join(', ')}',
+        ];
         return Container(
           padding: const EdgeInsets.all(16),
           decoration: _card(context),
@@ -505,8 +507,7 @@ class _ImportedHealthCard extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                ImportedHealthSummary.notMedical +
-                    (s.sourceLabel == null ? '' : ' · from ${s.sourceLabel}'),
+                '${ImportedHealthSummary.notMedical}\n${sources.join(' · ')}',
                 style: TextStyle(
                   fontSize: 11,
                   height: 1.4,
@@ -671,7 +672,7 @@ class _StatsGrid extends StatelessWidget {
             label: 'Range',
             value: (stats.shortest == null || stats.longest == null)
                 ? 'not enough data'
-                : '${stats.shortest}“${stats.longest} days',
+                : '${stats.shortest}–${stats.longest} days',
             detail: 'shortest · longest',
           ),
           _StatCard(
@@ -986,7 +987,12 @@ class _SymptomPatternsCard extends ConsumerWidget {
                 child: CircularProgressIndicator(),
               ),
             ),
-            error: (e, _) => Text('Could not load symptoms. Please try again.'),
+            error: (_, _) => Center(
+              child: TextButton(
+                onPressed: () => ref.invalidate(symptomCountsProvider),
+                child: const Text('Could not load symptoms. Try again'),
+              ),
+            ),
           ),
         ],
       ),
@@ -1147,10 +1153,11 @@ class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
         symptomCounts: sortedCounts,
       );
       final bytes = await buildDoctorReportPdf(data);
+      if (!mounted) return;
 
       final dir = await getTemporaryDirectory();
       final name =
-          'sakhi-cycle-summary-${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf';
+          'sakhi-cycle-summary-${data.generatedAt.microsecondsSinceEpoch}.pdf';
       final file = File('${dir.path}/$name');
       await file.writeAsBytes(bytes, flush: true);
 
@@ -1159,8 +1166,14 @@ class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
       // reading the FileProvider URI — deleting now would race the receiver
       // and could deliver a missing/corrupt attachment. Stale reports are
       // swept at the next app launch instead (see sweepStaleDoctorReportPdfs).
+      if (!mounted) return;
+      final box = context.findRenderObject() as RenderBox;
       await SharePlus.instance.share(
-        ShareParams(files: [XFile(file.path)], subject: 'Sakhi cycle summary'),
+        ShareParams(
+          files: [XFile(file.path)],
+          subject: 'Sakhi cycle summary',
+          sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+        ),
       );
     } catch (_) {
       if (mounted) {
@@ -1209,7 +1222,7 @@ class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'A one-page PDF of your cycle history — generated '
+                      'A PDF of your logged cycle history — generated '
                       'on your phone, ready to share with your doctor.',
                       style: TextStyle(
                         fontSize: 12,

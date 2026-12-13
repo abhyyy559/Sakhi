@@ -15,7 +15,8 @@ import 'package:sakhi/motion/motion.dart';
 bool _isDark(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark;
 
-Color _ink(BuildContext context) => _isDark(context) ? Colors.white : Redesign.ink;
+Color _ink(BuildContext context) =>
+    _isDark(context) ? Colors.white : Redesign.ink;
 
 Color _muted(BuildContext context) =>
     _isDark(context) ? const Color(0xFFB0B0B0) : Redesign.muted;
@@ -31,55 +32,84 @@ class WellnessScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final health = ref.watch(healthContextProvider);
-    final phase = ref.watch(currentPhaseProvider);
+    final phase = health.pregnant ? null : ref.watch(currentPhaseProvider);
     final movements = recommendMovements(phase: phase, health: health);
 
+    Future<void> save(Future<void> Function() update) async {
+      try {
+        await update();
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Could not save this setting. Try again.'),
+            ),
+          );
+        }
+      }
+    }
+
     return Scaffold(
-      backgroundColor: _isDark(context) ? Colors.black : Redesign.paper,
+      backgroundColor: Redesign.paper,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 14, 24, 28),
           children: [
             Row(
               children: [
-                PopOnTap(
-                  onTap: () =>
-                      context.canPop() ? context.pop() : context.go('/insights'),
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _isDark(context)
-                          ? Redesign.nightCard
-                          : Colors.white,
-                      border: Border.all(color: Redesign.hairline),
-                    ),
-                    child: Icon(
-                      Icons.arrow_back_rounded,
-                      size: 20,
-                      color: _ink(context),
+                Semantics(
+                  label: 'Back',
+                  child: PopOnTap(
+                    onTap: () => context.canPop()
+                        ? context.pop()
+                        : context.go('/insights'),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _isDark(context)
+                            ? Redesign.nightCard
+                            : Colors.white,
+                        border: Border.all(color: Redesign.hairline),
+                      ),
+                      child: Icon(
+                        Icons.arrow_back_rounded,
+                        size: 20,
+                        color: _ink(context),
+                      ),
                     ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            SakhiDisplay('Move with\nyour cycle', size: 40, color: _ink(context)),
+            SakhiDisplay(
+              'Move with\nyour cycle',
+              size: 40,
+              color: _ink(context),
+            ),
             const SizedBox(height: 8),
             Text(
               'General movement ideas, ordered for your current phase. '
               'Not medical advice, and never a prescription.',
-              style: TextStyle(fontSize: 14, height: 1.5, color: _muted(context)),
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.5,
+                color: _muted(context),
+              ),
             ),
             const SizedBox(height: 20),
             _ContextCard(
               health: health,
-              onPregnant: (v) =>
-                  ref.read(healthContextProvider.notifier).setPregnant(v),
-              onCondition: (label) => ref
-                  .read(healthContextProvider.notifier)
-                  .toggleCondition(label),
+              onPregnant: (v) => save(
+                () => ref.read(healthContextProvider.notifier).setPregnant(v),
+              ),
+              onCondition: (label) => save(
+                () => ref
+                    .read(healthContextProvider.notifier)
+                    .toggleCondition(label),
+              ),
             ),
             if (health.pregnant) ...[
               const SizedBox(height: 16),
@@ -112,7 +142,9 @@ class WellnessScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              phase == null
+              health.pregnant
+                  ? 'Choose what feels comfortable for you today.'
+                  : phase == null
                   ? 'Log a period to tune these to your cycle.'
                   : 'Phase suggestions are a default, not a rule — choose what '
                         'feels right today.',
@@ -233,11 +265,7 @@ class _ContextCard extends StatelessWidget {
 }
 
 class _Banner extends StatelessWidget {
-  const _Banner({
-    required this.icon,
-    required this.title,
-    required this.body,
-  });
+  const _Banner({required this.icon, required this.title, required this.body});
 
   final IconData icon;
   final String title;
@@ -339,11 +367,7 @@ class _MovementCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             movement.description,
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.5,
-              color: _muted(context),
-            ),
+            style: TextStyle(fontSize: 13, height: 1.5, color: _muted(context)),
           ),
         ],
       ),

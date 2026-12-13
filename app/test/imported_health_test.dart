@@ -25,7 +25,13 @@ void main() {
   });
 
   test('not medical label', () {
-    expect(ImportedHealthSummary.notMedical.toLowerCase(), contains('not medical'));
-    expect(ImportedHealthSummary.notMedical.toLowerCase(), isNot(contains('diagnos')));
+    expect(
+      ImportedHealthSummary.notMedical.toLowerCase(),
+      contains('not medical'),
+    );
+    expect(
+      ImportedHealthSummary.notMedical.toLowerCase(),
+      isNot(contains('diagnos')),
+    );
   });
 }

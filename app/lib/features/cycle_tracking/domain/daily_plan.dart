@@ -141,6 +141,7 @@ DailyPlan buildDailyPlan(PlanSignals s, {int limit = 3}) {
   final candidates = <PlanCandidate>[];
   for (final action in _library) {
     if (s.pregnant && action.excludePregnant) continue;
+    if (action.needsIrregular && (!s.irregular || s.pregnant)) continue;
     if (!s.pregnant && action.onlyPregnant) continue;
     if (action.excludeConditions.any(s.conditions.contains)) continue;
     candidates.add(_score(action, s));
@@ -188,7 +189,7 @@ PlanCandidate _score(PlanAction a, PlanSignals s) {
   }
   if (a.needsLowEnergy && (s.energy ?? 5) <= 2) {
     score += 1.1;
-    reasons.add('low energy yesterday');
+    reasons.add('low energy in your latest log');
   }
   if (a.needsShortSleep &&
       s.sleepHours != null &&
@@ -239,7 +240,9 @@ String _symptomLabel(String key) {
 }
 
 String _summary(PlanSignals s) {
-  if (s.pregnant) return 'Pregnancy mode is on. Cycle estimates are paused.';
+  if (s.pregnant) {
+    return 'Pregnancy mode is on. Cycle predictions are paused.';
+  }
   final day = s.cycleDay;
   final dayText = day == null ? '' : 'Day $day. ';
   switch (s.phase) {
@@ -264,7 +267,7 @@ String _basis(PlanSignals s) {
   if (s.energy != null) bits.add('your latest energy');
   if (s.sleepHours != null) bits.add('your latest sleep');
   if (s.steps != null) bits.add('imported steps');
-  if (s.irregular) bits.add('your cycle variation');
+  if (s.irregular && !s.pregnant) bits.add('your cycle variation');
   if (s.pregnant) bits.add('pregnancy mode');
   if (s.conditions.isNotEmpty) bits.add('self-reported conditions');
   bits.add('what you save or dismiss');
@@ -494,6 +497,7 @@ const List<PlanAction> _library = [
   ),
   PlanAction(
     id: 'log_bleed_end',
+    excludePregnant: true,
     title: 'Close out this bleed when it ends',
     detail:
         'An end date keeps the calendar honest and stops a two-day bleed '

@@ -53,11 +53,14 @@ class AppDatabase extends _$AppDatabase {
     : super(
         executor is DatabaseConnection
             ? executor
-            : DatabaseConnection(
-                executor,
-                closeStreamsSynchronously: true,
-              ),
+            : DatabaseConnection(executor, closeStreamsSynchronously: true),
       );
+
+  // Provider disposal and a confirmed erase can both request shutdown.
+  // Both callers must wait on the same close before removing SQLite files.
+  Future<void>? _closing;
+  @override
+  Future<void> close() => _closing ??= super.close();
 
   @override
   int get schemaVersion => 3;

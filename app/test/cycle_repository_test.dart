@@ -51,6 +51,26 @@ void main() {
     expect((await repo.getCycles()).length, 1);
   });
 
+  test(
+    'simultaneous starts within the same episode commit only once',
+    () async {
+      final accepted = await Future.wait([
+        for (final n in [30, 29])
+          repo
+              .addCycle(startDate: daysAgo(n))
+              .then(
+                (_) => true,
+                onError: (Object error) {
+                  expect(error, isA<CycleLogException>());
+                  return false;
+                },
+              ),
+      ]);
+      expect(accepted.where((saved) => saved), hasLength(1));
+      expect(await repo.getCycles(), hasLength(1));
+    },
+  );
+
   test('accepts starts ten or more days apart', () async {
     await repo.addCycle(startDate: daysAgo(41));
     await repo.addCycle(startDate: daysAgo(30));

@@ -8,9 +8,8 @@ class CycleDao {
 
   final AppDatabase _db;
 
-  /// Keep the validation read and its write in one serialized transaction.
-  Future<T> atomic<T>(Future<T> Function() operation) =>
-      _db.transaction(operation);
+  Future<T> transaction<T>(Future<T> Function() action) =>
+      _db.transaction(action);
 
   /// All cycles, newest first.
   Future<List<Cycle>> getAll() {

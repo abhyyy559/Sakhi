@@ -117,6 +117,22 @@ void main() {
     });
   });
 
+  test(
+    'empty, shortened or malformed stored keys fail before opening SQLite',
+    () {
+      for (final encoded in [
+        '',
+        base64Encode(List.filled(31, 0)),
+        '!invalid!',
+      ]) {
+        expect(
+          () => databaseKeyToHex(encoded),
+          throwsA(isA<DatabaseKeyMismatchException>()),
+        );
+      }
+    },
+  );
+
   group('wrong key', () {
     test(
       'opening with the wrong key throws DatabaseKeyMismatchException',
@@ -216,6 +232,64 @@ void main() {
       },
     );
 
+    test(
+      'an active WAL source is left intact and migrates after it closes',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('enc_wal');
+        addTearDown(() => dir.delete(recursive: true));
+        final file = makePlaintextDb(dir, databaseFileName);
+        final key = newHexKey();
+        final source = sqlite3.sqlite3.open(file.path);
+        try {
+          source.execute('PRAGMA journal_mode = WAL;');
+          source.execute('PRAGMA wal_checkpoint(TRUNCATE);');
+          source.execute("UPDATE daily_logs SET note = 'updated-in-WAL'");
+          await expectLater(
+            prepareDatabaseFile(file, key),
+            throwsA(isA<Exception>()),
+          );
+          expect(isPlaintextDatabase(file), isTrue);
+          expect(
+            source.select('SELECT note FROM daily_logs').single['note'],
+            'updated-in-WAL',
+          );
+        } finally {
+          source.close();
+        }
+        await prepareDatabaseFile(file, key);
+        final migrated = sqlite3.sqlite3.open(file.path);
+        try {
+          applyCipherPragmas(migrated);
+          migrated.execute("PRAGMA hexkey = '$key';");
+          expect(
+            migrated.select('SELECT note FROM daily_logs').single['note'],
+            'updated-in-WAL',
+          );
+        } finally {
+          migrated.close();
+        }
+      },
+    );
+
+    test(
+      'preserves the original until an interrupted promotion verifies',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('enc_unverified');
+        addTearDown(() => dir.delete(recursive: true));
+        final backup = makePlaintextDb(
+          dir,
+          '$databaseFileName$plaintextBackupSuffix',
+        );
+        final file = File('${dir.path}/$databaseFileName');
+        createEncryptedDatabase(file, newHexKey());
+        await expectLater(
+          prepareDatabaseFile(file, newHexKey()),
+          throwsA(isA<DatabaseKeyMismatchException>()),
+        );
+        expect(isPlaintextDatabase(backup), isTrue);
+      },
+    );
+
     test('crash between renames restores the backup and retries', () async {
       final dir = await Directory.systemTemp.createTemp('enc_crash');
       final file = File('${dir.path}/$databaseFileName');
@@ -240,14 +314,19 @@ void main() {
   group('verified start-fresh (UI-02)', () {
     late Directory docsDir;
     late Map<String, String> secureValues;
+    late Directory exports;
 
     setUp(() async {
       docsDir = await Directory.systemTemp.createTemp('enc_fresh');
       secureValues = {};
+      exports = await Directory.systemTemp.createTemp('sakhi_exports');
+      addTearDown(() => exports.delete(recursive: true));
+      addTearDown(() => docsDir.delete(recursive: true));
 
       const pathChannel = MethodChannel('plugins.flutter.io/path_provider');
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(pathChannel, (call) async {
+            if (call.method == 'getTemporaryDirectory') return exports.path;
             if (call.method == 'getApplicationDocumentsDirectory') {
               return docsDir.path;
             }
@@ -306,6 +385,29 @@ void main() {
         );
         await File('${docsDir.path}/$databaseFileName$migrationTempSuffix')
             .writeAsString('junk');
+        for (final suffix in [
+          '-wal',
+          '-shm',
+          '-journal',
+          '$migrationTempSuffix-journal',
+          '$plaintextBackupSuffix-wal',
+        ]) {
+          await File('${docsDir.path}/$databaseFileName$suffix')
+              .writeAsString('old data');
+        }
+        for (final photo in [
+          'sakhi_profile_photo.jpg',
+          'sakhi_profile_photo.jpg.tmp',
+        ]) {
+          await File('${docsDir.path}/$photo').writeAsString('photo');
+        }
+        for (final name in [
+          'sakhi-cycle-summary-20261210.pdf',
+          'sakhi-backup-20261210.sakhibak',
+          'unrelated.txt',
+        ]) {
+          await File('${exports.path}/$name').writeAsString('test');
+        }
         secureValues[databaseKeyStorageKey] = 'key-material';
         secureValues['pin_salt'] = 'salt';
 
@@ -323,8 +425,40 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         expect(prefs.getKeys(), isEmpty);
         expect(secureValues, isEmpty);
+        expect(await docsDir.list().toList(), isEmpty);
+        expect(
+          await exports
+              .list()
+              .map((file) => file.path.split('/').last)
+              .toList(),
+          ['unrelated.txt'],
+        );
       },
     );
+
+    test('retry finishes an interrupted notification cleanup without restoring old data', () async {
+      final oldPhoto = File('${docsDir.path}/sakhi_profile_photo.jpg');
+      await oldPhoto.writeAsString('image');
+      await expectLater(
+        performStartFresh(
+          cancelReminders: () async => throw StateError('OS is busy'),
+        ),
+        throwsStateError,
+      );
+      expect(await oldPhoto.exists(), isFalse);
+      await expectLater(
+        openEncryptedDatabase(),
+        throwsA(isA<LocalErasurePendingException>()),
+      );
+      var cancelled = false;
+      await performStartFresh(
+        cancelReminders: () async {
+          cancelled = true;
+        },
+      );
+      expect(cancelled, isTrue);
+      expect(await docsDir.list().toList(), isEmpty);
+    });
 
     test('throws StateError when secure storage refuses the wipe', () async {
       // Storage backend that ignores deleteAll: verification must catch it.
@@ -348,6 +482,10 @@ void main() {
             contains('secure storage'),
           ),
         ),
+      );
+      await expectLater(
+        openEncryptedDatabase(),
+        throwsA(isA<LocalErasurePendingException>()),
       );
     });
   });

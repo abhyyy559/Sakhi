@@ -1,112 +1,28 @@
-# Insights + the algorithm — honest, on-device, no-data
+# How Sakhi estimates a cycle
 
-> Goal you set: real numbers + clear cycle/body understanding + hormones + a **complex
-> algorithm** + advanced features, **without** taking user data. This page says **exactly
-> what exists today, the one honest conflict, and the honest on-device design** — no
-> cloud-AI claims, no medical claims, nothing invented.
+All inputs and calculations stay on the device. The primary inputs are the first days of logged periods. Symptoms, body measurements and wellness choices do not silently shift dates.
 
-## 0. The one honest conflict (not watering down)
+## From logs to an estimate
 
-You asked for an algorithm **"like Instagram or YouTube level."** Those are **server-side
-recommendation engines** built on **massive cross-user data + identity + cloud + usage
-tracking + (usually) ads.** That is **structurally incompatible** with Sakhi's promise:
-**no account, no cloud, no analytics, no data collection, no ads, on-device.** 
+1. **Take a snapshot.** Work with local calendar dates through today. Ignore future starts, sort entries and retain the earliest start in each group of starts less than ten days from that retained date. Preserve the underlying history.
+2. **Calculate intervals.** Measure gaps between consecutive retained starts using calendar days. The model uses intervals of 20–45 days. This is a modelling choice. Shorter or longer cycles remain visible in history and pattern checks.
+3. **Choose a centre.** Add the median of up to three recent eligible gaps to the latest retained start. With two observations, round the midpoint down. With no eligible gaps use 28 days and mark the estimate as learning. Without a start there is no personal forecast. A missed date never gets rolled forward by a fictitious cycle.
+4. **Look back.** For each eligible interval after the first, estimate its length using only prior eligible intervals. Average the absolute differences over the last six such comparisons. The default first guess and excluded gaps do not enter this average. It describes a selected part of past history and can understate future error.
+5. **Show a planning range.** Use the largest of two days, half the spread of eligible gaps in the last six observed intervals rounded up, and the historical mean absolute error rounded up. Use a minimum of five days when there are fewer than three eligible intervals in that window or any gap was excluded. This is a heuristic, with no guaranteed coverage or probability.
+6. **Explain the evidence.** Fewer than three usable gaps show “Still learning”. An omitted recent interval or a spread above five days gives “Timing varies”. Other histories show “Steady history”. A late estimate stays anchored to the original date. After three weeks the dashboard asks the user to check the dates.
 
-You can't honestly have both. **Not building a fake.** The honest version:
+For example, gaps of 28, 35, 28, 55 and 28 days retain a 28-day median. The model skips 55 for forecasting and still shows it in history. Earlier guesses missed by 7, 3 and 0 days for the eligible intervals after the first. The planning range extends five days on each side because one recent gap was excluded.
 
-- **On-device recommendation** from **your own data + bundled, sourced education.**
-- **No cross-user collaborative filtering** (that needs shared user data + a server + identity).
-- **No cloud AI / no LLM sending your logs anywhere.**
-- **No medical/diagnosis; not accuracy-guaranteed.**
+## Phases and reminders
 
-Your clear goal — **"giving numbers + actual data + helping users know their cycle + body +
-hormones + education, while taking nothing"** — is **exactly an on-device explainable
-insight engine.** Sakhi is building that.
+- A valid recorded end date takes priority over the recent mean bleed duration and the initial five-day illustration. The estimate uses up to six valid spans between one and fourteen days.
+- The three-day ovulatory illustration is centred 14 calendar days before the estimated next start. The illustrative fertile window starts five days before that centre and ends one day after. Bleeding takes precedence in the colour display. The 28-day teaching charts remain examples, with each hormone normalized to its own peak.
+- Pregnancy mode removes period and fertile forecasts, including predicted fields in partner summaries and scheduled reminders. Previously shared copies are outside the device’s control.
+- The centre and planning range are separate from descriptive averages in Insights. Cycle Echo compares days the person actually logged. Its associations cannot establish a cause.
+- Health context, check-ins and feedback influence on-device suggestions. Pattern flags remain gated by age and history. No cloud service receives records for ranking.
 
-## 1. What exists today (honest, in code)
+The [NHS cycle guide](https://www.nhs.uk/conditions/periods/fertility-in-the-menstrual-cycle/) explains why timings vary. The model cannot confirm ovulation, prevent pregnancy or diagnose a condition. The educational material also draws on [WHO guidance on PCOS](https://www.who.int/news-room/fact-sheets/detail/polycystic-ovary-syndrome) and [NHS guidance on period pain](https://www.nhs.uk/symptoms/period-pain/).
 
-**All insights are deterministic, explainable, computed on-device. No ML/cloud. No network.**
+## Verification
 
-- **`CycleStats.from`** (`cycle_stats.dart`): average cycle, average period, shortest,
-  longest, **regularity label + detail + variation**, **cycle count**, **cleaned gaps**
-  (**duplicate/out-of-order/close starts collapsed**; plausible 20–45 day intervals;
-  **no absurd "55 days"**), cycle history. Pure, tested.
-- **`cycle_math.dart`**: shared arithmetic (`cycleIntervals`, `recentRange`, `sanePeriodLengths`,
-  `cycleHistoryRows`, `figoVariationThresholdDays=9`, `veryRegularMaxVariationDays=2`,
-  `fairlyRegularMaxVariationDays=5`, `min/max bleed`, recent windows). Deterministic.
-- **Cycle prediction** (`cycle_phase.dart`): cycle day, **phase** (menstrual/follicular/
-  ovulatory/luteal), next-period estimate; `phaseForDay`; `collapsePeriodStarts`;
-  `minPeriodStartGapDays=10`; **not accuracy-guaranteed; not fertility/contraception; not medical.**
-- **Cycle Echo** (`echo/`, `/echo`, `echo_screen.dart`): **our differentiator.** Patterns
-  from **your own past days**; **not a guess; not a population average; every insight shows
-  the evidence; not medical; not diagnosis; not hormone testing.** Pure-Dart, tested, on-device.
-- **FIGO-*style* irregular-cycle flags** (`irregularity_flags.dart`, `irregularity_cards.dart`):
-  transparent rule-based flags; **insights only; NOT a diagnosis; NOT screening; NOT
-  contraception; NOT a medical device; adolescent guard; data gate; not a treatment rec;**
-  honest wording; **never leaks to notifications/lock screen/widgets/partner auto-share;**
-  **not medical.** NOT "clinical."
-- **Hormone education** (`phase_hormone_screen.dart`, `hormone_phase`, `_HormoneStrip`,
-  `phase_colors`): **typical hormone patterns by phase; clearly NOT measured levels; Sakhi
-  does not test hormones; not medical.** User: "hormones how they are playing with them" —
-  **honest = show *typical* patterns + your cycle phase; NOT claim to measure your hormones.**
-- **Symptom tracking + counts** (`symptom_chip`, `symptomCountsProvider`, `_SymptomPatternsCard`):
-  logged symptoms; on-device counts; **no diagnosis; correlation ≠ cause; not medical.**
-- **Sleep/energy/flow/mood + Health Connect read-only context**: display-only; source of
-  truth = manual logs; **never written back; never sent.**
-- **Doctor PDF** (`doctor_report.dart`): on-device summary; **not a medical record/diagnosis.**
-
-## 2. The current Insights page (what you called "not good") — honest assessment
-
-`insights_screen.dart` currently shows, in order: **`_AverageHero`** (big avg cycle days +
-"Your average cycle"), **`_EchoTeaser`**, **`IrregularitySection`**, **`_StatsGrid`** (Avg
-cycle / Avg period / Range / Regularity; **2-col to avoid truncation**; "not enough data"
-when empty), **`_HormoneStrip`**, **`SuppliesSection`**, **`_CycleHistoryCard`**,
-**`_SymptomPatternsCard`**, **`_DoctorExportCard`**; empty state. 
-
-**Honest gaps you're right about:** it's **mostly static stat cards**, not a rich insight
-**feed**; **no recommendation/ranking**; hormone strip is basic; it doesn't show your
-**own-history patterns** front-and-center; can't verify rendering here. **Rebuilding it.**
-
-## 3. The honest on-device "complex" algorithm
-
-**Name it honestly: explainable on-device insight engine. NOT "Instagram/YouTube"; NOT
-cloud AI; NOT medical.** Design:
-
-1. **Signals (your device only):** cycle starts/dates; period length; cycle length +
-   variation; phase; logged symptoms/mood/flow/energy/sleep; notes (local); optional
-   read-only Health Connect context; your own past patterns. 
-2. **Feature extraction (pure Dart, tested):** collapsed starts; cleaned gaps; own-history
-   baselines; recency; symptom↔phase co-occurrence; regularity; trend. 
-3. **Scoring + ranking:** generate candidate insights; **score = relevance × novelty ×
-   confidence × recency**; **rank**; **show top-N.** 
-4. **Every insight MUST show evidence** (counts, dates, your numbers, source of education);
-   **confidence label**; **"not medical"**; **not causal.** 
-5. **Education recommendation:** match your current phase + patterns to **bundled, sourced**
-   typical-pattern content; **no claim to measure hormones; not medical.** 
-6. **Nothing leaves device. No training on you. No cross-user. No identity. No server.**
-
-**What "Instagram/YouTube-level" would actually require (NOT honest here):** cross-user
-data; identity; a server; cloud AI; ads; usage telemetry; (often) data sales; **breaks
-no-data.** 
-
-**"Allergan wave"** — **can't verify** what you mean; if it's a specific waveform/algorithm,
-provide it. Not inventing.
-
-**Hormones:** **typical patterns, NOT measured;** can't claim to read/diagnose your hormones.
-
-**Awareness for users:** real numbers from your own logs + honest estimates + sourced
-education + Cycle Echo + FIGO-style flags + **not medical** + "you know your body; check
-with a clinician." 
-
-## 4. Status + honest next
-
-- **Have:** CycleStats, cycle math, predictions, **Cycle Echo**, FIGO-style flags, hormone
-  education, symptoms, Health Connect read-only, doctor PDF. 
-- **Rebuilding:** Insights page (cleaner, real numbers, hormone, honest, ranked insights). 
-- **On-device profile added:** editable **username + local emoji/letter avatar**, on-device
-  only. **Real photo** needs `image_picker` + **Windows Developer Mode / symlinks**; not
-  wired. (`docs/PRIVACY_ARCHITECTURE.md`.) 
-- **Not claiming:** cloud AI; Clue/Flo parity; medical; hormone measurement; accuracy
-  guarantee; cross-user recommendations. 
-
-*Not medical advice. Not a diagnostic tool. Public beta. On-device. No data collected.*
+The implementation lives in `cycle_phase.dart`, `cycle_math.dart` and `forecast.dart`. The live provider is in `presentation/providers/home_providers.dart`. Tests cover fixed and alternating intervals, missing history, excluded gaps, leap dates, shuffled duplicates, every model length, late dates and pregnancy mode. Synthetic tests check software behaviour. Real-world accuracy still requires independent validation.

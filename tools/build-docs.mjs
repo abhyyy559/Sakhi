@@ -226,6 +226,7 @@ export async function buildDocs(OUT) {
   // stylesheet + shared assets
   if (existsSync(join(ROOT, 'web/site.css'))) await copyFile(join(ROOT, 'web/site.css'), join(OUT, 'site.css'));
   await copyAssets(join(ROOT, 'research'), join(OUT, 'research'));
+  await copyAssets(join(ROOT, 'docs/previews'), join(OUT, 'docs/previews'));
   await copyFile(join(ROOT, 'LICENSE'), join(OUT, 'LICENSE'));
   await writeFile(join(OUT, 'sitemap.xml'),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.sort().map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`);

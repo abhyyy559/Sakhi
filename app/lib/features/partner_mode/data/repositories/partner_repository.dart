@@ -1,6 +1,7 @@
-import 'package:crypto/crypto.dart';
-
+import 'dart:async';
 import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/daos/partner_dao.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../domain/partner_summary.dart';
+import '../../domain/pairing_crypto.dart';
 import '../partner_key_store.dart';
 import '../tables/partner_audit_log.dart';
 import '../tables/shared_scopes.dart';
@@ -28,7 +30,32 @@ PartnerRepository partnerRepository(Ref ref) {
 /// is off — the default state.
 final activeConnectionProvider = StreamProvider<PartnerConnection?>((ref) {
   final dao = ref.watch(appDatabaseProvider).partnerDao;
-  return dao.watchActive().map((rows) => rows.isEmpty ? null : rows.first);
+  final repo = ref.watch(partnerRepositoryProvider);
+  Timer? expiryTimer;
+  ref.onDispose(() => expiryTimer?.cancel());
+  return dao.watchActive().map((rows) {
+    expiryTimer?.cancel();
+    final grant = rows.firstOrNull;
+    final expiry = grant?.expiresAt;
+    if (expiry != null) {
+      final remaining = expiry.difference(DateTime.now());
+      expiryTimer = Timer(remaining, () => unawaited(repo.sweepExpired()));
+      if (remaining <= Duration.zero) return null;
+    }
+    return grant;
+  });
+});
+
+final expiredConnectionProvider = StreamProvider<PartnerConnection?>((ref) {
+  return ref
+      .watch(appDatabaseProvider)
+      .partnerDao
+      .watchLatestConnection()
+      .map(
+        (grant) => grant?.status == 'expired' && grant?.revokedAt == null
+            ? grant
+            : null,
+      );
 });
 
 /// Consent scopes for one connection, live. All rows default to disabled.
@@ -43,6 +70,17 @@ final scopesStreamProvider = StreamProvider.family<List<SharedScope>, int>((
 final activeReceivedShareProvider = StreamProvider<ReceivedShare?>((ref) {
   return ref.watch(appDatabaseProvider).partnerDao.watchActiveShare();
 });
+
+/// A received snapshot stays readable after expiry. Refresh the notice at
+/// the actual deadline even if the recipient keeps the same screen open.
+final receivedGrantExpiredProvider = Provider.autoDispose
+    .family<bool, DateTime>((ref, expiry) {
+      final remaining = expiry.difference(DateTime.now());
+      if (remaining <= Duration.zero) return true;
+      final timer = Timer(remaining, ref.invalidateSelf);
+      ref.onDispose(timer.cancel);
+      return false;
+    });
 
 /// Owner-visible audit trail, live.
 final partnerAuditProvider = StreamProvider<List<PartnerAuditLogData>>((ref) {
@@ -108,14 +146,15 @@ class PartnerRepository {
     required String partnerDeviceId,
     required String connectionCode,
   }) async {
-    if (await _dao.getActive() != null) {
-      throw StateError(
-        'A share is already active. Stop sharing first to start a new one.',
-      );
-    }
-    // One transaction: a crash must never leave a grant row without its
-    // scope rows (or vice versa) — half-created consent is a privacy bug.
     return _dao.transaction(() async {
+      if (await _dao.getActive() != null) {
+        throw StateError('Stop the current share before starting another.');
+      }
+      if (await _dao.getActiveShare() != null) {
+        throw StateError(
+          'Remove the received share before sharing your own cycle.',
+        );
+      }
       final id = await _dao.createConnection(
         PartnerConnectionsCompanion.insert(
           displayName: Value(displayName),
@@ -130,7 +169,7 @@ class PartnerRepository {
       await _audit(
         id,
         PartnerAuditEvents.grant,
-        'Sharing started with $displayName '
+        'Sharing as $displayName started '
         '(${scopePreset.label}, '
         '${expiresAt == null ? 'until stopped' : 'expires ${_fmtDate(expiresAt)}'}).',
       );
@@ -194,6 +233,29 @@ class PartnerRepository {
     });
   }
 
+  Future<void> setCustomFields(int id, Set<String> fields) =>
+      _dao.transaction(() async {
+        if (await _dao.getActiveConnection(id) == null) {
+          throw StateError('This share is no longer active.');
+        }
+        await _dao.updateConnection(
+          id,
+          PartnerConnectionsCompanion(
+            scopePreset: Value(PartnerScopePreset.custom.storageKey),
+          ),
+        );
+        await _applyFields(id, PartnerScopePreset.custom, fields);
+        final titles = [
+          for (final f in SharedScopeFields.all)
+            if (fields.contains(f)) PartnerFieldInfo.all[f]!.title,
+        ];
+        await _audit(
+          id,
+          PartnerAuditEvents.scopeChange,
+          'Shared fields: ${titles.isEmpty ? 'none' : titles.join(', ')}.',
+        );
+      });
+
   Future<Set<String>> enabledFields(int connectionId) async {
     final scopes = await _dao.getScopes(connectionId);
     return {
@@ -207,35 +269,42 @@ class PartnerRepository {
   /// Sweeps past-expiry connections: stamps them expired and audits.
   /// Returns the ids that just expired (for the renewal prompt).
   Future<List<int>> sweepExpired({DateTime? now}) async {
-    final at = now ?? DateTime.now();
-    final active = await _dao.getActive();
-    if (active == null ||
-        active.expiresAt == null ||
-        !at.isAfter(active.expiresAt!)) {
-      return const [];
-    }
-    await _dao.transaction(() async {
+    return _dao.transaction(() async {
+      final at = now ?? DateTime.now();
+      final active = await _dao.getActive();
+      if (active == null ||
+          active.expiresAt == null ||
+          at.isBefore(active.expiresAt!)) {
+        return <int>[];
+      }
       await _dao.markExpired(active.id, at);
       await _audit(
         active.id,
         PartnerAuditEvents.expired,
-        'Sharing with ${active.displayName} expired.',
+        'Sharing as ${active.displayName} expired.',
       );
+      return [active.id];
     });
-    return [active.id];
   }
 
   /// Renews an expired (or active) grant with a new expiry. Re-shows the
   /// current scope in the audit line — consent is re-affirmed against the
   /// CURRENT scope, not the original one. No auto-renewal exists.
   Future<void> renew(int id, DateTime? newExpiry) async {
-    final conn = await _dao.getConnection(id);
-    if (conn == null) return;
-    final fields = await enabledFields(id);
-    final names = fields
-        .map((f) => PartnerFieldInfo.all[f]?.title ?? f)
-        .join(', ');
     await _dao.transaction(() async {
+      final conn = await _dao.getConnection(id);
+      if (conn == null || conn.revokedAt != null) {
+        throw StateError('This share has been stopped.');
+      }
+      final active = await _dao.getActive();
+      if ((active != null && active.id != id) ||
+          await _dao.getActiveShare() != null) {
+        throw StateError('Another share is already active.');
+      }
+      final fields = await enabledFields(id);
+      final names = fields
+          .map((f) => PartnerFieldInfo.all[f]?.title ?? f)
+          .join(', ');
       await _dao.updateConnection(
         id,
         PartnerConnectionsCompanion(
@@ -255,8 +324,6 @@ class PartnerRepository {
 
   // -- Revocation -----------------------------------------------------------
 
-  /// One-tap "Stop sharing" for the currently active grant, if any.
-
   /// One-tap "Stop sharing": immediate local effect.
   ///
   /// Stamps the row revoked, deletes the private key from secure storage
@@ -265,23 +332,20 @@ class PartnerRepository {
   /// in the UI: this stops FUTURE updates — anything already shown on the
   /// partner's phone can't be taken back.
   Future<void> revokeConnection(int id) async {
-    final conn = await _dao.getConnection(id);
-    // Unknown id: nothing to revoke and nothing honest to audit — a
-    // phantom audit row would imply a grant that never existed.
-    if (conn == null) return;
-    // Keys first: the safety invariant is "no key = no future sync", so the
-    // dangerous direction (keys survive a DB failure) must be impossible.
-    // These are secure-storage writes, outside the DB transaction below.
-    await _keys.delete(PartnerKeyStore.connectionKey(id));
-    await _keys.delete(PartnerKeyStore.pairingKey());
+    // Commit the end of consent before touching secure storage. Future
+    // sessions must already be blocked if the device key store is offline.
     await _dao.transaction(() async {
+      final conn = await _dao.getConnection(id);
+      if (conn == null || conn.revokedAt != null) return;
       await _dao.revoke(id, DateTime.now());
       await _audit(
         id,
         PartnerAuditEvents.revoked,
-        'Sharing with ${conn.displayName} stopped. Future updates blocked.',
+        'Sharing as ${conn.displayName} stopped. Future updates blocked.',
       );
     });
+    await _keys.delete(PartnerKeyStore.connectionKey(id));
+    await _keys.delete(PartnerKeyStore.pairingKey());
   }
 
   /// One-tap "Stop sharing" for the currently active grant, if any.
@@ -326,45 +390,133 @@ class PartnerRepository {
   Future<void> recordPairingFailure(int? connectionId, String detail) =>
       _audit(connectionId, PartnerAuditEvents.pairingFailed, detail);
 
-  /// Optimistic audit row written BEFORE the summary bytes leave the
-  /// device. [recordSync] completes the pair afterwards; if the app dies
-  /// in between, the trail still shows the attempt.
-  Future<void> recordSummarySending(int? connectionId) => _audit(
-    connectionId,
-    PartnerAuditEvents.summarySending,
-    'Sending summary…',
-  );
+  /// Read the current grant and scopes together and pin the verified device
+  /// before writing any summary bytes. Revocation serializes with this write,
+  /// so a late ACK cannot recreate a key belonging to a revoked grant.
+  Future<PartnerSummary> prepareSnapshot({
+    required int connectionId,
+    required PartnerSummaryInput input,
+    required String peerPublicKey,
+    required List<int> ownerPrivateKey,
+  }) => _dao.transaction(() async {
+    final conn = await _dao.getActiveConnection(connectionId);
+    if (conn == null) throw StateError('Sharing was stopped or expired.');
+    if (conn.peerPublicKey != null && conn.peerPublicKey != peerPublicKey) {
+      throw StateError(
+        'This is a different device. Stop sharing and pair again to change devices.',
+      );
+    }
+    final summary = buildPartnerSummary(
+      input: input,
+      enabledFields: await enabledFields(connectionId),
+    ).withExpiry(conn.expiresAt);
+    await _keys.write(
+      PartnerKeyStore.connectionKey(connectionId),
+      ownerPrivateKey,
+    );
+    await _dao.updateConnection(
+      connectionId,
+      PartnerConnectionsCompanion(peerPublicKey: Value(peerPublicKey)),
+    );
+    await _audit(
+      connectionId,
+      PartnerAuditEvents.summarySending,
+      'Sending summary…',
+    );
+    return summary;
+  });
+
+  /// Repeat the consent check after encryption, immediately before the
+  /// transport writes a frame. A scope reduction or expiry change while
+  /// preparing the snapshot requires a fresh preview.
+  Future<bool> authorizesSnapshot(
+    int id,
+    PartnerSummary summary,
+    String peerKey,
+  ) => _dao.transaction(() async {
+    final grant = await _dao.getActiveConnection(id);
+    if (grant == null ||
+        grant.peerPublicKey != peerKey ||
+        grant.expiresAt?.millisecondsSinceEpoch !=
+            summary.expiresAt?.millisecondsSinceEpoch) {
+      return false;
+    }
+    final enabled = await enabledFields(id);
+    return enabled.containsAll(
+      (summary.fields['fields'] as Map).keys.cast<String>(),
+    );
+  });
 
   // -- Partner side ----------------------------------------------------------
 
+  /// Read the current recipient entry even when the dashboard is offstage.
+  Future<ReceivedShare?> receivedShare() => _dao.getActiveShare();
+
+  /// Save the receiver key before displaying their verbal confirmation
+  /// code. If the first transfer is interrupted, the owner can retry with
+  /// the same verified device. Keep just one unfinished session.
+  Future<void> rememberIncomingPair(List<int> ownerKey, List<int> privateKey) =>
+      _keys.write(PartnerKeyStore.incomingPairingKey(), [
+        ...ownerKey,
+        ...privateKey,
+      ]);
+
+  Future<List<int>?> pendingIncomingKey(String? ownerKey) async {
+    final pending = await _keys.read(PartnerKeyStore.incomingPairingKey());
+    if (pending == null || pending.length != 64) return null;
+    if (ownerKey != null &&
+        PairingCrypto.b64UrlEncode(pending.sublist(0, 32)) != ownerKey) {
+      return null;
+    }
+    return pending.sublist(32);
+  }
+
+  /// A later snapshot replaces the same local row. Only an explicit removal
+  /// permits pairing a different owner. ACK is sent after this commit.
   Future<int> saveReceivedShare({
     required String ownerDisplayName,
     required String ownerPublicKey,
     required String summaryJson,
     required DateTime? grantExpiresAt,
-  }) {
-    return _dao.replaceActiveShare(
-      ReceivedSharesCompanion.insert(
-        ownerDisplayName: ownerDisplayName,
-        ownerPublicKey: ownerPublicKey,
-        summaryJson: Value(summaryJson),
-        grantExpiresAt: Value(grantExpiresAt),
-      ),
+    required List<int> privateKey,
+    required int? previousShareId,
+  }) => _dao.transaction(() async {
+    if (await _dao.getActive() != null) {
+      throw StateError('Stop sharing your cycle before receiving a share.');
+    }
+    if (grantExpiresAt != null && !DateTime.now().isBefore(grantExpiresAt)) {
+      throw StateError('This grant expired before the update was saved.');
+    }
+    final old = await _dao.getActiveShare();
+    if (old?.id != previousShareId ||
+        (old != null && old.ownerPublicKey != ownerPublicKey)) {
+      throw StateError(
+        'The pairing changed. Return to the shared cycle and try again.',
+      );
+    }
+    final entry = ReceivedSharesCompanion.insert(
+      ownerDisplayName: ownerDisplayName,
+      ownerPublicKey: ownerPublicKey,
+      summaryJson: Value(PartnerSummary.fromJson(summaryJson).toJson()),
+      grantExpiresAt: Value(grantExpiresAt),
+      receivedAt: Value(DateTime.now()),
     );
-  }
+    final id = old?.id ?? await _dao.replaceActiveShare(entry);
+    if (old != null) await _dao.updateShare(id, entry);
+    await _keys.write(PartnerKeyStore.incomingKey(id), privateKey);
+    await _keys.delete(PartnerKeyStore.incomingPairingKey());
+    return id;
+  });
 
-  Future<void> updateReceivedShare(int id, String summaryJson) {
-    return _dao.updateShare(
-      id,
-      ReceivedSharesCompanion(
-        summaryJson: Value(summaryJson),
-        receivedAt: Value(DateTime.now()),
-      ),
-    );
-  }
-
-  /// The owner revoked or the share otherwise ended on this device.
-  Future<void> endReceivedShare(int id) => _dao.endShare(id, DateTime.now());
+  Future<void> forgetReceivedShare(int id) => _dao.transaction(() async {
+    final current = await _dao.getActiveShare();
+    if (current == null || current.id != id) return;
+    await _keys.delete(PartnerKeyStore.incomingKey(id));
+    await _keys.delete(PartnerKeyStore.incomingPairingKey());
+    // Old app versions inserted one new row per transfer. Clear the
+    // previous snapshots from the same owner as well.
+    await _dao.deleteReceivedShares(current.ownerPublicKey);
+  });
 
   // -- Audit -----------------------------------------------------------------
 

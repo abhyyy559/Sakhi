@@ -151,7 +151,7 @@ void main() {
         await repo.endCycle(id, start.add(const Duration(days: 3)));
         for (final day in [0, 2, 5, 9]) {
           final date = start.add(Duration(days: day));
-          await DailyLogRepository(db.dailyLogDao).saveCheckIn(
+          await DailyLogRepository(db.dailyLogDao).upsertLog(
             date,
             mood: day < 3 ? 2 : 4,
             energy: day < 3 ? 2 : 5,

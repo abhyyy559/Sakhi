@@ -91,11 +91,27 @@ List<DateTime> collapsePeriodStarts(
   Iterable<DateTime> starts, {
   int minGapDays = minPeriodStartGapDays,
 }) {
-  final sorted = starts.map(_dateOnly).toList()..sort();
-  final kept = <DateTime>[];
-  for (final start in sorted) {
-    if (kept.isEmpty || _daysBetween(kept.last, start) >= minGapDays) {
-      kept.add(start);
+  return collapseCycleEpisodes(
+    starts.map(_dateOnly),
+    (d) => d,
+    minGapDays: minGapDays,
+  );
+}
+
+/// Keeps one complete record per episode, sorted by its earliest start.
+/// This preserves the matching end date when two legacy starts are close.
+List<T> collapseCycleEpisodes<T>(
+  Iterable<T> cycles,
+  DateTime Function(T) startDate, {
+  int minGapDays = minPeriodStartGapDays,
+}) {
+  final sorted = cycles.toList()
+    ..sort((a, b) => startDate(a).compareTo(startDate(b)));
+  final kept = <T>[];
+  for (final cycle in sorted) {
+    if (kept.isEmpty ||
+        _daysBetween(startDate(kept.last), startDate(cycle)) >= minGapDays) {
+      kept.add(cycle);
     }
   }
   return kept;

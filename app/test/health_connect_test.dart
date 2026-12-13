@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' hide isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -34,6 +36,8 @@ class FakeHealthConnectGateway implements HealthConnectGateway {
   bool throwOnRead = false;
 
   int requestCount = 0;
+  Set<HealthConnectDataType> requested = {};
+  Completer<void>? pendingRead;
 
   void grantAll() {
     for (final t in HealthConnectDataType.values) {
@@ -68,13 +72,16 @@ class FakeHealthConnectGateway implements HealthConnectGateway {
   ) async => states[type]!;
 
   @override
-  Future<bool> requestPermission(HealthConnectDataType type) async {
+  Future<Set<HealthConnectDataType>> requestPermissions(
+    Set<HealthConnectDataType> types,
+  ) async {
     requestCount++;
-    if (grantOnRequest.contains(type)) {
+    requested = types;
+    final granted = grantOnRequest.intersection(types);
+    for (final type in granted) {
       states[type] = HealthConnectPermissionState.granted;
-      return true;
     }
-    return false;
+    return granted;
   }
 
   @override
@@ -84,6 +91,7 @@ class FakeHealthConnectGateway implements HealthConnectGateway {
     required DateTime end,
   }) async {
     queriedTypes.add(type);
+    if (pendingRead != null) await pendingRead!.future;
     if (throwOnRead) throw StateError('revoked mid-read');
     return records[type] ?? const [];
   }
@@ -101,7 +109,11 @@ void main() {
     db = AppDatabase(NativeDatabase.memory());
     await db.customStatement('PRAGMA foreign_keys = ON;');
     addTearDown(db.close);
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      'health_connect.enabled_types': HealthConnectDataType.values
+          .map((t) => t.name)
+          .toList(),
+    });
     gateway = FakeHealthConnectGateway();
     repo = HealthConnectRepository(
       dao: db.healthConnectDao,
@@ -195,6 +207,49 @@ void main() {
       );
       expect(await db.healthConnectDao.countAll(), 1);
     });
+
+    test(
+      'refresh corrects records and preserves ambiguous empty reads as stale',
+      () async {
+        const type = HealthConnectDataType.steps;
+        gateway.states[type] = HealthConnectPermissionState.granted;
+        final start = now.subtract(const Duration(hours: 2));
+        final end = now.subtract(const Duration(hours: 1));
+        for (final count in [100, 80]) {
+          gateway.records[type] = [
+            gateway.record(
+              type,
+              startUtc: start,
+              endUtc: end,
+              value: count.toDouble(),
+            ),
+          ];
+          await repo.reconcile(now: now);
+          expect((await repo.dayContext(start.toLocal())).steps!.total, count);
+        }
+        gateway.throwOnRead = true;
+        await repo.reconcile(now: now);
+        expect(
+          (await repo.dayContext(start.toLocal())).steps!.isFresh,
+          isFalse,
+        );
+        gateway.throwOnRead = false;
+        gateway.records[type] = [];
+        await repo.reconcile(now: now);
+        expect(await db.healthConnectDao.countAll(), 1);
+        expect(
+          (await repo.dayContext(start.toLocal())).steps!.isFresh,
+          isFalse,
+        );
+        // A nonempty successful snapshot confirms that the earlier row is gone.
+        gateway.records[type] = [
+          gateway.record(type, startUtc: end, endUtc: now, value: 20),
+        ];
+        await repo.reconcile(now: now);
+        expect(await db.healthConnectDao.countAll(), 1);
+        expect((await repo.dayContext(start.toLocal())).steps!.total, 20);
+      },
+    );
 
     test('deny-all: no crash, no rows, states recorded', () async {
       final report = await repo.reconcile(now: now);
@@ -409,6 +464,48 @@ void main() {
   });
 
   group('connectType / disconnect', () {
+    test('OS grants alone do not opt in a fresh installation', () async {
+      await (await SharedPreferences.getInstance()).clear();
+      gateway.grantAll();
+      await repo.reconcile(now: now);
+      expect(gateway.queriedTypes, isEmpty);
+    });
+
+    test(
+      'disconnect wins an in-flight read and stays disconnected on restart',
+      () async {
+        gateway.grantAll();
+        gateway.pendingRead = Completer<void>();
+        final sync = repo.reconcile(now: now);
+        final disconnect = repo.disconnect();
+        gateway.pendingRead!.complete();
+        await sync;
+        await disconnect;
+        gateway.queriedTypes.clear();
+        final restarted = HealthConnectRepository(
+          dao: db.healthConnectDao,
+          gateway: gateway,
+          prefsFuture: SharedPreferences.getInstance(),
+        );
+        await restarted.reconcile(now: now);
+        expect(gateway.queriedTypes, isEmpty);
+        expect(await db.healthConnectDao.countAll(), 0);
+        gateway.grantOnRequest.add(HealthConnectDataType.sleep);
+        await restarted.connectType(HealthConnectDataType.sleep);
+        expect(gateway.requested, {HealthConnectDataType.sleep});
+        expect(gateway.queriedTypes, [HealthConnectDataType.sleep]);
+      },
+    );
+
+    test('onboarding accepts partial consent in a single OS sheet', () async {
+      await (await SharedPreferences.getInstance()).clear();
+      gateway.grantOnRequest.add(HealthConnectDataType.hydration);
+      expect(await repo.connectAll(), isTrue);
+      expect(gateway.requestCount, 1);
+      expect(gateway.requested, HealthConnectDataType.values.toSet());
+      expect(gateway.queriedTypes, [HealthConnectDataType.hydration]);
+    });
+
     test('granted request imports immediately', () async {
       gateway.grantOnRequest.add(HealthConnectDataType.steps);
       gateway.records[HealthConnectDataType.steps] = [
@@ -641,7 +738,9 @@ class _FakeGateway implements HealthConnectGateway {
   ) async => HealthConnectPermissionState.unavailable;
 
   @override
-  Future<bool> requestPermission(HealthConnectDataType type) async => false;
+  Future<Set<HealthConnectDataType>> requestPermissions(
+    Set<HealthConnectDataType> types,
+  ) async => {};
 
   @override
   Future<List<ImportedHealthRecord>> readRecords({

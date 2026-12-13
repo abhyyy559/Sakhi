@@ -36,7 +36,9 @@ class SakhiFeedback {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_prefsKey, value);
-    } catch (_) {/* ignore */}
+    } catch (_) {
+      /* ignore */
+    }
   }
 
   static Future<void> light() => HapticFeedback.lightImpact();
@@ -49,6 +51,8 @@ class SakhiFeedback {
     if (!soundOn) return;
     try {
       await _player.play(AssetSource('sfx/sakhi-$name.wav'));
-    } catch (_) {/* audio unavailable on this device; don't crash */}
+    } catch (_) {
+      /* audio unavailable on this device; don't crash */
+    }
   }
 }

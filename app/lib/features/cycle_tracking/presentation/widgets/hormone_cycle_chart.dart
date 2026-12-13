@@ -11,7 +11,7 @@ import 'package:sakhi/features/cycle_tracking/domain/hormone_curves.dart';
 /// all hormones share one 28-day axis, the current phase bands are shaded,
 /// and a vertical marker + dot on every curve shows where [day] sits.
 ///
-/// The data is the same bundled textbook table as [HormoneMiniCurves] �?"
+/// The data is the same bundled textbook table as [HormoneMiniCurves]:
 /// typical relative shapes, not measured levels. [day] is only used to place
 /// the marker; it never rewrites the curves.
 class HormoneCycleChart extends StatelessWidget {
@@ -36,10 +36,10 @@ class HormoneCycleChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final markerDay = day?.clamp(1, cycleLength);
-    final phaseColors = {
-      for (final p in CyclePhase.values) p: p.color,
-    };
+    final markerDay = day != null && day! >= 1 && day! <= cycleLength
+        ? day
+        : null;
+    final phaseColors = {for (final p in CyclePhase.values) p: p.color};
     final ink = SakhiColors.text;
     final muted = SakhiColors.muted;
 
@@ -52,7 +52,7 @@ class HormoneCycleChart extends StatelessWidget {
               child: Text(
                 markerDay == null
                     ? 'Typical hormone pattern'
-                    : 'Your hormones around day $markerDay',
+                    : 'Typical hormones around day $markerDay',
                 style: sakhiSerif(size: 20, color: ink),
               ),
             ),
@@ -81,7 +81,7 @@ class HormoneCycleChart extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           'Relative level across a typical 28-day cycle. Not your measured '
-          'levels �?" Sakhi does not test hormones.',
+          'levels. Sakhi does not test hormones.',
           style: theme.textTheme.bodySmall?.copyWith(color: muted),
         ),
         const SizedBox(height: 14),
@@ -278,7 +278,7 @@ class _AngerCallout extends StatelessWidget {
           Text(
             'No single hormone switches on anger. Irritability is commonly '
             'reported in the late luteal phase, when estrogen and progesterone '
-            'fall �?" but sleep, stress, pain and life load matter just as much. '
+            'fall, but sleep, stress, pain and life load matter just as much. '
             'If mood changes are severe or affect daily life, talk to a '
             'clinician.',
             style: theme.textTheme.bodySmall?.copyWith(
@@ -346,12 +346,7 @@ class _HormoneChartPainter extends CustomPainter {
     for (final entry in _phaseSpans.entries) {
       final (start, end) = entry.value;
       final highlighted = highlightPhase == entry.key;
-      final rect = Rect.fromLTRB(
-        xFor(start),
-        plot.top,
-        xFor(end),
-        plot.bottom,
-      );
+      final rect = Rect.fromLTRB(xFor(start), plot.top, xFor(end), plot.bottom);
       canvas.drawRect(
         rect,
         Paint()
@@ -425,18 +420,10 @@ class _HormoneChartPainter extends CustomPainter {
     );
     for (final entry in _lineColors.entries) {
       final y = yFor(_interpolatedLevel(entry.key, day));
-      canvas.drawCircle(
-        Offset(x, y),
-        4.6,
-        Paint()..color = SakhiColors.card,
-      );
+      canvas.drawCircle(Offset(x, y), 4.6, Paint()..color = SakhiColors.card);
       canvas.drawCircle(Offset(x, y), 3.1, Paint()..color = entry.value);
     }
-    canvas.drawCircle(
-      Offset(x, plot.top),
-      3,
-      Paint()..color = ink,
-    );
+    canvas.drawCircle(Offset(x, plot.top), 3, Paint()..color = ink);
   }
 
   int _interpolatedLevel(HormoneId hormone, int day) {

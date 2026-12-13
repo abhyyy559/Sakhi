@@ -13,6 +13,7 @@ import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
 import 'package:sakhi/features/partner_mode/data/repositories/partner_repository.dart';
+import 'package:sakhi/features/partner_mode/domain/partner_summary.dart';
 import 'package:sakhi/features/partner_mode/presentation/providers/partner_providers.dart';
 import 'package:sakhi/features/partner_mode/presentation/widgets/mirror_preview.dart';
 import 'package:sakhi/features/partner_mode/presentation/widgets/quick_exit_button.dart';
@@ -107,6 +108,10 @@ class PartnerScreen extends ConsumerWidget {
     // role, and swapping the tab list under an already-built NavigationBar
     // glitches its selection indicator. The bar inserts fresh once known.
     final role = ref.watch(userRoleStateProvider).value;
+    final expired =
+        role != null && role != UserRole.supporter && connection == null
+        ? ref.watch(expiredConnectionProvider).value
+        : null;
     final theme = Theme.of(context);
     return Scaffold(
       backgroundColor: paperNow(),
@@ -116,12 +121,16 @@ class PartnerScreen extends ConsumerWidget {
         actions: const [QuickExitButton()],
       ),
       body: SafeArea(
-        child: connection == null || role == UserRole.supporter
-            ? _landing(context, theme, ref)
-            : _dashboard(context, theme, ref, connection),
+        child: role == UserRole.supporter
+            ? _supporterLanding(context, ref)
+            : connection != null
+            ? _dashboard(context, theme, ref, connection)
+            : expired != null
+            ? _expired(context, ref, expired)
+            : _landing(context, theme, ref),
       ),
       // Every role gets the tab bar: supporters see Partner · Settings;
-      // trackers see the full six-tab bar with Partner selected, so the
+      // trackers see the full five-tab bar with Partner selected, so the
       // Partner tab is never a dead end (go_router replaces the stack, so
       // without this the system back button would exit the app).
       bottomNavigationBar: role == null
@@ -131,30 +140,53 @@ class PartnerScreen extends ConsumerWidget {
   }
 
   /// Supporter/partner landing: connect + view shared. NOT sharing controls.
-  Widget _supporterLanding(
-    BuildContext context,
-    ThemeData theme,
-    WidgetRef ref,
-  ) {
+  Widget _supporterLanding(BuildContext context, WidgetRef ref) {
+    final outgoing = ref.watch(activeConnectionProvider).value;
+    if (outgoing != null) {
+      return ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Text('Outgoing share', style: _serif(30)),
+          const SizedBox(height: 12),
+          const Text(
+            'You set up an outgoing share before switching roles. Stop it here to receive someone else’s summary.',
+          ),
+          TextButton(
+            onPressed: () => _revokeDialog(context, ref, outgoing.id),
+            child: const Text('Stop sharing'),
+          ),
+        ],
+      );
+    }
+    final share = ref.watch(activeReceivedShareProvider).value;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('See what someone shares with you.', style: _serif(30)),
+          Text('Partner', style: _serif(38)),
+          const SizedBox(height: 6),
+          Text(
+            'See what someone shares with you.',
+            style: TextStyle(fontSize: 16, color: mutedNow()),
+          ),
           const SizedBox(height: 20),
           const Center(child: _PairIllustration()),
           const SizedBox(height: 20),
           Text(
-            'Not connected yet.',
+            share == null
+                ? 'Not connected yet.'
+                : 'Shared by ${share.ownerDisplayName}',
             textAlign: TextAlign.center,
             style: _serif(28),
           ),
           const SizedBox(height: 10),
           Text(
-            'Connect to someone who is tracking. They choose what to share; '
-            'you only see what they approve. You do not need to share '
-            'anything yourself.',
+            share == null
+                ? 'Connect to someone who is tracking. They choose what to share; '
+                      'you only see what they approve. You do not need to share '
+                      'anything yourself.'
+                : 'Open the saved summary, or connect to their phone to receive an update.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 15, height: 1.5, color: mutedNow()),
           ),
@@ -169,7 +201,9 @@ class PartnerScreen extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(vertical: 16),
             ),
             onPressed: () => context.push('/partner/view'),
-            child: const Text('Connect to someone'),
+            child: Text(
+              share == null ? 'Connect to someone' : 'View shared cycle',
+            ),
           ),
         ],
       ),
@@ -179,14 +213,16 @@ class PartnerScreen extends ConsumerWidget {
 
   Widget _landing(BuildContext context, ThemeData theme, WidgetRef ref) {
     final lockOn = ref.watch(appLockProvider).value?.lockEnabled ?? false;
-    final isSupporter =
-        ref.watch(userRoleStateProvider).value == UserRole.supporter;
-    if (isSupporter) return _supporterLanding(context, theme, ref);
+    if (ref.watch(activeReceivedShareProvider).value != null) {
+      return _supporterLanding(context, ref);
+    }
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text('Partner', style: _serif(38)),
+          const SizedBox(height: 6),
           Text(
             'Who can see your cycle.',
             style: TextStyle(fontSize: 16, color: mutedNow()),
@@ -255,8 +291,7 @@ class PartnerScreen extends ConsumerWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Your partner only sees updates when you\'re together '
-                    '— or when you choose.',
+                    'Choose when to send an update while both phones are on the same Wi-Fi.',
                     style: TextStyle(
                       fontSize: 14,
                       height: 1.4,
@@ -430,7 +465,7 @@ class PartnerScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Sharing with ${connection.displayName}',
+                      'Sharing as ${connection.displayName}',
                       style: _serif(18),
                     ),
                     const SizedBox(height: 3),
@@ -480,6 +515,12 @@ class PartnerScreen extends ConsumerWidget {
                 () => context.push('/partner/pair', extra: connection.id),
               ),
               _smallPill(
+                'Change fields',
+                SakhiColors.card,
+                SakhiColors.text,
+                () => _editFields(context, ref, connection.id),
+              ),
+              _smallPill(
                 'Change expiry',
                 SakhiColors.card,
                 SakhiColors.text,
@@ -489,7 +530,7 @@ class PartnerScreen extends ConsumerWidget {
                 'Stop sharing',
                 SakhiColors.card,
                 SakhiColors.accentText,
-                () => _revokeDialog(context, ref),
+                () => _revokeDialog(context, ref, connection.id),
               ),
             ],
           ),
@@ -533,7 +574,7 @@ class PartnerScreen extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (summary != null)
-          MirrorPreview(summary: summary, viewerName: connection.displayName)
+          MirrorPreview(summary: summary)
         else
           _softCard(
             const SizedBox(
@@ -634,12 +675,119 @@ class PartnerScreen extends ConsumerWidget {
     return '${at.day}/${at.month}/${at.year}';
   }
 
+  Widget _expired(
+    BuildContext context,
+    WidgetRef ref,
+    PartnerConnection grant,
+  ) {
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Text('Sharing has expired', style: _serif(30)),
+        const SizedBox(height: 12),
+        Text(
+          'Future updates are paused. Review the shared fields before renewing.',
+        ),
+        ref
+            .watch(scopesStreamProvider(grant.id))
+            .when(
+              data: (scopes) => Text(
+                [
+                  for (final s in scopes)
+                    if (s.isEnabled) PartnerFieldInfo.all[s.fieldName]?.title,
+                ].nonNulls.join(', '),
+              ),
+              loading: () => const LinearProgressIndicator(),
+              error: (_, _) => const Text('Could not load shared fields.'),
+            ),
+        FilledButton(
+          onPressed: () => _renewSheet(context, ref, grant.id),
+          child: const Text('Renew sharing'),
+        ),
+        TextButton(
+          onPressed: () => _revokeDialog(context, ref, grant.id),
+          child: const Text('Stop sharing'),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _editFields(BuildContext context, WidgetRef ref, int id) async {
+    final repo = ref.read(partnerRepositoryProvider);
+    try {
+      final selection = await repo.enabledFields(id);
+      if (!context.mounted) return;
+      final save = await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        builder: (ctx) => SafeArea(
+          child: StatefulBuilder(
+            builder: (ctx, update) => SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Choose what they see', style: _serif(24)),
+                  for (final field in PartnerFields.all)
+                    CheckboxListTile(
+                      title: Text(PartnerFieldInfo.all[field]!.title),
+                      value: selection.contains(field),
+                      onChanged: (enabled) {
+                        update(() {
+                          if (enabled == true) {
+                            selection.add(field);
+                          } else {
+                            selection.remove(field);
+                          }
+                        });
+                      },
+                    ),
+                  const Text('Changes apply to the next summary you send.'),
+                  FilledButton(
+                    onPressed: () => Navigator.of(ctx).pop(true),
+                    child: const Text('Save fields'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      if (save == true && context.mounted) {
+        await repo.setCustomFields(id, selection);
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not update shared fields. Try again.'),
+          ),
+        );
+      }
+    }
+  }
+
   // -- Revoke ----------------------------------------------------------------
 
-  Future<void> _revokeDialog(BuildContext context, WidgetRef ref) async {
+  Future<void> _revokeDialog(
+    BuildContext context,
+    WidgetRef ref,
+    int id,
+  ) async {
     final confirmed = await showStopSharingDialog(context);
     if (confirmed == true && context.mounted) {
-      await ref.read(partnerRepositoryProvider).revokeCurrent();
+      try {
+        await ref.read(partnerRepositoryProvider).revokeConnection(id);
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Could not finish stopping the share. Try again.'),
+            ),
+          );
+        }
+        return;
+      }
       if (context.mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('Sharing stopped.')));
@@ -694,9 +842,22 @@ class PartnerScreen extends ConsumerWidget {
       },
     );
     if (picked != null && context.mounted) {
-      await ref
-          .read(partnerRepositoryProvider)
-          .renewCurrent(newExpiry: picked.expiresAtFrom(DateTime.now()));
+      try {
+        await ref
+            .read(partnerRepositoryProvider)
+            .renew(connectionId, picked.expiresAtFrom(DateTime.now()));
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'This share could not be renewed. Check its status and try again.',
+              ),
+            ),
+          );
+        }
+        return;
+      }
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Sharing renewed: ${picked.label}.')),

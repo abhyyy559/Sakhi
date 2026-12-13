@@ -55,43 +55,6 @@ class DailyLogRepository {
     return day;
   }
 
-  /// A failed symptom edit must roll back changes to the daily log as well.
-  Future<void> saveCheckIn(
-    DateTime date, {
-    int? mood,
-    int? energy,
-    double? sleepHours,
-    String? notes,
-    required Map<String, int> symptoms,
-  }) {
-    final selected = Map<String, int>.of(symptoms);
-    return _dao.atomic(() async {
-      final log = await upsertLog(
-        date,
-        mood: mood,
-        energy: energy,
-        sleepHours: sleepHours,
-        notes: notes,
-        clearNotes: notes == null,
-      );
-      final existing = {
-        for (final item in await getSymptomsForLog(log.id))
-          item.symptomType: item.severity,
-      };
-      for (final key in existing.keys) {
-        if (!selected.containsKey(key)) await removeSymptom(log.id, key);
-      }
-      for (final entry in selected.entries) {
-        if (entry.key.trim().isEmpty || entry.value < 1 || entry.value > 4) {
-          throw ArgumentError('Invalid symptom or severity.');
-        }
-        if (existing[entry.key] != entry.value) {
-          await addSymptom(log.id, entry.key, entry.value);
-        }
-      }
-    });
-  }
-
   final DailyLogDao _dao;
 
   Stream<DailyLog?> watchLogForDate(DateTime date) =>
@@ -99,6 +62,15 @@ class DailyLogRepository {
 
   Future<DailyLog?> getLogForDate(DateTime date) =>
       _dao.getByDate(normalizeDate(date));
+
+  Future<({DailyLog? log, List<Symptom> symptoms})> readEntry(DateTime date) =>
+      _dao.transaction(() async {
+        final log = await getLogForDate(date);
+        final symptoms = log == null
+            ? <Symptom>[]
+            : await getSymptomsForLog(log.id);
+        return (log: log, symptoms: symptoms);
+      });
 
   /// Returns the log for [date], creating an empty one if needed.
   Future<DailyLog> ensureLogForDate(DateTime date) async {
@@ -121,39 +93,51 @@ class DailyLogRepository {
     double? sleepHours,
     String? notes,
     bool clearNotes = false,
+    Map<String, int>? symptoms,
   }) async {
-    final d = _writableDay(date);
-    final existing = await _dao.getByDate(d);
+    final day = _writableDay(date);
     if ((mood != null && (mood < 1 || mood > 5)) ||
         (energy != null && (energy < 1 || energy > 5)) ||
         (sleepHours != null &&
             (!sleepHours.isFinite || sleepHours < 0 || sleepHours > 24))) {
       throw ArgumentError('Invalid check-in values.');
     }
-    if (existing == null) {
+    final selected = symptoms == null ? null : Map<String, int>.of(symptoms);
+    // Commit the fields and all selected symptoms together. Optional symptoms
+    // retain the field-only contract of existing callers.
+    return _dao.transaction(() async {
       await _dao.upsert(
         DailyLogsCompanion.insert(
-          date: d,
+          date: day,
           mood: Value(mood),
           energy: Value(energy),
           sleepHours: Value(sleepHours),
-          notes: Value(notes),
+          notes: Value(clearNotes ? null : notes),
+          updatedAt: Value(DateTime.now()),
         ),
       );
-    } else {
-      await _dao.replace(
-        existing
-            .copyWith(
-              mood: Value(mood),
-              energy: Value(energy),
-              sleepHours: Value(sleepHours),
-              notes: Value(clearNotes ? null : notes),
-              updatedAt: DateTime.now(),
-            )
-            .toCompanion(false),
-      );
-    }
-    return (await _dao.getByDate(d))!;
+      final log = (await _dao.getByDate(day))!;
+      if (selected != null) {
+        if (selected.entries.any(
+          (e) => e.key.trim().isEmpty || e.value < 1 || e.value > 4,
+        )) {
+          throw ArgumentError('Invalid symptom or severity.');
+        }
+        final existing = await _dao.getSymptoms(log.id);
+        for (final symptom in existing) {
+          final severity = selected.remove(symptom.symptomType);
+          if (severity == null) {
+            await removeSymptom(log.id, symptom.symptomType);
+          } else if (severity != symptom.severity) {
+            await addSymptom(log.id, symptom.symptomType, severity);
+          }
+        }
+        for (final item in selected.entries) {
+          await addSymptom(log.id, item.key, item.value);
+        }
+      }
+      return log;
+    });
   }
 
   Stream<List<Symptom>> watchSymptomsForLog(int dailyLogId) =>

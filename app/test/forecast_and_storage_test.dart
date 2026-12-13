@@ -172,14 +172,14 @@ void main() {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       final repo = DailyLogRepository(db.dailyLogDao, clock: () => anchor);
-      await repo.saveCheckIn(
+      await repo.upsertLog(
         anchor,
         mood: 2,
         sleepHours: 8,
         symptoms: {'cramps': 3},
       );
       await expectLater(
-        repo.saveCheckIn(anchor, mood: 5, symptoms: {'fatigue': 7}),
+        repo.upsertLog(anchor, mood: 5, symptoms: {'fatigue': 7}),
         throwsArgumentError,
       );
       final log = (await repo.getLogForDate(anchor))!;
@@ -196,7 +196,7 @@ void main() {
         repo.ensureLogForDate(calendarOffset(anchor, 1)),
         throwsArgumentError,
       );
-      await repo.saveCheckIn(anchor, symptoms: {});
+      await repo.upsertLog(anchor, symptoms: {});
       expect((await repo.getLogForDate(anchor))!.sleepHours, isNull);
       expect(await repo.getSymptomsForLog(log.id), isEmpty);
     },

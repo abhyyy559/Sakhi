@@ -84,7 +84,12 @@ void main() {
     }
 
     final container = ProviderContainer(
-      overrides: [lockClockProvider.overrideWith((ref) => () => fakeNow)],
+      overrides: [
+        lockClockProvider.overrideWith(
+          (ref) =>
+              () => fakeNow,
+        ),
+      ],
     );
     // Wait for the async settings load in build().
     for (var i = 0; i < 200; i++) {
@@ -186,8 +191,7 @@ void main() {
     expect(find.textContaining('Too many wrong PINs'), findsOneWidget);
     expect(stored['sakhi_lock_failed_attempts'], '6');
     final untilMs2 = int.parse(stored['sakhi_lock_lockout_until_ms']!);
-    final remainingSecs =
-        (untilMs2 - fakeNow.millisecondsSinceEpoch) / 1000;
+    final remainingSecs = (untilMs2 - fakeNow.millisecondsSinceEpoch) / 1000;
     expect(
       remainingSecs,
       greaterThan(45),

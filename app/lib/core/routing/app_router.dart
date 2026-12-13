@@ -72,28 +72,31 @@ GoRouter appRouter(Ref ref) {
   );
   ref.onDispose(roleRefresh.dispose);
 
-  return GoRouter(
+  Uri? pendingLocation;
+  final router = GoRouter(
     initialLocation: '/home',
     refreshListenable: Listenable.merge([onboardingRefresh, roleRefresh]),
     redirect: (context, state) {
       final done = onboardingRefresh.value;
       final path = state.uri.path;
       final onOnboarding = path == '/onboarding';
-      // Onboarding state still loading: park on the neutral boot screen,
-      // same as the role below. Never guess — treating "unknown" as false
-      // flashes onboarding at returning users on every cold start.
-      if (done == null) return path == '/boot' ? null : '/boot';
-      if (!done && !onOnboarding) return '/onboarding';
-      if (!done) return null;
-      // Onboarding is complete from here.
-      //
-      // Role still resolving: park on the neutral boot screen, never on a
-      // role-specific home. The initial location is /home, so without this
-      // a supporter would briefly render the tracker home on cold start
-      // before the role read completes.
       final role = roleRefresh.value;
-      if (role == null) return path == '/boot' ? null : '/boot';
+      if (done == null || (done && role == null)) {
+        if (path != '/boot' && !onOnboarding) pendingLocation = state.uri;
+        return path == '/boot' ? null : '/boot';
+      }
+      if (!done) {
+        if (!onOnboarding && path != '/boot') pendingLocation = state.uri;
+        return onOnboarding ? null : '/onboarding';
+      }
       if (onOnboarding || path == '/boot') {
+        final target = pendingLocation;
+        pendingLocation = null;
+        // Use only an internal location observed by this router. Redirect
+        // runs again for that destination, including the supporter fence.
+        if (target != null && !target.hasScheme && !target.hasAuthority) {
+          return target.toString();
+        }
         return role == UserRole.supporter ? '/partner' : '/home';
       }
       if (role == UserRole.explorer &&
@@ -110,7 +113,7 @@ GoRouter appRouter(Ref ref) {
       }
       if (path == '/partner/view/join') {
         final args = state.extra;
-        if (args is! ({String host, int port, String code}) ||
+        if (args is! PartnerJoinDetails ||
             args.host.trim().isEmpty ||
             args.port < 1 ||
             args.port > 65535 ||
@@ -144,10 +147,7 @@ GoRouter appRouter(Ref ref) {
                     : DateTime.tryParse(dateParam);
                 final date = dateOnly(parsed ?? ref.read(nowProvider));
                 // ValueKey resets the form state when navigating between dates.
-                return LogPeriodScreen(
-                  key: ValueKey(dateParam ?? 'today'),
-                  date: date,
-                );
+                return LogPeriodScreen(key: ValueKey(date), date: date);
               },
             ),
             GoRoute(
@@ -163,7 +163,6 @@ GoRouter appRouter(Ref ref) {
               builder: (context, state) {
                 final phase = state.uri.queryParameters['phase'];
                 return LearnScreen(
-                  key: ValueKey(phase),
                   initialPhase: CyclePhase.values
                       .where((p) => p.name == phase)
                       .firstOrNull,
@@ -222,12 +221,15 @@ GoRouter appRouter(Ref ref) {
               GoRoute(
                 path: 'join',
                 builder: (context, state) {
-                  final args =
-                      state.extra! as ({String host, int port, String code});
+                  final details = state.extra;
+                  if (details is! PartnerJoinDetails) {
+                    return const PartnerScanScreen();
+                  }
                   return PartnerJoinScreen(
-                    host: args.host,
-                    port: args.port,
-                    code: args.code,
+                    host: details.host,
+                    port: details.port,
+                    code: details.code,
+                    expectedOwnerKey: details.expectedOwnerKey,
                   );
                 },
               ),
@@ -247,6 +249,8 @@ GoRouter appRouter(Ref ref) {
       ),
     ],
   );
+  ref.onDispose(router.dispose);
+  return router;
 }
 
 /// Routes a supporter may use: the partner area and settings.

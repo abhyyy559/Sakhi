@@ -36,10 +36,11 @@ class CycleStats {
     // Duplicate starts and starts inside one bleeding episode (e.g. Oct 31 +
     // Nov 6) are corrupt input, not a 6-day cycle: keep the flag engine and
     // this stats surface on the same cleaned gaps.
-    final starts = collapsePeriodStarts(sortedAsc.map((c) => c.startDate));
+    final cycles = collapseCycleEpisodes(sortedAsc, (c) => c.startDate);
+    final starts = cycles.map((c) => c.startDate);
     final intervals = cycleIntervals(starts, dropNonPositive: true);
     final periodLengths = sanePeriodLengths(
-      sortedAsc.map((c) => PeriodSpan(start: c.startDate, end: c.endDate)),
+      cycles.map((c) => PeriodSpan(start: c.startDate, end: c.endDate)),
     );
 
     int? avgCycle;
@@ -55,10 +56,12 @@ class CycleStats {
       shortest = range.shortest;
       longest = range.longest;
       variation = longest - shortest;
-      // FIGO threshold is defined once in cycle_math; the label therefore
-      // always agrees with the flag engine and the doctor PDF.
-      regularityLabel = regularityLabelFor(variation);
-      regularityDetail = '±$variation days';
+      if (intervals.length >= 2) {
+        regularityLabel = regularityLabelFor(variation);
+        regularityDetail = '$variation-day range';
+      } else {
+        regularityDetail = 'Log one more period';
+      }
     }
 
     final avgPeriod = recentAverage(periodLengths, variationWindow);
@@ -99,11 +102,7 @@ List<CycleHistoryRow> cycleHistoryRows(
 }) {
   // Hide starts that belong to an existing bleeding episode (duplicate or
   // mistyped), otherwise the table shows a six-day "cycle" row.
-  final keptStarts = collapsePeriodStarts(sortedAsc.map((c) => c.startDate))
-      .toSet();
-  final cycles = sortedAsc
-      .where((c) => keptStarts.contains(dateOnly(c.startDate)))
-      .toList();
+  final cycles = collapseCycleEpisodes(sortedAsc, (c) => c.startDate);
   final recent = cycles.reversed.take(limit).toList();
   return [
     for (var i = 0; i < recent.length; i++)
@@ -115,21 +114,10 @@ List<CycleHistoryRow> cycleHistoryRows(
                 dateOnly(recent[i].startDate),
                 dateOnly(recent[i - 1].startDate),
               ),
-        periodDays: _saneHistoryPeriodDays(
-          recent[i].startDate,
-          recent[i].endDate,
+        periodDays: periodLengthForSpan(
+          PeriodSpan(start: recent[i].startDate, end: recent[i].endDate),
         ),
         isLatest: i == 0,
       ),
   ];
-}
-
-/// Inclusive bleed length for the history table, or null when the end date
-/// is missing or corrupt. Uses the same 1..[maxSanePeriodDays] cap as the
-/// aggregate stats so a bad `endDate` cannot render "2000 days" in the
-/// history table or the doctor PDF.
-int? _saneHistoryPeriodDays(DateTime start, DateTime? end) {
-  if (end == null) return null;
-  final days = cycleDaysBetween(dateOnly(start), dateOnly(end)) + 1;
-  return days > 0 && days <= maxSanePeriodDays ? days : null;
 }

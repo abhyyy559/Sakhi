@@ -165,24 +165,26 @@ void main() {
   });
 
   group('period length', () {
-    test('a 2-day logged bleed produces a short-bleed card, not a long one',
-        () {
-      final feed = buildInsightFeed(
-        cycles: _cycles(
-          firstStart: DateTime(2025, 1, 1),
-          count: 4,
-          gap: 28,
-          bleedDays: 2,
-        ),
-        symptomCounts: const {},
-        now: now,
-        ageRange: AgeRange.adult,
-        lastLogDate: now,
-      );
-      final ids = feed.insights.map((i) => i.id).toList();
-      expect(ids, contains('short_bleed'));
-      expect(ids, isNot(contains('long_bleed')));
-    });
+    test(
+      'a 2-day logged bleed produces a short-bleed card, not a long one',
+      () {
+        final feed = buildInsightFeed(
+          cycles: _cycles(
+            firstStart: DateTime(2025, 1, 1),
+            count: 4,
+            gap: 28,
+            bleedDays: 2,
+          ),
+          symptomCounts: const {},
+          now: now,
+          ageRange: AgeRange.adult,
+          lastLogDate: now,
+        );
+        final ids = feed.insights.map((i) => i.id).toList();
+        expect(ids, contains('short_bleed'));
+        expect(ids, isNot(contains('long_bleed')));
+      },
+    );
 
     test('a 9-day logged bleed produces a long-bleed card', () {
       final feed = buildInsightFeed(

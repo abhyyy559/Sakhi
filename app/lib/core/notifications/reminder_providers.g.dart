@@ -120,7 +120,7 @@ final class CycleRemindersProvider
   }
 }
 
-String _$cycleRemindersHash() => r'abe5c8d070897caca64d5ee5d8298f4fcd9509dd';
+String _$cycleRemindersHash() => r'505a54c049306cc9d6bbb91db284fbf67003b82c';
 
 /// Keeps the OS notification schedule in sync with cycle data.
 ///
@@ -170,4 +170,4 @@ final class NotificationSyncProvider
   }
 }
 
-String _$notificationSyncHash() => r'ec4338962645b05e638c87f4d98dab0557a7bc92';
+String _$notificationSyncHash() => r'4e3496b70c3240dfa0970a24f9e4384f29c43b43';

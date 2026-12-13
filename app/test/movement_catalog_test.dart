@@ -39,15 +39,17 @@ void main() {
       );
     });
 
-    test('a self-reported condition does not silently filter the catalogue',
-        () {
-      final without = recommendMovements(limit: 100);
-      final withCondition = recommendMovements(
-        health: const HealthContext(conditions: {'PCOS'}),
-        limit: 100,
-      );
-      expect(withCondition.map((m) => m.id), without.map((m) => m.id));
-    });
+    test(
+      'a self-reported condition does not silently filter the catalogue',
+      () {
+        final without = recommendMovements(limit: 100);
+        final withCondition = recommendMovements(
+          health: const HealthContext(conditions: {'PCOS'}),
+          limit: 100,
+        );
+        expect(withCondition.map((m) => m.id), without.map((m) => m.id));
+      },
+    );
 
     test('every catalogue entry has a non-empty description', () {
       for (final movement in movementCatalog) {

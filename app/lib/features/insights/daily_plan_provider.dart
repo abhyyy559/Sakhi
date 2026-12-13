@@ -7,7 +7,8 @@ import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
-import 'package:sakhi/features/cycle_tracking/domain/cycle_stats.dart';
+import 'package:sakhi/features/cycle_tracking/domain/irregularity_flags.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/providers/age_range_provider.dart';
 import 'package:sakhi/features/cycle_tracking/domain/daily_plan.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/echo_providers.dart';
 import 'package:sakhi/features/health_connect/presentation/providers/health_connect_providers.dart';
@@ -28,8 +29,11 @@ final dailyPlanProvider = Provider<DailyPlan>((ref) {
   final feedback = ref.watch(planFeedbackProvider);
   final imported = ref.watch(healthConnectDayContextProvider(today)).value;
 
-  final forecast = ref.watch(forecastProvider);
-  if (cycles.isEmpty || !health.ready) {
+  final sortedAsc = collapseCycleEpisodes(
+    cycles.where((cycle) => !dateOnly(cycle.startDate).isAfter(today)),
+    (cycle) => cycle.startDate,
+  );
+  if (sortedAsc.isEmpty) {
     return DailyPlan(
       summary:
           'No period logged yet. The plan starts general and becomes yours '
@@ -79,13 +83,12 @@ final dailyPlanProvider = Provider<DailyPlan>((ref) {
     );
   }
 
-  final sortedAsc = List<Cycle>.from(cycles)
-    ..sort((a, b) => a.startDate.compareTo(b.startDate));
-  final latest = ref.watch(latestDisplayCycleProvider).value ?? sortedAsc.last;
+  final latest = sortedAsc.last;
   final day = daysBetween(latest.startDate, today) + 1;
   final periodLength = periodLengthForSpan(
     PeriodSpan(start: latest.startDate, end: latest.endDate),
   );
+  final forecast = ref.watch(forecastProvider);
   final phase = phaseForDay(
     cycleStart: latest.startDate,
     date: today,
@@ -94,14 +97,14 @@ final dailyPlanProvider = Provider<DailyPlan>((ref) {
   );
 
   // Symptoms that belong to a log from the last three calendar days.
-  final cutoff = calendarOffset(today, -2);
+  final cutoff = DateTime(today.year, today.month, today.day - 2);
   final dateByLogId = <int, DateTime>{
-    for (final l in logs) l.id: dateOnly(l.date),
+    for (final log in logs)
+      if (!dateOnly(log.date).isAfter(today)) log.id: dateOnly(log.date),
   };
   final recentSymptoms = <String>{
     for (final s in symptoms)
       if (dateByLogId[s.dailyLogId] != null &&
-          !dateByLogId[s.dailyLogId]!.isAfter(today) &&
           !dateByLogId[s.dailyLogId]!.isBefore(cutoff))
         s.symptomType,
   };
@@ -115,10 +118,11 @@ final dailyPlanProvider = Provider<DailyPlan>((ref) {
     }
   }
 
-  final stats = CycleStats.from(sortedAsc);
-  final variation = stats.variation;
-  final irregular =
-      variation != null && variation >= figoVariationThresholdDays;
+  final flags = evaluateIrregularity(
+    periodStartsAsc: [for (final c in sortedAsc) c.startDate],
+    ageRange: ref.watch(ageRangeProvider).value,
+    now: today,
+  ).flags;
 
   final steps = imported?.steps?.total.round();
   final signals = PlanSignals(
@@ -129,7 +133,9 @@ final dailyPlanProvider = Provider<DailyPlan>((ref) {
     energy: latestLog?.energy,
     sleepHours: latestLog?.sleepHours,
     steps: steps,
-    irregular: irregular,
+    irregular:
+        !health.pregnant &&
+        flags.any((flag) => flag.kind == IrregularityFlagKind.highlyVariable),
     pregnant: health.pregnant,
     conditions: health.conditions,
     savedCounts: feedback.saved,

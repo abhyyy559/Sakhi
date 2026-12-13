@@ -183,7 +183,7 @@ class _InsightCard extends StatelessWidget {
         const SizedBox(height: 14),
         SakhiLabel('your evidence'),
         const SizedBox(height: 6),
-        for (final e in insight.evidence)
+        for (final e in insight.evidence.take(5))
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
@@ -191,7 +191,7 @@ class _InsightCard extends StatelessWidget {
                 Icon(Icons.circle, size: 7, color: Redesign.rose),
                 const SizedBox(width: 10),
                 Text(
-                  DateFormat('d MMM').format(e.date),
+                  DateFormat.yMMMd().format(e.date),
                   style: TextStyle(fontSize: 13, color: ink),
                 ),
                 const SizedBox(width: 10),
@@ -203,6 +203,25 @@ class _InsightCard extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        if (insight.evidence.length > 5)
+          TextButton(
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              showDragHandle: true,
+              useSafeArea: true,
+              builder: (context) => ListView.builder(
+                itemCount: insight.evidence.length,
+                itemBuilder: (context, index) {
+                  final row = insight.evidence[index];
+                  return ListTile(
+                    title: Text(DateFormat.yMMMd().format(row.date)),
+                    subtitle: Text(row.detail),
+                  );
+                },
+              ),
+            ),
+            child: Text('View all ${insight.evidence.length} days'),
           ),
         const SizedBox(height: 12),
         Text(

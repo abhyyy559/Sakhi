@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
-import 'package:go_router/go_router.dart';
 
 /// Quick exit: instantly leaves any partner screen for the innocuous home
 /// screen. Standard pattern on intimate-partner-violence resource sites —
@@ -15,12 +15,10 @@ class QuickExitButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final supporter =
+        ref.watch(userRoleStateProvider).value == UserRole.supporter;
     return TextButton.icon(
-      onPressed: () => context.go(
-        ref.read(userRoleStateProvider).value == UserRole.supporter
-            ? '/settings'
-            : '/home',
-      ),
+      onPressed: () => context.go(supporter ? '/settings' : '/home'),
       icon: const Icon(Icons.exit_to_app, size: 18),
       label: const Text('Quick exit'),
       style: TextButton.styleFrom(

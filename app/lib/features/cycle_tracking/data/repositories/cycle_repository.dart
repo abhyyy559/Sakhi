@@ -91,7 +91,7 @@ class CycleRepository {
     required DateTime startDate,
     int? flowIntensity,
     String? notes,
-  }) => _dao.atomic(() async {
+  }) => _dao.transaction(() async {
     final day = normalizeDate(startDate);
     if (day.isAfter(normalizeDate(DateTime.now()))) {
       throw const CycleLogException(
@@ -137,7 +137,7 @@ class CycleRepository {
   /// Marks a cycle as ended. Throws [StateError] if the id is unknown or
   /// [endDate] precedes the cycle's start (which would corrupt bleed stats
   /// with negative period lengths).
-  Future<void> endCycle(int id, DateTime endDate) => _dao.atomic(() async {
+  Future<void> endCycle(int id, DateTime endDate) => _dao.transaction(() async {
     final existing = await _dao.getById(id);
     if (existing == null) {
       throw StateError('Cannot end cycle $id: no such cycle.');

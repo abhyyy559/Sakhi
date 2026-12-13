@@ -19,6 +19,7 @@ final bool _hasPdftotext = (() {
 
 Future<String> _pdfText(List<int> bytes) async {
   final dir = await Directory.systemTemp.createTemp('sakhi_pdf_test');
+  addTearDown(() => dir.delete(recursive: true));
   final file = File('${dir.path}/report.pdf');
   await file.writeAsBytes(bytes, flush: true);
   final result = await Process.run('pdftotext', [file.path, '-']);
@@ -149,21 +150,21 @@ void main() {
       expect(text, contains('ongoing (3 days so far)'));
     }, skip: !_hasPdftotext);
 
-    test('high variation still generates (talk-to-doctor flag path)', () async {
+    test('generates a valid summary with high variation', () async {
       final bytes = await buildDoctorReportPdf(_sampleData(variation: 12));
       expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
       expect(bytes.length, greaterThan(2000));
     });
 
     test(
-      'irregularity note: FIGO >9-day threshold with observed numbers',
+      'shares observed numbers and keeps irregularity flags in Insights',
       () async {
         final bytes = await buildDoctorReportPdf(_sampleData(variation: 12));
         final text = await _pdfText(bytes);
-        expect(text, contains('more than 9 days'));
-        expect(text, contains('observed range 26-38 days'));
-        expect(text, contains('across the last 6 cycles'));
-        expect(text, contains('Consider discussing this with your doctor'));
+        expect(text, contains('26-38 days'));
+        expect(text, isNot(contains('Irregular')));
+        expect(text, isNot(contains('across the last 6 cycles')));
+        expect(text, isNot(contains('Consider discussing')));
         expect(text, contains('not medical advice'));
         expect(text, isNot(contains('more than 8 days')));
       },

@@ -13,14 +13,21 @@ test('the published site contains the beta package and every linked local file',
   const pages = [...all].filter(path => path.endsWith('.html'));
   assert.ok(pages.includes('docs-html/README.html'));
   assert.ok((await stat(join(dest, 'Sakhi-release-arm64.apk'))).size > 0);
-  for (const path of pages) {
-    const html = await readFile(join(dest, path), 'utf8');
+  const sources = new Map(await Promise.all(pages.map(async path => [
+    path, await readFile(join(dest, path), 'utf8'),
+  ])));
+  for (const [path, html] of sources) {
     const tags = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, tag => tag.split('>')[0] + '>');
     for (const match of tags.matchAll(/\b(?:href|src|poster)="([^"]+)"/g)) {
       const link = new URL(match[1], 'https://site.invalid/' + path);
       if (link.origin !== 'https://site.invalid') continue;
       const target = decodeURIComponent(link.pathname.slice(1)) || 'index.html';
       assert.ok(all.has(target), path + ' links to missing ' + target);
+      if (link.hash && sources.has(target)) {
+        const id = decodeURIComponent(link.hash.slice(1));
+        assert.ok(sources.get(target).includes('id="' + id + '"'),
+          path + ' links to missing section ' + target + link.hash);
+      }
     }
   }
   const download = await readFile(join(dest, 'apk.html'), 'utf8');

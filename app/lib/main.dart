@@ -1,6 +1,3 @@
-import 'dart:async';
-
-import 'package:sakhi/core/utils/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +7,8 @@ import 'package:sakhi/core/branding/sakhi_wordmark.dart';
 import 'package:sakhi/core/branding/brand_intro.dart';
 import 'package:sakhi/core/database/database_provider.dart';
 import 'package:sakhi/core/dev/dev_seed.dart';
+import 'package:sakhi/core/database/local_data_reset.dart';
+import 'package:sakhi/core/utils/clock.dart';
 import 'package:sakhi/core/database/encrypted_database.dart';
 import 'package:sakhi/core/lock/widgets/app_lock_gate.dart';
 import 'package:sakhi/core/notifications/reminder_prefs.dart';
@@ -21,7 +20,7 @@ import 'package:sakhi/core/theme/app_theme_controller.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/core/theme/theme_aware.dart';
 import 'package:sakhi/core/utils/stale_temp_files.dart';
-import 'package:sakhi/features/cycle_tracking/presentation/providers/age_range_provider.dart';
+import 'package:sakhi/features/settings/health_context.dart';
 import 'package:sakhi/features/health_connect/presentation/widgets/health_connect_foreground_sync.dart';
 import 'package:sakhi/features/partner_mode/data/repositories/partner_repository.dart';
 import 'package:sakhi/motion/motion.dart';
@@ -40,9 +39,13 @@ import 'package:sakhi/motion/motion.dart';
 /// `lib/core/database/encrypted_database.dart`.
 final appBootstrapProvider = FutureProvider<bool>((ref) async {
   final db = ref.watch(appDatabaseProvider);
+  final partner = ref.watch(partnerRepositoryProvider);
   await db.customSelect('SELECT 1').get();
-  await ref.watch(partnerRepositoryProvider).sweepExpired();
-  await sweepStaleDoctorReportPdfs();
+  if (!ref.mounted) return false;
+  await ref.watch(healthContextProvider.notifier).loaded;
+  await CustomSymptoms.init();
+  await partner.sweepExpired();
+  await sweepStaleExports();
   return true;
 });
 
@@ -58,9 +61,8 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SakhiFeedback.init();
   await ReminderPrefs.init();
-  await CustomSymptoms.init();
   await appThemeController.load();
-  runApp(const ProviderScope(child: SakhiApp()));
+  runApp(const LocalDataReset(child: SakhiApp()));
 }
 
 class SakhiApp extends ConsumerStatefulWidget {
@@ -70,51 +72,26 @@ class SakhiApp extends ConsumerStatefulWidget {
   ConsumerState<SakhiApp> createState() => _SakhiAppState();
 }
 
-class _SakhiAppState extends ConsumerState<SakhiApp>
-    with WidgetsBindingObserver {
-  Timer? _rollover;
+class _SakhiAppState extends ConsumerState<SakhiApp> {
+  bool _splashDone = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _schedule();
+    appThemeController.addListener(_themeChanged);
   }
 
-  void _schedule() {
-    _rollover?.cancel();
-    final now = DateTime.now();
-    final midnight = DateTime(now.year, now.month, now.day + 1);
-    _rollover = Timer(midnight.difference(now), _refreshClock);
-  }
-
-  void _refreshClock() {
-    ref.invalidate(nowProvider);
-    _schedule();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refreshClock();
-  }
+  void _themeChanged() => setState(() {});
 
   @override
   void dispose() {
-    _rollover?.cancel();
-    WidgetsBinding.instance.removeObserver(this);
+    appThemeController.removeListener(_themeChanged);
     super.dispose();
   }
 
-  bool _splashDone = false;
-
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: appThemeController,
-    builder: (context, _) => _buildApp(context),
-  );
-
-  Widget _buildApp(BuildContext context) {
-    final ref = this.ref;
+  Widget build(BuildContext context) {
+    ref.watch(calendarClockRefreshProvider);
     // Warm the encrypted DB while the single startup logo animation plays,
     // so there is no SECOND loading screen after it.
     final bootstrap = ref.watch(appBootstrapProvider);
@@ -251,6 +228,7 @@ class BootstrapError extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final isKeyLoss = error is DatabaseKeyMismatchException;
+    final pendingErase = error is LocalErasurePendingException;
     return Scaffold(
       body: Center(
         child: Padding(
@@ -265,7 +243,9 @@ class BootstrapError extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                isKeyLoss
+                pendingErase
+                    ? 'Finish erasing this device'
+                    : isKeyLoss
                     ? "Your data can't be unlocked"
                     : "Couldn't open your data",
                 style: theme.textTheme.titleLarge,
@@ -273,7 +253,9 @@ class BootstrapError extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                isKeyLoss
+                pendingErase
+                    ? 'Your previous erase was interrupted. Finish clearing this device to start again.'
+                    : isKeyLoss
                     ? 'This install can no longer unlock your saved data — '
                           'the encryption key was lost or the file is damaged. '
                           'The data cannot be recovered. Starting fresh erases '
@@ -287,44 +269,53 @@ class BootstrapError extends ConsumerWidget {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
-              FilledButton(
-                onPressed: () async {
-                  // A failed open is cached by drift's LazyDatabase: retrying
-                  // against the same keep-alive AppDatabase would rethrow the
-                  // original error forever. Drop it first so a transient
-                  // lock/I/O failure can actually recover.
-                  try {
-                    await ref.read(appDatabaseProvider).close();
-                  } catch (_) {
-                    // Already broken — that's why we're here.
-                  }
-                  ref.invalidate(appDatabaseProvider);
-                  ref.invalidate(appBootstrapProvider);
-                },
-                child: const Text('Try again'),
-              ),
+              if (!pendingErase)
+                FilledButton(
+                  onPressed: () async {
+                    // A failed open is cached by drift's LazyDatabase: retrying
+                    // against the same keep-alive AppDatabase would rethrow the
+                    // original error forever. Drop it first so a transient
+                    // lock/I/O failure can actually recover.
+                    try {
+                      await ref.read(appDatabaseProvider).close();
+                    } catch (_) {
+                      // Already broken — that's why we're here.
+                    }
+                    if (!context.mounted) return;
+                    ref.invalidate(healthContextProvider);
+                    ref.invalidate(appDatabaseProvider);
+                    ref.invalidate(appBootstrapProvider);
+                  },
+                  child: const Text('Try again'),
+                ),
               const SizedBox(height: 8),
               OutlinedButton(
                 onPressed: () async {
-                  // Close the open database BEFORE deleting its file: on
-                  // Android, unlinking an open sqlite file leaves the old
-                  // handle writing to a ghost inode while a fresh open
-                  // creates a new file — a split-brain the next launch
-                  // would inherit.
-                  try {
-                    await ref.read(appDatabaseProvider).close();
-                  } catch (_) {
-                    // Already closed/broken — that's why we're here.
+                  if (!pendingErase) {
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (dialog) => AlertDialog(
+                        title: const Text('Erase local data?'),
+                        content: const Text(
+                          'Your logs, profile, PIN, and partner keys on this device will be permanently removed.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(dialog, false),
+                            child: const Text('Keep data'),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(dialog, true),
+                            child: const Text('Erase data'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirmed != true || !context.mounted) return;
                   }
-                  ref.invalidate(appDatabaseProvider);
-                  // Verified start-fresh: wipes the database files, all
-                  // preferences, and all secure-storage keys. (The old path
-                  // only deleted the database file and left the PIN behind.)
-                  await performStartFresh();
-                  ref.invalidate(ageRangeProvider);
-                  ref.invalidate(appBootstrapProvider);
+                  await LocalDataReset.erase(context);
                 },
-                child: Text(isKeyLoss ? 'Erase & start fresh' : 'Start fresh'),
+                child: Text(pendingErase ? 'Finish erasure' : 'Start fresh'),
               ),
             ],
           ),

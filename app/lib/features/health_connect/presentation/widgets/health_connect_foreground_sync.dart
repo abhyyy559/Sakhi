@@ -48,7 +48,7 @@ class _HealthConnectForegroundSyncState
       await ref.read(healthConnectRepositoryProvider).reconcile();
       // Fresh data for any visible context card.
       if (mounted) {
-        ref.invalidate(healthConnectDayContextProvider(DateTime.now()));
+        ref.invalidate(healthConnectDayContextProvider);
       }
     } catch (_) {
       // Reconcile is total by contract; this is a second net for

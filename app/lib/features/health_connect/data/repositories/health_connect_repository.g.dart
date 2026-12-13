@@ -30,7 +30,7 @@ final class HealthConnectRepositoryProvider
         argument: null,
         retry: null,
         name: r'healthConnectRepositoryProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -59,4 +59,4 @@ final class HealthConnectRepositoryProvider
 }
 
 String _$healthConnectRepositoryHash() =>
-    r'f4ce0ea2ce73875dee7f5dee915f2ae7ec780225';
+    r'7d8108f72fd75b8f73f85e712916a8914aef0cf6';

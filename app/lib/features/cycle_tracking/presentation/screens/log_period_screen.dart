@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import '../providers/home_providers.dart';
-import '../widgets/load_failure.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -63,7 +62,8 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
 
   bool _saving = false;
   bool _loading = true;
-  bool _readError = false;
+  bool _loadFailed = false;
+  int _loadVersion = 0;
   int? _mood;
   int? _energy;
   double? _sleepHours;
@@ -77,9 +77,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
   void initState() {
     super.initState();
     _notesController = TextEditingController();
-    if (!dateOnly(widget.date).isAfter(dateOnly(ref.read(nowProvider)))) {
-      _seedFromDatabase();
-    }
+    _seedFromDatabase();
   }
 
   @override
@@ -88,45 +86,62 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
     super.dispose();
   }
 
-  /// One-time read of any existing log for [widget.date] to pre-fill the form.
+  @override
+  void didUpdateWidget(LogPeriodScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!isSameDay(oldWidget.date, widget.date)) {
+      _flowIntensity = null;
+      _seedFromDatabase();
+    }
+  }
+
   Future<void> _seedFromDatabase() async {
+    final version = ++_loadVersion;
+    setState(() {
+      _loading = true;
+      _loadFailed = false;
+    });
     try {
-      final repo = ref.read(dailyLogRepositoryProvider);
-      final log = await repo.getLogForDate(widget.date);
-      final symptoms = log == null
-          ? const <Symptom>[]
-          : await repo.getSymptomsForLog(log.id);
-      if (!mounted) return;
+      final entry = await ref
+          .read(dailyLogRepositoryProvider)
+          .readEntry(widget.date);
+      if (!mounted || version != _loadVersion) return;
       setState(() {
-        _mood = log?.mood?.clamp(1, 5);
-        _energy = log?.energy?.clamp(1, 5);
-        _sleepHours = log?.sleepHours?.clamp(0.0, 24.0);
-        _notesController.text = log?.notes ?? '';
-        for (final s in symptoms) {
-          _symptoms[s.symptomType] = s.severity;
-        }
+        _mood = entry.log?.mood;
+        _energy = entry.log?.energy;
+        _sleepHours = entry.log?.sleepHours;
+        _notesController.text = entry.log?.notes ?? '';
+        _symptoms
+          ..clear()
+          ..addEntries(
+            entry.symptoms.map((s) => MapEntry(s.symptomType, s.severity)),
+          );
         _loading = false;
-        _readError = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _readError = true);
+      if (!mounted || version != _loadVersion) return;
+      setState(() {
+        _loadFailed = true;
+        _loading = false;
+      });
     }
   }
 
   Future<void> _save() async {
-    if (_loading ||
-        _saving ||
+    if (_saving ||
+        _loading ||
+        _loadFailed ||
         dateOnly(widget.date).isAfter(dateOnly(ref.read(nowProvider)))) {
       return;
     }
+    final version = _loadVersion;
     setState(() => _saving = true);
     try {
       final repo = ref.read(dailyLogRepositoryProvider);
       final notes = _notesController.text.trim();
-      // A future date can arrive via /log?date=…; a check-in is never future.
       final now = dateOnly(ref.read(nowProvider));
       final date = dateOnly(widget.date);
-      await repo.saveCheckIn(
+      await repo.upsertLog(
         date,
         mood: _mood,
         energy: _energy,
@@ -135,6 +150,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
         symptoms: _symptoms,
       );
 
+      if (!mounted || version != _loadVersion) return;
       // Checked in for today: today's log nudge has done its job.
       if (isSameDay(date, now)) {
         try {
@@ -144,7 +160,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
         } catch (_) {}
       }
 
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Row(
@@ -165,13 +181,13 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
       // Saving stamps the page, then tears it off — our signature motion.
       await SakhiRewards.play(context, Reward.logSaved);
       if (!mounted) return;
-      if (context.canPop()) context.pop();
+      if (version == _loadVersion && context.canPop()) context.pop();
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Could not save. Your edits are still here. Try again.',
+            "Couldn't save this entry. Your edits are still here. Try again.",
           ),
         ),
       );
@@ -212,7 +228,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
             children: [
               Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
               SizedBox(width: 10),
-              Expanded(child: Text('Period logged. Take care of yourself.')),
+              Text('Period logged. Take care of yourself.'),
             ],
           ),
           behavior: SnackBarBehavior.floating,
@@ -232,15 +248,15 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
           duration: const Duration(seconds: 5),
         ),
       );
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not log period. Please try again.')),
+        const SnackBar(content: Text('Could not log this period. Try again.')),
       );
     }
   }
 
-  /// Removes the latest period log after an explicit confirmation, so a
+  /// Removes the selected period log after an explicit confirmation, so a
   /// mistyped or duplicate start can be corrected without wiping the app.
   Future<void> _deletePeriod(Cycle cycle) async {
     final confirmed = await showDialog<bool>(
@@ -278,7 +294,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
             children: [
               Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
               SizedBox(width: 10),
-              Expanded(child: Text('Period log deleted.')),
+              Text('Period log deleted.'),
             ],
           ),
           behavior: SnackBarBehavior.floating,
@@ -289,11 +305,11 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
           duration: const Duration(seconds: 2),
         ),
       );
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Could not delete period log. Please try again.'),
+        const SnackBar(
+          content: Text('Could not delete this period. Try again.'),
         ),
       );
     }
@@ -302,8 +318,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
   Future<void> _endPeriod(Cycle cycle) async {
     try {
       final now = dateOnly(ref.read(nowProvider));
-      if (dateOnly(widget.date).isAfter(now)) return;
-      final end = dateOnly(widget.date);
+      final end = widget.date.isAfter(now) ? now : dateOnly(widget.date);
       await ref.read(cycleRepositoryProvider).endCycle(cycle.id, end);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -312,7 +327,7 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
             children: [
               Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
               SizedBox(width: 10),
-              Expanded(child: Text('Period ended and logged.')),
+              Text('Period ended and logged.'),
             ],
           ),
           behavior: SnackBarBehavior.floating,
@@ -323,10 +338,14 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
           duration: const Duration(seconds: 2),
         ),
       );
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not end period. Please try again.')),
+        const SnackBar(
+          content: Text(
+            'Could not save the period end. Check the date and try again.',
+          ),
+        ),
       );
     }
   }
@@ -343,78 +362,81 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
 
   /// Ask for a symptom name and add it to the user's own choices.
   Future<void> _showAddSymptomDialog() async {
-    final controller = TextEditingController();
+    var label = '';
+    var busy = false;
     String? error;
     final added = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: _paper(context),
-          title: Text(
-            'Add your own symptom',
-            style: TextStyle(color: _ink(context)),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Name it the way you would say it. It joins your log '
-                'choices and stays on this phone.',
-                style: TextStyle(fontSize: 13, color: _muted(context)),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: controller,
-                autofocus: true,
-                maxLength: 30,
-                decoration: InputDecoration(
-                  labelText: 'Symptom name',
-                  errorText: error,
+        builder: (context, setDialogState) {
+          Future<void> save() async {
+            if (busy) return;
+            setDialogState(() => busy = true);
+            try {
+              final saved = await CustomSymptoms.add(label);
+              if (!context.mounted) return;
+              if (saved) {
+                Navigator.of(context).pop(true);
+              } else {
+                setDialogState(() {
+                  busy = false;
+                  error =
+                      'Enter a different symptom name (up to 30 characters).';
+                });
+              }
+            } catch (_) {
+              if (!context.mounted) return;
+              setDialogState(() {
+                busy = false;
+                error = "Couldn't save this symptom. Try again.";
+              });
+            }
+          }
+
+          return AlertDialog(
+            backgroundColor: _paper(context),
+            title: Text(
+              'Add your own symptom',
+              style: TextStyle(color: _ink(context)),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Name it the way you would say it. It joins your log '
+                  'choices and stays on this phone.',
+                  style: TextStyle(fontSize: 13, color: _muted(context)),
                 ),
-                onSubmitted: (_) async {
-                  final ok = await CustomSymptoms.add(controller.text);
-                  if (!context.mounted) return;
-                  if (ok) {
-                    Navigator.of(context).pop(true);
-                  } else {
-                    setDialogState(
-                      () => error = controller.text.trim().isEmpty
-                          ? 'Type a symptom name first.'
-                          : 'That one is already in your list.',
-                    );
-                  }
-                },
+                const SizedBox(height: 12),
+                TextField(
+                  autofocus: true,
+                  maxLength: 30,
+                  enabled: !busy,
+                  decoration: InputDecoration(
+                    labelText: 'Symptom name',
+                    errorText: error,
+                  ),
+                  onChanged: (value) => label = value,
+                  onSubmitted: (_) => save(),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: Redesign.rose),
+                onPressed: busy ? null : save,
+                child: const Text('Add symptom'),
               ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Redesign.rose),
-              onPressed: () async {
-                final ok = await CustomSymptoms.add(controller.text);
-                if (!context.mounted) return;
-                if (ok) {
-                  Navigator.of(context).pop(true);
-                } else {
-                  setDialogState(
-                    () => error = controller.text.trim().isEmpty
-                        ? 'Type a symptom name first.'
-                        : 'That one is already in your list.',
-                  );
-                }
-              },
-              child: const Text('Add symptom'),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
-    controller.dispose();
     if (added == true && mounted) setState(() {});
   }
 
@@ -448,9 +470,17 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
       ),
     );
     if (confirmed == true) {
-      await CustomSymptoms.remove(key);
-      if (!mounted) return;
-      setState(() => _symptoms.remove(key));
+      try {
+        await CustomSymptoms.remove(key);
+        if (mounted) setState(() {});
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Couldn't remove this symptom. Try again."),
+          ),
+        );
+      }
     }
   }
 
@@ -490,14 +520,24 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
         ),
       );
     }
-    if (_readError) {
+    if (_loading || _loadFailed) {
       return Scaffold(
-        body: LoadFailure(subject: 'check-in', retry: _seedFromDatabase),
+        body: Center(
+          child: _loading
+              ? const CircularProgressIndicator()
+              : TextButton(
+                  onPressed: _seedFromDatabase,
+                  child: const Text("Couldn't open this entry. Tap to retry."),
+                ),
+        ),
+        bottomNavigationBar: const SakhiNavBar(currentIndex: 2),
       );
     }
-    if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
+    return AbsorbPointer(absorbing: _saving, child: _form(today));
+  }
+
+  Widget _form(DateTime today) {
+    final context = this.context;
     return Scaffold(
       backgroundColor: _paper(context),
       body: SafeArea(
@@ -598,26 +638,21 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       _SectionLabel('Sleep'),
-                      if (_sleepHours != null)
-                        IconButton(
-                          tooltip: 'Clear sleep',
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () => setState(() => _sleepHours = null),
-                        ),
                       Text(
                         _sleepHours == null
                             ? 'Not logged'
                             : '${_sleepHours!.toStringAsFixed(1)} h',
-                        style: TextStyle(fontSize: 14, color: _muted(context)),
+                        style: serifDisplay(
+                          _sleepHours == null ? 22 : 38,
+                          color: _ink(context),
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   SliderTheme(
                     data: SliderTheme.of(context).copyWith(
-                      activeTrackColor: _sleepHours == null
-                          ? Redesign.hairline
-                          : Redesign.lavender,
+                      activeTrackColor: Redesign.lavender,
                       inactiveTrackColor: Redesign.hairline,
                       thumbColor: Redesign.lavender,
                       overlayColor: Redesign.lavender.withValues(alpha: 0.14),
@@ -635,6 +670,11 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
                       onChanged: (v) => setState(() => _sleepHours = v),
                     ),
                   ),
+                  if (_sleepHours != null)
+                    TextButton(
+                      onPressed: () => setState(() => _sleepHours = null),
+                      child: const Text('Clear sleep'),
+                    ),
                 ],
               ),
             ),
@@ -651,7 +691,10 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
                 builder: (context, ref, _) {
                   // Phase tint for the chips, derived from the day's phase when
                   // a cycle is known; falls back to blush rose.
-                  final cycle = ref.watch(latestDisplayCycleProvider).value;
+                  final cycle = _displayCycleOn(
+                    ref.watch(cyclesStreamProvider).value,
+                    widget.date,
+                  );
                   final accent = _phaseAccentFor(cycle, widget.date);
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -734,9 +777,9 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
   Color _phaseAccentFor(Cycle? cycle, DateTime date) {
     if (cycle != null && !dateOnly(date).isBefore(dateOnly(cycle.startDate))) {
       return phaseForDay(
-        cycleLength: ref.read(forecastProvider)?.length,
         cycleStart: dateOnly(cycle.startDate),
         date: dateOnly(date),
+        cycleLength: ref.watch(forecastProvider)?.length,
         periodLengthDays: periodLengthForSpan(
           PeriodSpan(start: cycle.startDate, end: cycle.endDate),
         ),
@@ -746,6 +789,13 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
   }
 }
 
+Cycle? _displayCycleOn(List<Cycle>? cycles, DateTime day) =>
+    collapseCycleEpisodes(
+      cycles?.where((c) => daysBetween(c.startDate, day) >= 0) ??
+          const <Cycle>[],
+      (c) => c.startDate,
+    ).lastOrNull;
+
 /// Serif "Log" title + date pill + preserved phase context and calendar link.
 class _DateHeader extends ConsumerWidget {
   const _DateHeader({required this.date});
@@ -754,18 +804,16 @@ class _DateHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cycle = ref.watch(latestDisplayCycleProvider).value;
+    final cycle = _displayCycleOn(ref.watch(cyclesStreamProvider).value, date);
     final today = dateOnly(ref.watch(nowProvider));
     CyclePhase? phase;
     int? dayNum;
-    if (cycle != null &&
-        ref.watch(forecastProvider) != null &&
-        !dateOnly(date).isBefore(dateOnly(cycle.startDate))) {
+    if (cycle != null && !dateOnly(date).isBefore(dateOnly(cycle.startDate))) {
       dayNum = daysBetween(cycle.startDate, date) + 1;
       phase = phaseForDay(
-        cycleLength: ref.watch(forecastProvider)?.length,
         cycleStart: dateOnly(cycle.startDate),
         date: dateOnly(date),
+        cycleLength: ref.watch(forecastProvider)?.length,
         periodLengthDays: periodLengthForSpan(
           PeriodSpan(start: cycle.startDate, end: cycle.endDate),
         ),
@@ -776,55 +824,23 @@ class _DateHeader extends ConsumerWidget {
         ? 'Today, ${DateFormat('d MMM').format(date)}'
         : DateFormat('EEE, d MMM').format(date);
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Wrap(
+      spacing: 10,
+      runSpacing: 8,
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Expanded(child: SakhiDisplay('Log', size: 44, color: _ink(context))),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SakhiDatePill(label: pillLabel),
-                const SizedBox(width: 6),
-                Semantics(
-                  button: true,
-                  child: PopOnTap(
-                    onTap: () => context.go('/calendar'),
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: _isDark(context)
-                            ? Redesign.nightCard
-                            : Colors.white,
-                        border: Border.all(color: Redesign.hairline),
-                      ),
-                      child: Icon(
-                        Icons.calendar_month_outlined,
-                        size: 20,
-                        color: phase?.color ?? Redesign.rose,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            if (phase != null)
-              Text(
-                'Day $dayNum · ${phase.displayName} phase',
-                style: TextStyle(fontSize: 13, color: _muted(context)),
-              )
-            else
-              Text(
-                'No cycle data for this day yet',
-                style: TextStyle(fontSize: 13, color: _muted(context)),
-              ),
-          ],
+        SakhiDisplay('Log', size: 40, color: _ink(context)),
+        TextButton.icon(
+          onPressed: () => context.go('/calendar'),
+          icon: const Icon(Icons.calendar_month_outlined),
+          label: Text(pillLabel),
         ),
+        if (phase != null)
+          Text(
+            'Day $dayNum · ${phase.displayName} phase',
+            style: TextStyle(fontSize: 13, color: _muted(context)),
+          ),
       ],
     );
   }
@@ -867,7 +883,7 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
-/// Period start/end controls driven by the latest cycle's state.
+/// Period controls for the cycle covering the selected calendar day.
 class _PeriodSection extends ConsumerWidget {
   const _PeriodSection({
     required this.date,
@@ -895,14 +911,19 @@ class _PeriodSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final today = dateOnly(ref.watch(nowProvider));
-    final cycleAsync = ref.watch(latestCycleStreamProvider);
-    return cycleAsync.when(
-      data: (cycle) {
-        final active =
-            cycle != null &&
-            cycle.endDate == null &&
-            !dateOnly(date).isBefore(dateOnly(cycle.startDate));
+    final cyclesAsync = ref.watch(cyclesStreamProvider);
+    return cyclesAsync.when(
+      data: (cycles) {
+        // Raw starts remain individually correctable, including legacy
+        // duplicates hidden by the phase display. Never edit a later period
+        // from a historical day.
+        final cycle = cycles
+            .where((c) => !dateOnly(c.startDate).isAfter(dateOnly(date)))
+            .firstOrNull;
+        final active = cycle != null && cycle.endDate == null;
         if (active) {
+          final canStartAnother =
+              daysBetween(cycle.startDate, date) >= minPeriodStartGapDays;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -940,14 +961,22 @@ class _PeriodSection extends ConsumerWidget {
                   child: const Text('End period'),
                 ),
               ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: _DeletePeriodButton(onPressed: () => onDelete(cycle)),
-              ),
+              if (canStartAnother)
+                TextButton(
+                  onPressed: onLogStart,
+                  child: const Text('Log period start'),
+                ),
+              if (isSameDay(date, cycle.startDate))
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: _DeletePeriodButton(onPressed: () => onDelete(cycle)),
+                ),
             ],
           );
         }
-        final endedCycle = cycle;
+        final endedCycle = cycle != null && isSameDay(cycle.startDate, date)
+            ? cycle
+            : null;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -999,12 +1028,17 @@ class _PeriodSection extends ConsumerWidget {
           child: CircularProgressIndicator(),
         ),
       ),
-      error: (e, _) => Text('Could not load cycles. Please try again.'),
+      error: (_, _) => Center(
+        child: TextButton(
+          onPressed: () => ref.invalidate(cyclesStreamProvider),
+          child: const Text('Could not load periods. Try again'),
+        ),
+      ),
     );
   }
 }
 
-/// Quiet destructive action: removes the latest period log, not the day's
+/// Quiet destructive action for the selected period start, not the day's
 /// check-in. Styled as a link so it never competes with "Log period start".
 class _DeletePeriodButton extends StatelessWidget {
   const _DeletePeriodButton({required this.onPressed});
@@ -1423,7 +1457,6 @@ class _SaveBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(24, 10, 24, 14),
         child: SizedBox(
           width: double.infinity,
-          height: 58,
           child: FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Redesign.rose,
@@ -1431,11 +1464,8 @@ class _SaveBar extends StatelessWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(30),
               ),
-              textStyle: const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-              ),
+              textStyle: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(fontSize: 17, fontWeight: FontWeight.w700),
             ),
             onPressed: saving ? null : onSave,
             child: saving

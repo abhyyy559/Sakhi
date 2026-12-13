@@ -44,6 +44,15 @@ abstract final class ReminderIds {
 
   /// Partner-mode consent expiry reminder (one per active grant).
   static const int partnerExpiry = 300;
+
+  static bool isLogNudge(int id) => id >= logNudgeBase && id < partnerExpiry;
+
+  static bool owns(int id) =>
+      id == periodDue ||
+      id == fertileWindow ||
+      id == pms ||
+      isLogNudge(id) ||
+      id == partnerExpiry;
 }
 
 /// Predicted fertile window (date-only) from a period start and cycle length.
@@ -60,7 +69,8 @@ abstract final class ReminderIds {
   required int cycleLength,
 }) {
   final start = DateTime(periodStart.year, periodStart.month, periodStart.day);
-  final ovulation = calendarOffset(start, ovulationOffset(cycleLength));
+  final offset = ovulationOffset(cycleLength);
+  final ovulation = calendarOffset(start, offset);
   final windowStart = calendarOffset(ovulation, -5);
   return (
     start: windowStart.isBefore(start) ? start : windowStart,
@@ -121,12 +131,6 @@ List<ScheduledReminder> computeReminders({
     return null;
   }
 
-  int daysUntil(DateTime fireAt, DateTime event) => DateTime(
-    event.year,
-    event.month,
-    event.day,
-  ).difference(DateTime(fireAt.year, fireAt.month, fireAt.day)).inDays;
-
   // Neutral copy used for every reminder in discreet mode.
   const discreetTitle = 'Sakhi';
   const discreetBody = 'A gentle reminder is waiting for you.';
@@ -134,7 +138,7 @@ List<ScheduledReminder> computeReminders({
   if (periodReminders && nextPeriodStart != null) {
     final fireAt = actionableMorning(calendarOffset(nextPeriodStart, -2));
     if (fireAt != null) {
-      final days = daysUntil(fireAt, nextPeriodStart);
+      final days = daysBetween(fireAt, nextPeriodStart);
       reminders.add(
         ScheduledReminder(
           id: ReminderIds.periodDue,
@@ -157,7 +161,7 @@ List<ScheduledReminder> computeReminders({
   if (fertileReminders && fertileWindowStart != null) {
     final fireAt = actionableMorning(calendarOffset(fertileWindowStart, -1));
     if (fireAt != null) {
-      final days = daysUntil(fireAt, fertileWindowStart);
+      final days = daysBetween(fireAt, fertileWindowStart);
       reminders.add(
         ScheduledReminder(
           id: ReminderIds.fertileWindow,
@@ -185,7 +189,7 @@ List<ScheduledReminder> computeReminders({
   if (pmsReminders && nextPeriodStart != null) {
     final fireAt = actionableMorning(calendarOffset(nextPeriodStart, -3));
     if (fireAt != null) {
-      final days = daysUntil(fireAt, nextPeriodStart);
+      final days = daysBetween(fireAt, nextPeriodStart);
       reminders.add(
         ScheduledReminder(
           id: ReminderIds.pms,

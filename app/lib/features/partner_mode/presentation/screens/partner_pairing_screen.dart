@@ -11,6 +11,7 @@ import 'package:sakhi/core/database/app_database.dart';
 import 'package:sakhi/core/database/database_provider.dart';
 import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/features/partner_mode/data/partner_key_store.dart';
+import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
 import 'package:sakhi/features/partner_mode/data/partner_sync.dart';
 import 'package:sakhi/features/partner_mode/data/repositories/partner_repository.dart';
 import 'package:sakhi/features/partner_mode/domain/pairing_crypto.dart';
@@ -90,40 +91,28 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
   SimplePublicKey? _peerKey;
   String? _error;
   bool _resync = false;
-  bool _started = false;
-  late final PartnerKeyStore _keyStore;
 
   @override
   void initState() {
     super.initState();
-    _keyStore = ref.read(partnerRepositoryProvider).keyStore;
     _begin();
   }
 
   @override
   void dispose() {
-    // Quick exit (and any navigation that skips Cancel) must not leave the
-    // ephemeral private key behind — the comment in _begin promises it lives
-    // only for this session.
-    unawaited(_keyStore.delete(PartnerKeyStore.pairingKey()));
-    _session?.close();
+    unawaited(_session?.close());
     super.dispose();
   }
 
-  PartnerKeyStore get _keys => _keyStore;
-
   Future<void> _begin() async {
-    // Double-tapping "Sync now" must not start two sessions sharing one
-    // ephemeral-key slot.
-    if (_started) return;
-    _started = true;
     try {
       final dao = ref.read(appDatabaseProvider).partnerDao;
       // Only a grant that is active RIGHT NOW can be paired. A revoked or
       // expired row may still exist for the audit trail, but must not start
       // a new session.
       final conn = await dao.getActiveConnection(widget.connectionId);
-      if (conn == null || !mounted) {
+      if (!mounted) return;
+      if (conn == null) {
         setState(() {
           _phase = _Phase.error;
           _error = 'This share no longer exists.';
@@ -132,29 +121,26 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
       }
 
       final repo = ref.read(partnerRepositoryProvider);
-      final keys = _partnerKeys();
-      OwnerPairingSession session;
-      final stored = await keys.read(PartnerKeyStore.connectionKey(conn.id));
-      if (stored != null) {
-        // Re-sync: reuse the established key pair so the ceremony is short.
-        _resync = true;
-        final keyPair = await PairingCrypto.keyPairFromPrivateBytes(stored);
-        session = await OwnerPairingSession.forSync(
-          keyPair: keyPair,
-          manualCode: PairingCrypto.newManualCode(),
-          ownerDisplayName: conn.displayName,
+      final stored = await repo.keyStore.read(
+        PartnerKeyStore.connectionKey(conn.id),
+      );
+      if (!mounted) return;
+      if (conn.peerPublicKey != null && stored == null) {
+        throw StateError(
+          'The saved pairing key is unavailable. Stop sharing and pair again.',
         );
-      } else {
-        session = await OwnerPairingSession.start(
-          ownerDisplayName: conn.displayName,
-          manualCode: PairingCrypto.newManualCode(),
-        );
-        // Ephemeral key: lives only for this session. Moved to the
-        // connection key on success, deleted on any other exit.
-        await keys.write(
-          PartnerKeyStore.pairingKey(),
-          await PairingCrypto.privateKeyBytes(session.keyPair),
-        );
+      }
+      _resync = conn.peerPublicKey != null;
+      final session = await OwnerPairingSession.start(
+        ownerDisplayName: conn.displayName,
+        manualCode: PairingCrypto.newManualCode(),
+        existingKeyPair: stored == null
+            ? null
+            : await PairingCrypto.keyPairFromPrivateBytes(stored),
+      );
+      if (!mounted) {
+        await session.close();
+        return;
       }
       _session = session;
       await dao.updateConnection(
@@ -163,31 +149,29 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
           connectionCode: Value(session.payload.manualCode),
         ),
       );
-      final qr = await session.qrJson(conn.displayName);
+      final qr = session.payload.toQrJson();
       if (!mounted) return;
       setState(() {
         _qrJson = qr;
         _phase = _Phase.waiting;
       });
       await repo.recordPairing(conn.id, 'Pairing code generated.');
-      _awaitPartner();
+      if (mounted) unawaited(_awaitPartner());
     } catch (e) {
       if (!mounted) return;
       // The grant row exists (we loaded it above) — the failure is auditable.
       await ref
           .read(partnerRepositoryProvider)
-          .recordPairingFailure(
-            widget.connectionId,
-            'Pairing failed. Please try again.',
-          );
+          .recordPairingFailure(widget.connectionId, 'Pairing failed.');
+      if (!mounted) return;
       setState(() {
         _phase = _Phase.error;
-        _error = 'Could not start pairing. Please try again.';
+        _error = e is StateError
+            ? e.message
+            : 'Could not start pairing. Check your local Wi-Fi connection.';
       });
     }
   }
-
-  PartnerKeyStore _partnerKeys() => _keys;
 
   Future<void> _awaitPartner() async {
     final session = _session;
@@ -215,6 +199,7 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
             widget.connectionId,
             'Pairing code expired before the partner connected.',
           );
+      if (!mounted) return;
       setState(() {
         _phase = _Phase.error;
         _error = 'The code expired. Go back and generate a fresh one.';
@@ -223,13 +208,13 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
       if (!mounted) return;
       await ref
           .read(partnerRepositoryProvider)
-          .recordPairingFailure(
-            widget.connectionId,
-            'Pairing failed. Please try again.',
-          );
+          .recordPairingFailure(widget.connectionId, 'Pairing failed.');
+      if (!mounted) return;
       setState(() {
         _phase = _Phase.error;
-        _error = 'Pairing failed. Please try again.';
+        _error = e is StateError
+            ? e.message
+            : 'Could not pair these phones. Try a fresh pairing code.';
       });
     }
   }
@@ -238,43 +223,29 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
   Future<void> _codesMatch() async {
     final session = _session;
     final key = _sharedKey;
-    if (session == null || key == null) return;
+    if (session == null || key == null || _phase != _Phase.verifying) return;
     setState(() => _phase = _Phase.sending);
     try {
-      // Re-check consent at the send boundary. The grant can be revoked or
-      // expire while the QR is on screen; a stale in-memory session/key must
-      // not be able to push health data after consent ended.
-      final dao = ref.read(appDatabaseProvider).partnerDao;
-      final live = await dao.getActiveConnection(widget.connectionId);
-      if (live == null || !mounted) {
-        await _consentEnded();
-        return;
-      }
       final repo = ref.read(partnerRepositoryProvider);
-      final summary = (await ref.read(
-        livePartnerSummaryProvider(widget.connectionId).future,
-      )).withExpiry(live.expiresAt);
-      // Audit the attempt BEFORE the bytes leave: a crash mid-send must
-      // still leave evidence the partner may have received data.
-      await repo.recordSummarySending(widget.connectionId);
-      await session.sendSummary(key, summary);
-      final keys = _partnerKeys();
-      if (!_resync) {
-        // Promote THIS session's in-memory key, not whatever happens to be
-        // in the shared ephemeral slot — a second pairing screen could have
-        // overwritten it.
-        await keys.write(
-          PartnerKeyStore.connectionKey(widget.connectionId),
-          await PairingCrypto.privateKeyBytes(session.keyPair),
-        );
-        await keys.delete(PartnerKeyStore.pairingKey());
-      }
-      await dao.updateConnection(
-        widget.connectionId,
-        PartnerConnectionsCompanion(
-          peerPublicKey: Value(PairingCrypto.b64UrlEncode(_peerKey!.bytes)),
-          lastSyncedAt: Value(DateTime.now()),
-        ),
+      final connectionId = widget.connectionId;
+      final peerKey = PairingCrypto.b64UrlEncode(_peerKey!.bytes);
+      await Future.wait([
+        ref.read(latestDisplayCycleProvider.future),
+        ref.read(cyclesStreamProvider.future),
+      ]);
+      if (!mounted || session != _session) return;
+      final summary = await repo.prepareSnapshot(
+        connectionId: widget.connectionId,
+        input: ref.read(partnerSummaryInputProvider),
+        peerPublicKey: peerKey,
+        ownerPrivateKey: await PairingCrypto.privateKeyBytes(session.keyPair),
+      );
+      if (!mounted || session != _session) return;
+      await session.sendSummary(
+        key,
+        summary,
+        authorized: () =>
+            repo.authorizesSnapshot(connectionId, summary, peerKey),
       );
       await repo.recordSync(widget.connectionId, summary.toJson());
       if (!mounted) return;
@@ -283,13 +254,11 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
       if (!mounted) return;
       await ref
           .read(partnerRepositoryProvider)
-          .recordPairingFailure(
-            widget.connectionId,
-            'Summary send failed. Please try again.',
-          );
+          .recordPairingFailure(widget.connectionId, 'Summary send failed.');
+      if (!mounted) return;
       setState(() {
         _phase = _Phase.error;
-        _error = 'Could not send the summary. Please try again.';
+        _error = e is StateError ? e.message : 'Delivery could not be confirmed. Check the other phone before sharing again.';
       });
     }
   }
@@ -306,18 +275,22 @@ class _PartnerPairingScreenState extends ConsumerState<PartnerPairingScreen> {
     if (!mounted) return;
     setState(() {
       _phase = _Phase.error;
-      _error = 'Sharing was stopped or expired. Nothing was sent.';
+      _error = 'Sharing was stopped or expired. Future updates are blocked.';
     });
   }
 
   Future<void> _cancel() async {
-    await _partnerKeys().delete(PartnerKeyStore.pairingKey());
-    await _session?.close();
+    final session = _session;
+    _session = null;
+    await session?.close();
     if (mounted) context.pop();
   }
 
   @override
   Widget build(BuildContext context) {
+    // Keep both cycle streams active while pairing, including a direct
+    // navigation to this screen that has never opened Home.
+    ref.watch(partnerSummaryInputProvider);
     // Watch the live consent grant: a revoke/expiry from the Partner screen
     // must kill an in-flight pairing session, not just block future ones.
     ref.listen<AsyncValue<PartnerConnection?>>(activeConnectionProvider, (

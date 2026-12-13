@@ -42,10 +42,7 @@ void main() {
   test('a truncated header is rejected', () async {
     final sealed = await sealBackupBytes(plaintext, passphrase: passphrase);
     await expectLater(
-      () => openBackupBytes(
-        sealed.sublist(0, 10),
-        passphrase: passphrase,
-      ),
+      () => openBackupBytes(sealed.sublist(0, 10), passphrase: passphrase),
       throwsA(isA<BackupFileException>()),
     );
   });

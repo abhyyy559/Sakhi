@@ -1,9 +1,12 @@
+import 'onboarding_steps.dart';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:sakhi/core/routing/app_router.dart';
@@ -14,8 +17,6 @@ import 'package:sakhi/features/cycle_tracking/presentation/screens/home_screen.d
 import 'package:sakhi/features/cycle_tracking/presentation/screens/onboarding_screen.dart';
 import 'package:sakhi/features/partner_mode/presentation/screens/partner_screen.dart';
 import 'package:sakhi/features/settings/presentation/settings_screen.dart';
-
-import 'onboarding_steps.dart';
 
 /// Role-based onboarding: storage, the Q1/Q2 onboarding pages, the
 /// settings role switch (with its safety copy), and the router's
@@ -283,9 +284,10 @@ void main() {
       await setPrefs(role: 'tracker');
 
       await pumpSettings(tester);
-      await tester.scrollUntilVisible(find.text('Your role'), 300);
+      final roleTile = find.text('Tracking my own cycle');
+      await tester.scrollUntilVisible(roleTile, 250);
       expect(find.text('Your role'), findsOneWidget);
-      await tester.tap(find.text('Tracking my own cycle'));
+      await tester.tap(roleTile);
       await tester.pumpAndSettle();
       expect(find.text('Switch role'), findsOneWidget);
     });
@@ -297,6 +299,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       final container = ProviderContainer();
       addTearDown(container.dispose);
+      container.listen(appRouterProvider, (_, _) {});
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
@@ -325,6 +328,19 @@ void main() {
       expect(find.byType(HomeScreen), findsNothing);
       expect(find.text('Connect to someone'), findsOneWidget);
       expect(find.text('Share with someone you trust'), findsNothing);
+      final router = GoRouter.of(tester.element(find.byType(PartnerScreen)));
+      await tester.tap(find.text('Connect to someone'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Scan their code'), findsOneWidget);
+      for (final path in ['/partner/setup', '/partner/pair?connectionId=1']) {
+        router.go(path);
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(router.routerDelegate.currentConfiguration.uri.path, '/partner');
+      }
     });
 
     testWidgets('tracker keeps the full app', (tester) async {

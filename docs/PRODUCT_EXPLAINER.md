@@ -52,7 +52,7 @@ analytics and no ads**.
   "Sakhi — a gentle reminder is waiting", not cycle details. Revealing copy is
   opt-in.
 - Reminders use your phone's local timezone. If timezone detection fails, the
-  app falls back to a fixed-offset zone derived from the device clock.
+  app schedules the equivalent UTC instant for each reminder.
 
 ## Partner mode
 
@@ -74,13 +74,16 @@ analytics and no ads**.
 - Read-only import of steps, sleep, hydration and exercise for display context.
   The app never writes back to the OS health store.
 - Only granted types are queried; data is cached locally in the encrypted DB
-  and marked fresh/stale. Manual entries remain the source of truth.
+  and marked fresh/stale. Disconnect stops further imports and clears the
+  cache. You can manage OS permissions separately in Health Connect.
+  Manual entries remain the source of truth.
 
 ## Doctor PDF
 
 - Generated on-device from your logged history and shared through the OS share
-  sheet. **Once you hand it to an app or person, it is outside Sakhi** — we
-  keep no copy and cannot take it back.
+  sheet. A temporary file stays in the app cache so the receiving app can
+  read it. Sakhi tries to clear old exports on the next launch. The recipient
+  can keep a copy after it is removed from your phone.
 
 ## Encrypted backup and restore
 
@@ -113,8 +116,8 @@ hormone claim — every card says where the observation came from.
 ## mcp_bridge
 
 A reserved schema/audit table only. There is **no runtime MCP bridge**, no
-agent control and no commerce integration. The old "deep-link commerce" idea is
-not implemented.
+agent control or checkout. The supplies section opens ordinary retailer links
+in an external app when the user taps them.
 
 ## What beta means here
 
