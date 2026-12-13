@@ -23,7 +23,7 @@ import 'package:sakhi/features/partner_mode/presentation/screens/partner_screen.
 ///    parks on the neutral /boot screen until the role resolves.
 /// 3. Settings role switch supporter -> tracker: the confirm dialog fires
 ///    with the spec copy, and the app re-renders for the tracker role
-///    (no bottom bar on Settings; 6-tab bar on Home) without a restart.
+///    (no bottom bar on Settings; 5-tab bar on Home) without a restart.
 ///
 /// Assertions use widget finders (repo convention): reading
 /// `GoRouter.state` synchronously in the test harness throws, so route
@@ -213,7 +213,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 100));
         }
         expect(find.byType(HomeScreen), findsOneWidget);
-        expect(find.byType(NavigationDestination), findsNWidgets(6));
+        expect(find.byType(NavigationDestination), findsNWidgets(5));
       },
     );
   });

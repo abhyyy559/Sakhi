@@ -371,13 +371,8 @@ InsightFeed buildInsightFeed({
         Insight(
           id: 'top_symptom_${top.key}',
           category: InsightCategory.symptom,
-          title: '${top.key} is your most-logged symptom',
-          body:
-              'You have logged ${top.key.toLowerCase()} on $count '
-              'day${count == 1 ? '' : 's'}. Patterns are more useful than '
-              'single days — Sakhi shows what is in your logs, not a cause. '
-              'If a symptom is severe or changes your daily life, talk to a '
-              'clinician. This is not medical advice.',
+          title: 'You logged ${top.key.toLowerCase()} on $count days',
+          body: 'This is a pattern, not a diagnosis. If symptoms are severe or disrupt daily life, talk to a clinician.',
           evidence: '$count daily check-ins.',
           confidence: count >= 5
               ? InsightConfidence.clear

@@ -144,6 +144,8 @@ void main() {
     await choose(tester, 'Start exploring');
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(await container.read(cycleRepositoryProvider).getCycles(), isEmpty);
+    expect(find.byType(NavigationDestination), findsNWidgets(5));
+    expect(find.text('Learn'), findsOneWidget);
     await choose(tester, 'Open phase guides');
     expect(find.byType(LearnScreen), findsOneWidget);
     container.read(appRouterProvider).go('/partner');
@@ -157,12 +159,17 @@ void main() {
     (tester) async {
       final container = await start(tester);
       expect(find.byType(ForecastPanel), findsOneWidget);
-      await choose(tester, 'How this estimate works');
+      expect(find.byType(NavigationDestination), findsNWidgets(5));
+      expect(find.text('Behind your estimate'), findsNothing);
+      expect(find.text('Log today').hitTestable(), findsOneWidget);
+      await tester.tap(find.byTooltip('How this estimate works'));
+      await tester.pumpAndSettle();
       expect(find.text('Behind your estimate'), findsOneWidget);
       await choose(tester, 'Done');
       await tester.drag(find.byType(ListView).first, const Offset(0, 900));
       await tester.pumpAndSettle();
-      await choose(tester, 'About this estimated phase');
+      await tester.tap(find.byTooltip('Open phase guide'));
+      await tester.pumpAndSettle();
       await choose(tester, 'Luteal');
       expect(find.text('After ovulation'), findsOneWidget);
       await tester.scrollUntilVisible(

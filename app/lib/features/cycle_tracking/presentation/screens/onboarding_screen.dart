@@ -25,7 +25,6 @@ part 'onboarding/questions.dart';
 part 'onboarding/role_reveal.dart';
 
 Color get _roseTint => SakhiColors.primaryTint;
-const _softBeige = Color(0xFFF4E9E2);
 
 TextStyle _display(double size, {Color? color}) => TextStyle(
   fontFamily: 'Fraunces',
@@ -297,6 +296,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
         if (!popped && current > 0) _move(current, current - 1);
       },
       child: Scaffold(
+        backgroundColor: current == 0 ? const Color(0xff150c12) : null,
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -402,56 +402,142 @@ class _Portrait extends StatelessWidget {
 class _WelcomePage extends StatelessWidget {
   const _WelcomePage({required this.onNext});
   final VoidCallback onNext;
+  static const _cream = Color(0xfffff5e9);
 
   @override
-  Widget build(BuildContext context) => _pageShell(
-    Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.adjust_rounded, color: SakhiColors.accentText),
-            const SizedBox(width: 7),
-            const SakhiDisplay('Sakhi', size: 27),
-          ],
-        ),
-        const Spacer(),
-        const SizedBox(height: 14),
-        const _Portrait(),
-        const SizedBox(height: 22),
-        Text.rich(
-          TextSpan(
-            text: 'Your cycle,\n',
-            children: [
-              TextSpan(
-                text: 'in your hands.',
-                style: TextStyle(
-                  fontStyle: FontStyle.italic,
-                  color: SakhiColors.accentText,
+  Widget build(BuildContext context) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final width = MediaQuery.sizeOf(context).width;
+    return _pageShell(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 12),
+          const Center(child: SakhiDisplay('Sakhi', size: 28, color: _cream)),
+          const Spacer(flex: 3),
+          const SizedBox(height: 24),
+          Center(
+            child: TweenAnimationBuilder<double>(
+              duration: reduced
+                  ? Duration.zero
+                  : const Duration(milliseconds: 1100),
+              tween: Tween(begin: reduced ? 1 : 0, end: 1),
+              curve: Curves.easeOutCubic,
+              child: SizedBox.square(
+                dimension: (width * .72).clamp(176, 284),
+                child: const _WelcomeOrb(),
+              ),
+              builder: (_, t, child) => Transform.rotate(
+                angle: (t - 1) * .52,
+                child: Transform.scale(scale: .87 + t * .13, child: child),
+              ),
+            ),
+          ),
+          const SizedBox(height: 28),
+          const Spacer(flex: 2),
+          Text.rich(
+            const TextSpan(
+              text: 'Your cycle,\n',
+              children: [
+                TextSpan(
+                  text: 'understood.',
+                  style: TextStyle(
+                    fontStyle: FontStyle.italic,
+                    color: Color(0xfff6bdca),
+                  ),
+                ),
+              ],
+            ),
+            style: serifDisplay(
+              (width * .124).clamp(34, 54),
+              color: _cream,
+            ).copyWith(height: 1.04),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Track privately without an account.',
+            style: TextStyle(
+              color: Color(0xffdbcbd0),
+              fontSize: 16,
+              height: 1.45,
+            ),
+          ),
+          const Spacer(flex: 2),
+          const SizedBox(height: 28),
+          _primaryButton(
+            'Get started',
+            onNext,
+            color: _cream,
+            textColor: const Color(0xff28131d),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The original four phase colours, blended inside a single orbit.
+class _WelcomeOrb extends StatelessWidget {
+  const _WelcomeOrb();
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0x55f0dcdb)),
+              ),
+            ),
+          ),
+          FractionallySizedBox(
+            widthFactor: .86,
+            heightFactor: .86,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: SweepGradient(
+                  transform: GradientRotation(-2.35),
+                  colors: [
+                    Color(0xffe58c9f),
+                    Color(0xff8cd6ad),
+                    Color(0xffeaa77a),
+                    Color(0xffa194d0),
+                    Color(0xffe58c9f),
+                  ],
+                ),
+                boxShadow: [
+                  BoxShadow(color: Color(0x40c64a72), blurRadius: 48),
+                ],
+              ),
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    center: Alignment(-.22, -.22),
+                    radius: .64,
+                    colors: [
+                      Color(0xfffce5dc),
+                      Color(0x6cffe0ec),
+                      Color(0x00ffbbdf),
+                      Color(0x88311131),
+                    ],
+                    stops: [0, .46, .72, 1],
+                  ),
                 ),
               ),
-            ],
+            ),
           ),
-          textAlign: TextAlign.center,
-          style: serifDisplay(40, color: Redesign.ink).copyWith(height: 1.03),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          'Track periods, spot patterns and learn what changes through your cycle.',
-          textAlign: TextAlign.center,
-          style: _bodyText(Theme.of(context)),
-        ),
-        const Spacer(),
-        const SizedBox(height: 22),
-        _primaryButton('Get started', onNext),
-        const SizedBox(height: 12),
-        Text(
-          'Works offline  ·  No account  ·  No ads',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      ],
-    ),
-  );
+          const Align(
+            alignment: Alignment(.752, -.752),
+            child: CircleAvatar(radius: 8, backgroundColor: Color(0xffeb698a)),
+          ),
+        ],
+      ),
+    );
+  }
 }

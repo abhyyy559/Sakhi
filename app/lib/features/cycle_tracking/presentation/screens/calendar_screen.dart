@@ -118,11 +118,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   ],
                 ),
                 const SizedBox(height: 22),
-                Container(
-                  decoration: _isDark(context)
-                      ? Redesign.darkCard
-                      : Redesign.card,
-                  padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Column(
                     children: [
                       _MonthHeader(
@@ -180,10 +177,16 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   const SizedBox(height: 20),
                 ],
                 if (phase != null)
-                  HormoneCycleChart(
-                    day: dayNum,
-                    phase: phase,
-                    showRoles: false,
+                  ExpansionTile(
+                    key: PageStorageKey('hormones-${_queryDate(selectedDay)}'),
+                    title: const Text('Hormone chart'),
+                    children: [
+                      HormoneCycleChart(
+                        day: dayNum,
+                        phase: phase,
+                        showRoles: false,
+                      ),
+                    ],
                   ),
               ],
             );
@@ -692,7 +695,7 @@ class _DaySummary extends ConsumerWidget {
             data: (log) {
               if (log == null) {
                 return Text(
-                  'Nothing logged this day yet.',
+                  'No entry yet.',
                   style: TextStyle(fontSize: 15, color: _muted(context)),
                 );
               }

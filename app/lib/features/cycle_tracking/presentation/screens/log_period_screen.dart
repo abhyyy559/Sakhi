@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import '../providers/home_providers.dart';
 
 import 'package:flutter/material.dart';
@@ -566,12 +564,14 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
                     alignment: WrapAlignment.spaceBetween,
                     children: [
                       _SectionLabel('Mood'),
-                      Text(
-                        _mood == null
-                            ? 'Not logged'
-                            : _moodOptions[_mood! - 1].$3,
-                        style: TextStyle(fontSize: 14, color: _muted(context)),
-                      ),
+                      if (_mood != null)
+                        Text(
+                          _moodOptions[_mood! - 1].$3,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: _muted(context),
+                          ),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -579,13 +579,14 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       for (final (value, icon, label) in _moodOptions)
-                        _MoodOption(
-                          value: value,
-                          icon: icon,
-                          label: label,
-                          selected: _mood == value,
-                          onTap: () => setState(
-                            () => _mood = _mood == value ? null : value,
+                        Expanded(
+                          child: _MoodOption(
+                            icon: icon,
+                            label: label,
+                            selected: _mood == value,
+                            onTap: () => setState(
+                              () => _mood = _mood == value ? null : value,
+                            ),
                           ),
                         ),
                     ],
@@ -603,19 +604,21 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
                     alignment: WrapAlignment.spaceBetween,
                     children: [
                       _SectionLabel('Energy'),
-                      Text(
-                        _energy == null
-                            ? 'Not logged'
-                            : const [
-                                '',
-                                'Depleted',
-                                'Low',
-                                'Steady',
-                                'High',
-                                'Wired',
-                              ][_energy!],
-                        style: TextStyle(fontSize: 14, color: _muted(context)),
-                      ),
+                      if (_energy != null)
+                        Text(
+                          const [
+                            '',
+                            'Depleted',
+                            'Low',
+                            'Steady',
+                            'High',
+                            'Wired',
+                          ][_energy!],
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: _muted(context),
+                          ),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -640,12 +643,9 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
                       _SectionLabel('Sleep'),
                       Text(
                         _sleepHours == null
-                            ? 'Not logged'
+                            ? 'Set hours'
                             : '${_sleepHours!.toStringAsFixed(1)} h',
-                        style: serifDisplay(
-                          _sleepHours == null ? 22 : 38,
-                          color: _ink(context),
-                        ),
+                        style: TextStyle(fontSize: 14, color: _muted(context)),
                       ),
                     ],
                   ),
@@ -667,6 +667,9 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
                       max: 24,
                       divisions: 48,
                       label: '${(_sleepHours ?? 7).toStringAsFixed(1)} h',
+                      semanticFormatterCallback: (hours) => _sleepHours == null
+                          ? 'Sleep not set'
+                          : '${hours.toStringAsFixed(1)} hours',
                       onChanged: (v) => setState(() => _sleepHours = v),
                     ),
                   ),
@@ -775,11 +778,15 @@ class _LogPeriodScreenState extends ConsumerState<LogPeriodScreen> {
 
   /// Phase color for [date] when a cycle covers it, else blush rose.
   Color _phaseAccentFor(Cycle? cycle, DateTime date) {
-    if (cycle != null && !dateOnly(date).isBefore(dateOnly(cycle.startDate))) {
+    final forecast = ref.watch(forecastProvider);
+    if (cycle != null &&
+        forecast != null &&
+        !dateOnly(date).isBefore(dateOnly(cycle.startDate)) &&
+        !dateOnly(date).isAfter(forecast.expected)) {
       return phaseForDay(
         cycleStart: dateOnly(cycle.startDate),
         date: dateOnly(date),
-        cycleLength: ref.watch(forecastProvider)?.length,
+        cycleLength: forecast.length,
         periodLengthDays: periodLengthForSpan(
           PeriodSpan(start: cycle.startDate, end: cycle.endDate),
         ),
@@ -808,12 +815,16 @@ class _DateHeader extends ConsumerWidget {
     final today = dateOnly(ref.watch(nowProvider));
     CyclePhase? phase;
     int? dayNum;
-    if (cycle != null && !dateOnly(date).isBefore(dateOnly(cycle.startDate))) {
+    final forecast = ref.watch(forecastProvider);
+    if (cycle != null &&
+        forecast != null &&
+        !dateOnly(date).isBefore(dateOnly(cycle.startDate)) &&
+        !dateOnly(date).isAfter(forecast.expected)) {
       dayNum = daysBetween(cycle.startDate, date) + 1;
       phase = phaseForDay(
         cycleStart: dateOnly(cycle.startDate),
         date: dateOnly(date),
-        cycleLength: ref.watch(forecastProvider)?.length,
+        cycleLength: forecast.length,
         periodLengthDays: periodLengthForSpan(
           PeriodSpan(start: cycle.startDate, end: cycle.endDate),
         ),
@@ -1007,10 +1018,17 @@ class _PeriodSection extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 16),
-            SakhiPrimaryButton(
-              label: 'Log period start',
-              color: CyclePhase.menstrual.color,
-              onPressed: onLogStart,
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: SakhiColors.accentText),
+                  foregroundColor: SakhiColors.accentText,
+                  minimumSize: const Size(0, 48),
+                ),
+                onPressed: onLogStart,
+                child: const Text('Log period start'),
+              ),
             ),
             if (endedCycle != null)
               Align(
@@ -1166,104 +1184,48 @@ class _DropletPainter extends CustomPainter {
       old.fill != fill || old.color != color;
 }
 
-/// Mood selector: five ring-progress chips (0…100% by value), tappable.
+/// Mood choices carry no implied score until a person chooses one.
 class _MoodOption extends StatelessWidget {
   const _MoodOption({
-    required this.value,
     required this.icon,
     required this.label,
     required this.selected,
     required this.onTap,
   });
-
-  final int value;
   final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '$label mood',
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    label: '$label mood',
+    child: Tooltip(
+      message: label,
+      excludeFromSemantics: true,
       child: PopOnTap(
         onTap: onTap,
-        child: SizedBox(
-          width: 58,
-          height: 62,
-          child: CustomPaint(
-            painter: _MoodRingPainter(
-              fraction: value / 5,
-              color: Redesign.rose,
-              track: Redesign.hairline,
-              selected: selected,
-              outline: _ink(context),
-            ),
-            child: Center(
-              child: AnimatedOpacity(
-                duration: SakhiMotion.quick,
-                opacity: selected ? 1 : 0.55,
-                child: Icon(icon, size: 22, color: Redesign.rose),
-              ),
-            ),
+        child: AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : SakhiMotion.quick,
+          height: 50,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: selected ? SakhiColors.primaryTint : Colors.transparent,
+          ),
+          child: Icon(
+            icon,
+            size: 34,
+            color: selected ? SakhiColors.accentText : _muted(context),
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Circular progress track + arc, with an outer ring on the selected chip.
-class _MoodRingPainter extends CustomPainter {
-  _MoodRingPainter({
-    required this.fraction,
-    required this.color,
-    required this.track,
-    required this.selected,
-    required this.outline,
-  });
-
-  final double fraction;
-  final Color color, track, outline;
-  final bool selected;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = math.min(size.width, size.height) / 2 - (selected ? 5 : 3);
-    if (selected) {
-      canvas.drawCircle(
-        c,
-        r + 4,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.8
-          ..color = outline,
-      );
-    }
-    final base = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 6;
-    canvas.drawCircle(c, r, base..color = track);
-    canvas.drawArc(
-      Rect.fromCircle(center: c, radius: r),
-      -math.pi / 2,
-      2 * math.pi * fraction.clamp(0.0, 1.0),
-      false,
-      base
-        ..color = color
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _MoodRingPainter old) =>
-      old.fraction != fraction ||
-      old.color != color ||
-      old.selected != selected ||
-      old.outline != outline;
+    ),
+  );
 }
 
 /// 5 rounded bars: tap a bar to set the level.

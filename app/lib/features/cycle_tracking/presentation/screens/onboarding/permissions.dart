@@ -102,15 +102,13 @@ class _PermissionsPageState extends ConsumerState<_PermissionsPage>
           const SizedBox(height: 12),
           Text(
             granted
-                ? 'Sakhi will nudge you at the right moments — '
-                      'everything still stays on this device.'
+                ? 'You can change reminders in Settings.'
                 : permanentlyDenied
                 ? 'Turn them on for Sakhi in your phone\u2019s '
                       'Settings. You can carry on without them.'
                 : !widget.tracking
-                ? 'Reminders are optional. You can always change your mind in Settings.'
-                : 'A gentle heads-up before your period and fertile '
-                      'window. You can make them discreet at any time.',
+                ? 'You can change this in Settings.'
+                : 'Get a discreet reminder before your estimated period or fertile window.',
             textAlign: TextAlign.center,
             style: _bodyText(theme),
           ),
@@ -121,18 +119,6 @@ class _PermissionsPageState extends ConsumerState<_PermissionsPage>
               child: Text(
                 'No problem — reminders stay off. '
                 'You can turn them on later from your phone\u2019s Settings.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: Redesign.muted,
-                ),
-              ),
-            ),
-          if (permanentlyDenied)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(
-                'Notifications are turned off for Sakhi in your phone\u2019s '
-                'Settings. Flip them on there if you change your mind.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: Redesign.muted,

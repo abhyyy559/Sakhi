@@ -22,7 +22,7 @@ function select(index) {
   const scene = scenes[index];
   preview.src = scene.image;
   preview.alt = scene.title + '. ' + scene.text;
-  preview.closest('.stage').style.background = 'color-mix(in srgb, ' + scene.accent + ' 24%, var(--paper))';
+  preview.closest('.stage').style.setProperty('--tone',scene.accent);
   enter(preview);
 }
 features.forEach((button, i) => {
@@ -37,9 +37,9 @@ features.forEach((button, i) => {
 });
 
 const film = [
-  { image: 'assets/screens/welcome.png', title: 'Your cycle, in your hands.', text: 'Start offline. Choose whether to track, explore or support someone.' },
+  { image: 'assets/screens/welcome.png', title: 'Your cycle, understood.', text: 'Track, explore or support someone.' },
   ...scenes,
-  { image: 'assets/screens/calendar.png', title: 'Look back, plan ahead.', text: 'Select a past date to review a check-in. Future dates are estimates only.' },
+  { image: 'assets/screens/calendar.png', title: 'Calendar', text: 'Tap a date to revisit a check-in.' },
 ];
 const pause = dialog.querySelector('[data-pause]');
 const bar = dialog.querySelector('.track div');
@@ -105,3 +105,13 @@ dialog.addEventListener('keydown', e => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && dialog.open) setPlaying(false);
 });
+
+// A direct link to privacy also reveals the answer, including on reload.
+function revealPrivacy() {
+  if (location.hash === '#privacy') document.querySelector('#privacy').open = true;
+}
+window.addEventListener('hashchange', revealPrivacy);
+document.querySelector('.nav-list a[href="#privacy"]').addEventListener('click', () => {
+  document.querySelector('#privacy').open = true;
+});
+revealPrivacy();

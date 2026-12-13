@@ -130,12 +130,12 @@ class PartnerScreen extends ConsumerWidget {
             : _landing(context, theme, ref),
       ),
       // Every role gets the tab bar: supporters see Partner · Settings;
-      // trackers see the full six-tab bar with Partner selected, so the
+      // trackers see the full five-tab bar with Partner selected, so the
       // Partner tab is never a dead end (go_router replaces the stack, so
       // without this the system back button would exit the app).
       bottomNavigationBar: role == null
           ? null
-          : SakhiNavBar(currentIndex: role == UserRole.supporter ? 0 : 5),
+          : SakhiNavBar(currentIndex: role == UserRole.supporter ? 0 : 4),
     );
   }
 

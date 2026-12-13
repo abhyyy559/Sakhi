@@ -129,11 +129,6 @@ class _InsightsBody extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
       children: [
         SakhiDisplay('Insights', size: 44, color: _ink(context)),
-        const SizedBox(height: 6),
-        Text(
-          'Ranked from your own logs. Everything stays on this phone.',
-          style: TextStyle(fontSize: 13, height: 1.4, color: _muted(context)),
-        ),
         const SizedBox(height: 18),
 
         if (feed.top != null) _InsightHero(insight: feed.top!),
@@ -141,6 +136,7 @@ class _InsightsBody extends ConsumerWidget {
         if (feed.insights.length > 1)
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
+            key: const PageStorageKey('insights-more'),
             title: Text('More patterns (${feed.insights.length - 1})'),
             children: [
               for (final insight in feed.insights.skip(1))
@@ -153,17 +149,7 @@ class _InsightsBody extends ConsumerWidget {
 
         const SizedBox(height: 6),
         _StatsGrid(stats: stats),
-        const SizedBox(height: 16),
-        const DailyPlanSection(),
-        const SizedBox(height: 20),
-        const _EchoTeaser(),
-        const SizedBox(height: 20),
-        const _WellnessTeaser(),
-        const SizedBox(height: 20),
-        const _ImportedHealthCard(),
-        const SizedBox(height: 20),
-        const _HormoneStrip(),
-        const SizedBox(height: 20),
+        const SizedBox(height: 18),
         // Irregular-cycle flags (or the keep-logging / adolescent note).
         // This is the ONLY surface flags appear on — never notifications,
         // the lock screen, widgets, or partner-mode auto-share.
@@ -172,11 +158,30 @@ class _InsightsBody extends ConsumerWidget {
         IrregularitySection(
           periodStartsAsc: sortedAsc.map((c) => c.startDate).toList(),
         ),
-        _CycleHistoryCard(cycles: sortedAsc),
-        const SizedBox(height: 20),
-        _SymptomPatternsCard(),
-        const SizedBox(height: 20),
-        const SuppliesSection(),
+        _InsightGroup(
+          icon: Icons.insert_chart_outlined,
+          title: 'History and symptoms',
+          children: [
+            _CycleHistoryCard(cycles: sortedAsc),
+            _SymptomPatternsCard(),
+            const _EchoTeaser(),
+          ],
+        ),
+        const _InsightGroup(
+          icon: Icons.spa_outlined,
+          title: 'Wellness and hormones',
+          children: [
+            DailyPlanSection(),
+            _WellnessTeaser(),
+            _ImportedHealthCard(),
+            _HormoneStrip(),
+          ],
+        ),
+        const _InsightGroup(
+          icon: Icons.shopping_bag_outlined,
+          title: 'Period essentials',
+          children: [SuppliesSection()],
+        ),
         const SizedBox(height: 20),
         _DoctorExportCard(cycles: sortedAsc),
         const SizedBox(height: 20),
@@ -184,6 +189,29 @@ class _InsightsBody extends ConsumerWidget {
       ],
     );
   }
+}
+
+class _InsightGroup extends StatelessWidget {
+  const _InsightGroup({
+    required this.icon,
+    required this.title,
+    required this.children,
+  });
+  final IconData icon;
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => ExpansionTile(
+    key: PageStorageKey('insights-$title'),
+    tilePadding: EdgeInsets.zero,
+    leading: Icon(icon),
+    title: Text(title),
+    children: [
+      for (final child in children)
+        Padding(padding: const EdgeInsets.only(bottom: 14), child: child),
+    ],
+  );
 }
 
 /// The top-ranked card, given more room and an explicit evidence line.
@@ -373,7 +401,7 @@ class _EvidenceLine extends StatelessWidget {
         const SizedBox(width: 6),
         Expanded(
           child: Text(
-            'From your logs · $text',
+            text,
             style: TextStyle(fontSize: 11, height: 1.4, color: _muted(context)),
           ),
         ),

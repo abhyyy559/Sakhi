@@ -9,14 +9,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import 'package:sakhi/core/database/app_database.dart';
 import 'package:sakhi/core/theme/phase_colors.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/core/utils/clock.dart';
 
 import 'package:sakhi/features/cycle_tracking/data/repositories/cycle_repository.dart';
-import 'package:sakhi/features/cycle_tracking/domain/cycle_stats.dart';
+
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
@@ -79,28 +78,37 @@ class _EmptyHome extends ConsumerWidget {
       children: [
         const _GreetingHeader(phase: CyclePhase.menstrual),
         const SizedBox(height: 24),
-        Image.asset(
-          'assets/brand/sakhi.webp',
-          height: 225,
-          excludeFromSemantics: true,
+        const SizedBox(height: 32),
+        Center(
+          child: CircleAvatar(
+            radius: 50,
+            backgroundColor: SakhiColors.primaryTint,
+            child: Icon(
+              explorer
+                  ? Icons.menu_book_outlined
+                  : Icons.calendar_month_rounded,
+              size: 42,
+              color: SakhiColors.accentText,
+            ),
+          ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 26),
         Text(
           explorer
-              ? 'Meet the four phases.'
+              ? 'Explore your cycle'
               : paused
-              ? 'Your daily check-in.'
-              : 'Your rhythm starts here.',
-          style: serifDisplay(32),
+              ? 'Daily check-in'
+              : 'When did your last period start?',
+          style: serifDisplay(34),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 12),
         Text(
           explorer
-              ? 'Browse short guides and follow how a typical cycle changes. No dates needed.'
+              ? 'No dates needed.'
               : paused
-              ? 'Cycle estimates are paused. You can still record how you feel.'
-              : 'Add the first day of a period to see an initial estimate. Each new start adds to your history.',
+              ? 'Cycle estimates are paused.'
+              : 'One start date gives you a first estimate.',
           style: Theme.of(context).textTheme.bodyLarge,
           textAlign: TextAlign.center,
         ),
@@ -113,14 +121,10 @@ class _EmptyHome extends ConsumerWidget {
               : 'Log your first period',
           onPressed: () => context.go(explorer ? '/learn' : '/log'),
         ),
-        if (!explorer)
-          TextButton(
-            onPressed: () => context.go('/learn'),
-            child: const Text('Explore the phase guides'),
-          ),
+
         TextButton(
           onPressed: () => context.push('/wellness'),
-          child: const Text('Wellness and pregnancy mode'),
+          child: const Text('Wellness'),
         ),
       ],
     );
@@ -143,77 +147,83 @@ class _CycleHome extends ConsumerWidget {
     if (rows.hasError) {
       return LoadFailure(retry: () => ref.invalidate(cyclesStreamProvider));
     }
-    final cycles = List<Cycle>.of(rows.value ?? [])
-      ..sort((a, b) => a.startDate.compareTo(b.startDate));
-    final stats = CycleStats.from(cycles);
+    final tint = phase?.color ?? SakhiColors.border;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
+      padding: const EdgeInsets.only(bottom: 30),
       children: [
-        _GreetingHeader(phase: phase ?? CyclePhase.menstrual),
-        const SizedBox(height: 18),
-        if (health.pregnant) ...[
-          const SakhiDisplay('Pregnancy mode is on', size: 28),
-          const SizedBox(height: 12),
-          const Text(
-            'Period and fertile-window estimates are paused. Your previous logs are still available.',
-          ),
-          TextButton(
-            onPressed: () => context.push('/wellness'),
-            child: const Text('Manage pregnancy mode'),
-          ),
-        ] else if (forecast != null && day != null && phase != null) ...[
-          DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(30),
-              gradient: RadialGradient(
-                radius: .82,
-                colors: [
-                  SakhiColors.card,
-                  Color.alphaBlend(
-                    phase.color.withValues(alpha: .21),
-                    SakhiColors.background,
-                  ),
-                ],
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
-              child: Column(
-                children: [
-                  DayDial(day: day, forecast: forecast, phase: phase),
-                  TextButton.icon(
-                    onPressed: () => context.go('/learn?phase=${phase.name}'),
-                    icon: const Icon(Icons.auto_stories_outlined, size: 18),
-                    label: Text(
-                      day > forecast.length
-                          ? 'Learn how phases work'
-                          : 'About this estimated phase',
+        Container(
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
+          decoration: Redesign.phaseSurface(tint),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _GreetingHeader(phase: phase ?? CyclePhase.menstrual),
+              const SizedBox(height: 20),
+              if (health.pregnant) ...[
+                const SakhiDisplay('Pregnancy mode is on', size: 28),
+                const SizedBox(height: 10),
+                const Text('Cycle estimates are paused.'),
+                TextButton(
+                  onPressed: () => context.push('/wellness'),
+                  child: const Text('Manage pregnancy mode'),
+                ),
+              ] else if (forecast != null && day != null && phase != null)
+                Center(
+                  child: Tooltip(
+                    message: 'Open phase guide',
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => context.go('/learn?phase=${phase.name}'),
+                      child: DayDial(
+                        day: day,
+                        forecast: forecast,
+                        phase: phase,
+                      ),
                     ),
                   ),
-                ],
-              ),
-            ),
+                )
+              else
+                const LinearProgressIndicator(),
+            ],
           ),
-          const SizedBox(height: 14),
-          ForecastPanel(forecast: forecast, now: now),
-        ] else
-          const LinearProgressIndicator(),
-        if (!explorer) ...[
-          const SizedBox(height: 16),
-          SakhiPrimaryButton(
-            label: 'Log today',
-            onPressed: () => context.go('/log'),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (forecast != null && !health.pregnant) ...[
+                ForecastPanel(forecast: forecast, now: now),
+                const SizedBox(height: 18),
+              ],
+              if (!explorer)
+                SakhiPrimaryButton(
+                  label: 'Log today',
+                  onPressed: () => context.go('/log'),
+                ),
+              const SizedBox(height: 16),
+              if (!explorer)
+                ExpansionTile(
+                  key: const PageStorageKey('daily-plan'),
+                  tilePadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.spa_outlined),
+                  title: const Text('Daily wellness'),
+                  children: [
+                    const DailyPlanSection(compact: true),
+                    TextButton(
+                      onPressed: () => context.push('/wellness'),
+                      child: const Text('All wellness tools'),
+                    ),
+                  ],
+                )
+              else
+                TextButton.icon(
+                  icon: const Icon(Icons.self_improvement_outlined),
+                  onPressed: () => context.push('/wellness'),
+                  label: const Text('Wellness'),
+                ),
+            ],
           ),
-          const SizedBox(height: 22),
-          const DailyPlanSection(compact: true),
-        ],
-        const SizedBox(height: 18),
-        _StatsStrip(stats: stats),
-        const SizedBox(height: 12),
-        TextButton.icon(
-          icon: const Icon(Icons.spa_outlined),
-          onPressed: () => context.push('/wellness'),
-          label: const Text('Open wellness'),
         ),
       ],
     );
@@ -248,10 +258,12 @@ class _GreetingHeader extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SakhiDisplay(
+              Text(
                 _greeting(now, profile.displayName),
-                size: 31,
-                color: _ink(context),
+                style: serifDisplay(
+                  32,
+                  color: _ink(context),
+                ).copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
               Text(
@@ -261,6 +273,13 @@ class _GreetingHeader extends ConsumerWidget {
             ],
           ),
         ),
+        if (ref.watch(userRoleStateProvider).value != UserRole.explorer)
+          IconButton(
+            tooltip: 'Learn',
+            icon: const Icon(Icons.menu_book_outlined, size: 23),
+            onPressed: () => context.go('/learn'),
+          ),
+        const SizedBox(width: 4),
         PopOnTap(
           onTap: () => context.go('/settings'),
           child: Semantics(
@@ -298,6 +317,12 @@ class _GreetingHeader extends ConsumerWidget {
                       profile.avatarEmoji,
                       style: const TextStyle(fontSize: 20),
                     )
+                  : profile.displayName.trim().isEmpty
+                  ? Icon(
+                      Icons.person_outline_rounded,
+                      size: 23,
+                      color: _ink(context),
+                    )
                   : Text(
                       profile.avatarLetter,
                       style: TextStyle(
@@ -310,93 +335,6 @@ class _GreetingHeader extends ConsumerWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Restrained stats row: avg cycle · avg period · regularity.
-class _StatsStrip extends StatelessWidget {
-  const _StatsStrip({required this.stats});
-
-  final CycleStats stats;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.only(top: 20),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: Redesign.hairline)),
-      ),
-      child: Row(
-        children: [
-          _StatItem(
-            value: stats.avgCycle?.toString() ?? '–',
-            unit: stats.avgCycle == null ? '' : 'days',
-            label: 'AVG CYCLE',
-          ),
-          _verticalDivider(),
-          _StatItem(
-            value: stats.avgPeriod?.toStringAsFixed(1) ?? '–',
-            unit: stats.avgPeriod == null ? '' : 'days',
-            label: 'AVG PERIOD',
-          ),
-          _verticalDivider(),
-          _StatItem(
-            value: stats.cycleCount >= 3 ? stats.regularityLabel : '–',
-            unit: '',
-            label: 'REGULARITY',
-            small: true,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _verticalDivider() {
-    return Container(width: 1, height: 40, color: Redesign.hairline);
-  }
-}
-
-class _StatItem extends StatelessWidget {
-  const _StatItem({
-    required this.value,
-    required this.unit,
-    required this.label,
-    this.small = false,
-  });
-
-  final String value;
-  final String unit;
-  final String label;
-  final bool small;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        children: [
-          RichText(
-            textAlign: TextAlign.center,
-            text: TextSpan(
-              children: [
-                TextSpan(
-                  text: value,
-                  style: small
-                      ? serifHeadline(18, color: _ink(context))
-                      : serifDisplay(28, color: _ink(context)),
-                ),
-                if (unit.isNotEmpty)
-                  TextSpan(
-                    text: ' $unit',
-                    style: TextStyle(fontSize: 12, color: _muted(context)),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 6),
-          SakhiLabel(label),
-        ],
-      ),
     );
   }
 }

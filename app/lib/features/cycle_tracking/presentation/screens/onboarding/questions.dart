@@ -27,7 +27,7 @@ class _RolePage extends StatelessWidget {
           SakhiDisplay('What brings you\nto Sakhi?', size: 36),
           const SizedBox(height: 10),
           Text(
-            'Choose a starting point. You can switch in Settings.',
+            'You can change this in Settings.',
             style: _bodyText(Theme.of(context)),
           ),
           const SizedBox(height: 28),
@@ -78,8 +78,7 @@ class _IdentityPage extends StatelessWidget {
           SakhiDisplay('How do you\nidentify?', size: 36),
           const SizedBox(height: 10),
           Text(
-            'Stored on this phone only.\n'
-            'It never changes what Sakhi shows you.',
+            'Only stored on this phone.',
             style: _bodyText(Theme.of(context)),
           ),
           const SizedBox(height: 28),
@@ -328,46 +327,22 @@ class _PrivacyPage extends StatelessWidget {
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SakhiDisplay('Private by design.', size: 38),
-          const SizedBox(height: 10),
-          Text(
-            'Sakhi works without an account and without a cloud.',
-            style: _bodyText(Theme.of(context)),
-          ),
-          const SizedBox(height: 24),
+          const SakhiDisplay('Your data stays here.', size: 38),
+          const SizedBox(height: 28),
           const _PrivacyRow(
-            icon: Icons.person_off_outlined,
-            title: 'No account',
-            text: 'Nothing ties your logs to an identity.',
+            icon: Icons.lock_outline,
+            title: 'Encrypted on this phone',
+            text: 'Tracking works offline without an account.',
+          ),
+          const _PrivacyRow(
+            icon: Icons.ios_share_rounded,
+            title: 'You choose what to share',
+            text: 'Partner sharing and exports are optional.',
           ),
           const _PrivacyRow(
             icon: Icons.cloud_off_outlined,
-            title: 'No cloud',
-            text: 'Your data stays in this app, on this device.',
-          ),
-          const _PrivacyRow(
-            icon: Icons.visibility_off_outlined,
-            title: 'No analytics',
-            text: "We can't see what you log. Neither can advertisers.",
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: _softBeige,
-              borderRadius: BorderRadius.circular(Redesign.radius),
-            ),
-            child: Text(
-              'Your cycle data is encrypted at rest on this device. '
-              'Your phone\u2019s lock screen adds another layer of privacy.',
-              style: TextStyle(
-                fontSize: 14,
-                height: 1.5,
-                // Card is always light (_softBeige): keep dark text in both
-                // themes, or dark-mode muted grey washes out on cream.
-                color: const Color(0xFF475569),
-              ),
-            ),
+            title: 'No automatic cloud backup',
+            text: 'Save an encrypted backup before switching phones.',
           ),
           const Spacer(),
           _actionArea(_primaryButton('Continue', onNext)),

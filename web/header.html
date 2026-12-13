@@ -1,27 +1,39 @@
 <a class="skip" href="#main">Skip to content</a>
-<header class="nav">
-  <a class="logo" href="index.html" aria-label="Sakhi home">
-    <svg aria-hidden="true" viewBox="0 0 36 36" width="34" height="34">
-      <circle cx="18" cy="18" r="14" fill="none" stroke="currentColor" stroke-width="3.1" stroke-dasharray="76 12" transform="rotate(-20 18 18)"/>
-      <circle cx="28.5" cy="8.6" r="4.6" fill="var(--rose)"/>
-    </svg>Sakhi
-  </a>
-  <nav aria-label="Main">
-    <ul class="nav-links" id="primary-menu">
-      <li><a href="index.html#app">The app</a></li>
-      <li><a href="index.html#cycle">Cycle guide</a></li>
-      <li><a href="index.html#privacy">Privacy</a></li>
-      <li><a href="index.html#faq">FAQ</a></li>
-    </ul>
-  </nav>
-  <div class="nav-actions">
-    <button class="theme-toggle" type="button" data-theme-toggle aria-label="Dark mode" aria-pressed="false">
-      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A9 9 0 0 1 9.4 3.5a9 9 0 1 0 11.1 11.1Z"/></svg>
-      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg>
-    </button>
-    <a class="nav-cta" href="apk.html">Get Sakhi <span aria-hidden="true">↗</span></a>
-    <button class="menu-toggle" data-menu-toggle type="button" aria-controls="primary-menu" aria-expanded="false" aria-label="Menu">
-      <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 7h20M2 16h20"/></svg>
-    </button>
+<header class="nav" id="nav" data-nav="solid">
+  <!-- nav:start -->
+  <div class="nav-inner">
+    <a class="nav-brand" href="index.html" aria-label="Sakhi home">
+      <img class="nav-mark" src="assets/motion/design/app-icon-rounded.png" alt="" width="28" height="28" />
+      <span class="nav-word">Sakh<span class="logo-i">ı</span></span>
+    </a>
+    <nav class="nav-menu" id="nav-menu" aria-label="Main">
+      <ul class="nav-list">
+        <li><a href="index.html#cycle">Cycle guide</a></li>
+        <li><a href="index.html#app">The app</a></li>
+        <li><a href="index.html#privacy">Privacy</a></li>
+        <li><a href="index.html#faq">FAQ</a></li>
+      </ul>
+      <div class="nav-sheet-foot">
+        <a class="nav-sheet-cta" href="apk.html">Get the Android beta
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <p class="nav-sheet-note">Private tracking. No account required.</p>
+      </div>
+    </nav>
+    <div class="nav-actions">
+      <a class="nav-cta" href="apk.html">
+        <span class="nav-cta-long">Get the beta</span><span class="nav-cta-short">Beta</span>
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <button class="nav-icon" type="button" data-theme-toggle data-theme-variant="circle" data-theme-duration="560" aria-label="Switch to dark theme" aria-pressed="false">
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6a8.6 8.6 0 1 0 11 11Z"/></svg>
+      </button>
+      <button class="nav-icon nav-burger" type="button" data-menu-toggle aria-controls="nav-menu" aria-expanded="false" aria-label="Open menu">
+        <span class="burger" aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </div>
   </div>
+  <span class="nav-progress" aria-hidden="true"></span>
+  <!-- nav:end -->
 </header>

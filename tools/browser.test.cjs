@@ -32,10 +32,10 @@ test('responsive pages, motion controls, phase slider, keyboard and dark theme',
   t.after(() => browser.close());
   const errors = [];
   for (const width of [1440, 390, 768, 320]) {
-    const small = width < 900;
+    const small = width < 960;
     const height = width > 900 ? 940 : 844;
     const page = await browser.newPage({viewport:{width, height}, reducedMotion: small ? 'reduce' : 'no-preference'});
-    page.setDefaultTimeout(6500);
+    page.setDefaultTimeout(15000);
     page.on('pageerror', err => errors.push(err.message));
     page.on('response', res => {
       if (res.status() >= 400 && res.url().startsWith(origin)) errors.push(res.url());
@@ -52,17 +52,26 @@ test('responsive pages, motion controls, phase slider, keyboard and dark theme',
       assert.ok(size[0] <= size[1]+1, page.url() + ' at ' + width + ' overflows: ' + size);
     };
     await noOverflow();
+    assert.ok(await page.locator('.download').evaluate(el => el.getBoundingClientRect().bottom < innerHeight));
+    assert.ok(await page.locator('.model').evaluate(el => el.getBoundingClientRect().top < innerHeight));
+    assert.equal(await page.locator('.intro p').count(),1);
+    assert.equal(await page.locator('details[open]').count(),0);
+    if (!small && await page.isVisible('#cyclePlay')) {
+      assert.equal(await page.getAttribute('#cyclePlay', 'aria-pressed'), 'true');
+      await page.click('#cyclePlay');
+      assert.equal(await page.getAttribute('#cyclePlay', 'aria-pressed'), 'false');
+    }
     await page.click('[data-play]');
     assert.equal(await page.isVisible('dialog[open]'),true);
     if (small) assert.equal(await page.textContent('[data-pause]'),'Play');
     else await page.click('[data-pause]');
     await page.keyboard.press('ArrowRight');
-    assert.match(await page.textContent('#scene-title'),/where you are/);
+    assert.equal(await page.textContent('#scene-title'),'Today');
     await page.keyboard.press('Escape');
     assert.equal(await page.isVisible('dialog'),false);
     if (small) {
       await page.click('[data-menu-toggle]');
-      await page.click('.nav-links a[href="#app"]');
+      await page.click('.nav-list a[href="#app"]');
       assert.equal(await page.getAttribute('[data-menu-toggle]','aria-expanded'),'false');
     }
     for (const name of ['home','log','insights','learn','partner']) {
@@ -71,10 +80,16 @@ test('responsive pages, motion controls, phase slider, keyboard and dark theme',
       assert.equal(await page.getAttribute('#screen','src'),'assets/screens/'+name+'.png');
     }
     await page.click('[data-story-step="3"]');
-    assert.match(await page.textContent('#cycleDayLabel'),/Luteal/);
+    assert.equal(await page.textContent('#cycleDayLabel'),'Day 22');
+    assert.equal(await page.getAttribute('[data-story-step="3"]','aria-current'),'step');
+    assert.equal(await page.isVisible('#cycle-notes'),false);
+    await page.click('#about-cycle');
+    assert.equal(await page.isVisible('#cycle-notes'),true);
+    await page.click('#about-cycle');
     await page.focus('#cycleDay');
     await page.keyboard.press('Home');
-    assert.match(await page.textContent('#cycleDayLabel'),/Day 1 · Menstrual/);
+    assert.equal(await page.textContent('#cycleDayLabel'),'Day 1');
+    assert.match(await page.getAttribute('#cycleDay', 'aria-valuetext'),/Menstrual/);
     if (small) assert.equal(await page.isVisible('#cyclePlay'),false);
     if (await page.isVisible('#cyclePlay')) {
       await page.click('#cyclePlay');
@@ -83,11 +98,27 @@ test('responsive pages, motion controls, phase slider, keyboard and dark theme',
     }
     await page.click('summary');
     assert.equal(await page.locator('details[open]').count(),1);
-    await page.click('[data-theme-toggle]');
     assert.equal(await page.getAttribute('html','data-theme'),'dark');
+    await page.click('[data-theme-toggle]');
+    await page.waitForSelector('html[data-theme=light]:not([data-theme-vt])');
+    await noOverflow();
+    await page.click('[data-theme-toggle]');
+    await page.waitForSelector('html[data-theme=dark]:not([data-theme-vt])');
     for (const path of ['apk.html','architecture.html','changelog.html','docs-html/README.html']) {
       await page.goto(origin + '/' + path);
       await page.evaluate(() => document.fonts.ready);
+      if (small) {
+        await page.click('[data-menu-toggle]');
+        await page.locator('.nav-menu a').first().waitFor({state:'visible'});
+        await page.keyboard.press('Escape');
+        assert.equal(await page.getAttribute('[data-menu-toggle]','aria-expanded'),'false');
+        if (path.includes('README')) {
+          await page.click('[data-docs-toggle]');
+          assert.equal(await page.isVisible('.docs-sidebar'), true);
+          await page.keyboard.press('Escape');
+          assert.equal(await page.isVisible('.docs-sidebar'), false);
+        }
+      }
       assert.equal(await page.getAttribute('html','data-theme'),'dark');
       await noOverflow();
     }

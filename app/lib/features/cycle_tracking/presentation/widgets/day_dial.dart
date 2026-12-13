@@ -3,13 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:sakhi/core/theme/phase_colors.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
-import 'package:sakhi/core/utils/date_utils.dart';
 
 import '../../domain/forecast.dart';
 import '../../domain/cycle_phase.dart';
 
-/// Each arc represents one calendar day. The marker stops on the last
-/// estimated day instead of winding around again after a missed start.
+/// The whole ring takes the current phase colour. The marker stops on
+/// the last estimated day so a late cycle never looks like a new start.
 class DayDial extends StatelessWidget {
   const DayDial({
     super.key,
@@ -31,7 +30,13 @@ class DayDial extends StatelessWidget {
       child: ExcludeSemantics(
         child: Center(
           child: SizedBox.square(
-            dimension: math.min(256, MediaQuery.sizeOf(context).width - 74),
+            dimension: math.min(
+              282,
+              math.min(
+                MediaQuery.sizeOf(context).width - 68,
+                MediaQuery.sizeOf(context).height * .35,
+              ),
+            ),
             child: TweenAnimationBuilder<double>(
               duration: reduce
                   ? Duration.zero
@@ -40,11 +45,11 @@ class DayDial extends StatelessWidget {
               curve: Curves.easeOutCubic,
               builder: (_, t, child) => CustomPaint(
                 painter: _DayPainter(
-                  forecast,
+                  forecast.length,
                   day,
                   t,
                   SakhiColors.card,
-                  SakhiColors.text,
+                  past ? SakhiColors.muted : phase.color,
                 ),
                 child: child,
               ),
@@ -58,28 +63,39 @@ class DayDial extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'CYCLE DAY',
+                          'Cycle day',
                           style: TextStyle(
-                            letterSpacing: 2,
-                            fontSize: 12,
+                            fontSize: 15,
                             color: SakhiColors.muted,
-                            fontWeight: FontWeight.bold,
                           ),
                         ),
                         Text(
                           '$day',
-                          style: serifDisplay(
-                            82,
-                            color: SakhiColors.text,
-                          ).copyWith(height: 1.08, letterSpacing: -3),
+                          style: serifDisplay(94, color: SakhiColors.text)
+                              .copyWith(
+                                height: 1.05,
+                                letterSpacing: -4,
+                                fontWeight: FontWeight.bold,
+                              ),
                         ),
-                        Text(
-                          caption,
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: SakhiColors.text,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              caption,
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: SakhiColors.text,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(width: 3),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: SakhiColors.text,
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -95,53 +111,35 @@ class DayDial extends StatelessWidget {
 }
 
 class _DayPainter extends CustomPainter {
-  _DayPainter(this.f, this.day, this.t, this.paper, this.ink);
-  final CycleForecast f;
-  final int day;
+  const _DayPainter(this.length, this.day, this.t, this.paper, this.tint);
+  final int length, day;
   final double t;
-  final Color paper, ink;
+  final Color paper, tint;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.width / 2 - 13;
-    final step = 2 * math.pi / f.length;
-    const start = -math.pi / 2;
-    final pos = (day - 1).clamp(0, f.length - 1) * t;
-    final arc = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = r * .108;
-    for (int i = 0; i < f.length; i++) {
-      final phase = phaseForDay(
-        cycleStart: f.start,
-        date: calendarOffset(f.start, i),
-        periodLengthDays: f.bleedDays,
-        cycleLength: f.length,
-      );
-      arc.color = phase.color.withValues(alpha: i <= pos ? 1 : .46);
-      canvas.drawArc(
-        Rect.fromCircle(center: c, radius: r),
-        start + (i - .43) * step,
-        step * .86,
-        false,
-        arc,
-      );
-      canvas.drawCircle(
-        c + Offset.fromDirection(start + i * step, r * .85),
-        1.2,
-        Paint()..color = ink.withValues(alpha: .22),
-      );
-    }
-    final marker = c + Offset.fromDirection(start + pos * step, r);
-    canvas.drawCircle(marker, 11, Paint()..color = paper);
-    canvas.drawCircle(marker, 8, Paint()..color = ink);
-    canvas.drawCircle(marker, 3, Paint()..color = paper);
+    final center = size.center(Offset.zero);
+    final r = size.width / 2 - 14;
+    final pos = (day - 1).clamp(0, length - 1);
+    final angle = -math.pi / 2 + math.pi * 2 * (pos / length) * t;
+    final marker = center + Offset.fromDirection(angle, r);
+    canvas.drawCircle(
+      center,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * .115
+        ..color = tint,
+    );
+    canvas.drawCircle(marker, 12, Paint()..color = paper);
+    canvas.drawCircle(marker, 8.8, Paint()..color = const Color(0xFFC34460));
   }
 
   @override
   bool shouldRepaint(_DayPainter old) =>
-      old.f != f ||
+      old.length != length ||
       old.day != day ||
       old.t != t ||
-      old.ink != ink ||
+      old.tint != tint ||
       old.paper != paper;
 }

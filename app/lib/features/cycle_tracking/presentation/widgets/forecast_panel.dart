@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:sakhi/core/theme/phase_colors.dart';
-import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 
@@ -56,96 +55,64 @@ class ForecastPanel extends StatelessWidget {
       cycleLength: f.length,
     );
     final stale = daysBetween(f.expected, now) > 21;
-    final title = switch (f.evidence) {
-      ForecastEvidence.learning => 'Still learning',
-      ForecastEvidence.variable => 'Timing varies',
-      ForecastEvidence.consistent => 'Steady history',
-    };
-    final content = Padding(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 10,
-            runSpacing: 6,
-            children: [
-              const SakhiLabel('Next period'),
-              Text(
-                forecastDistance(now, f.expected),
-                style: TextStyle(
-                  color: SakhiColors.accentText,
-                  fontWeight: FontWeight.bold,
-                ),
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Estimates',
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Text(
-            stale ? 'Update your last start' : forecastRange(f),
-            style: serifDisplay(27),
-          ),
-          if (!stale) ...[
-            const SizedBox(height: 6),
-            Text(
-              '$title · Estimate around ${DateFormat('d MMM').format(f.expected)}',
-              style: Theme.of(context).textTheme.bodySmall,
             ),
-            const SizedBox(height: 12),
-            Divider(color: Redesign.hairline),
-            SakhiUpcomingRow(
-              label: 'Est. fertile window',
-              when: windowDistance(now, window.start, window.end),
-              color: CyclePhase.ovulatory.color,
-              border: false,
+            IconButton(
+              tooltip: 'How this estimate works',
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                useSafeArea: true,
+                showDragHandle: true,
+                builder: (_) => _Evidence(f),
+              ),
+              icon: const Icon(Icons.info_outline_rounded, size: 21),
             ),
           ],
-        ],
-      ),
-    );
-    return Container(
-      decoration: Redesign.card,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (inCalendar)
-            content
-          else
-            InkWell(
-              onTap: () => context.go('/calendar'),
-              borderRadius: BorderRadius.circular(20),
-              child: content,
-            ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Divider(color: Redesign.hairline),
-          ),
+        ),
+        if (stale)
           TextButton.icon(
-            icon: const Icon(Icons.insights_rounded, size: 19),
-            onPressed: () => showModalBottomSheet<void>(
-              context: context,
-              isScrollControlled: true,
-              useSafeArea: true,
-              showDragHandle: true,
-              builder: (_) => _Evidence(f),
-            ),
-            label: const Text(
-              'How this estimate works',
-              textAlign: TextAlign.center,
-            ),
+            icon: const Icon(Icons.event_outlined),
+            label: const Text('Check your last start date'),
+            onPressed: () => context.go('/log'),
+          )
+        else ...[
+          SakhiUpcomingRow(
+            label: 'Next period',
+            when: inCalendar || !f.expected.isAfter(now)
+                ? forecastDistance(now, f.expected)
+                : forecastRange(f),
+            color: CyclePhase.menstrual.color,
           ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(14, 0, 14, 14),
-            child: Text(
-              'Dates can shift. Never use this for contraception.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12),
-            ),
+          SakhiUpcomingRow(
+            label: 'Fertile window',
+            when: windowDistance(now, window.start, window.end),
+            color: CyclePhase.ovulatory.color,
+            border: false,
+          ),
+          Text(
+            'Dates may shift. Do not use for contraception.',
+            style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
-      ),
+      ],
     );
+    return inCalendar
+        ? Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: content,
+          )
+        : content;
   }
 }
 
@@ -155,6 +122,11 @@ class _Evidence extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fmt = DateFormat('d MMM y');
+    final evidence = switch (f.evidence) {
+      ForecastEvidence.learning => 'Still learning',
+      ForecastEvidence.variable => 'Timing varies',
+      ForecastEvidence.consistent => 'Steady history',
+    };
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 6, 24, 24),
@@ -164,6 +136,11 @@ class _Evidence extends StatelessWidget {
           children: [
             const SakhiDisplay('Behind your estimate', size: 30),
             const SizedBox(height: 12),
+            Text(
+              '$evidence · ${forecastRange(f)}',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
             Text('Last start · ${fmt.format(f.start)}'),
             Text(
               'Estimated next start · ${fmt.format(f.expected)}',

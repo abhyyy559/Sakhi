@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-initial-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,48 +7,26 @@
   <link rel="icon" href="assets/motion/design/app-icon-rounded.png">
   <script src="theme.js"></script>
   <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="nav.css">
 </head>
 <body>
 <!--site-header-->
-<main id="main" class="wrap">
+<main id="main" class="wrap download-page">
   <section class="section" aria-labelledby="apk-title">
-    <p class="kicker">Public Android beta</p>
-    <h1 id="apk-title">Get the Sakhi beta.</h1>
-    <p>Version 0.1.0 for 64-bit ARM phones running Android 8.0 or later. This is a direct download from the project. The latest source changes will appear in a future build.</p>
-    <a class="btn btn-primary" href="Sakhi-release-arm64.apk" download="Sakhi-release-arm64.apk">Download Android beta · 42.6 MiB</a>
-    <p class="small"><a href="Sakhi-release-arm64.apk.sha256">Check the SHA-256 checksum</a></p>
-    <div class="notice">
-      <p><b>Before you install</b></p>
-      <p>Keep a separate copy of important records while testing the beta. Tracking works offline. Sharing a summary requires both phones on the same local network.</p>
-      <p>Cycle dates are estimates. Do not rely on them for contraception or medical decisions.</p>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="req-title">
-    <p class="kicker">Requirements</p>
-    <h2 id="req-title">Will it run?</h2>
-    <div class="grid">
-      <article class="card"><h3>Android</h3><p>Android 8.0+ · <b>arm64-v8a</b>. Sideload: allow installs from unknown sources. <b>Not on Google Play.</b></p></article>
-      <article class="card"><h3>iOS</h3><p>Sakhi is built for iOS too, but <b>no iOS build is distributed in this beta</b>. No App Store listing.</p></article>
-      <article class="card"><h3>Account</h3><p>None needed for core tracking. All calculations run on this phone.</p></article>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="ver-title">
-    <p class="kicker">Version</p>
-    <h2 id="ver-title">0.1.0+1 · beta</h2>
-    <ul class="list">
-      <li><b>App version:</b> 0.1.0 (versionCode 1) · <code>Sakhi</code></li>
-      <li><b>Platforms:</b> Android + iOS only (this download is Android arm64)</li>
-      <li><b>Build artifact:</b> Sakhi-release-arm64.apk · 42.6 MiB</li>
-
-      <li><b>Medical:</b> no · <b>cloud default:</b> no · <b>store:</b> no</li>
-    </ul>
-  </section>
-
-  <section class="section">
-    <h2>What is changing?</h2>
-    <p>The redesigned screens, Learn tab and forecast explanations are in the source preview. See the <a href="changelog.html">release notes</a> before installing the earlier beta.</p>
+    <p class="kicker">Android beta · 0.1.0</p>
+    <h1 id="apk-title">Get Sakhi.</h1>
+    <p>For ARM64 phones running Android 8.0 or later.</p>
+    <p>This beta has the earlier interface. The <a href="index.html#app">new design</a> is in review.</p>
+    <a class="btn btn-primary" href="Sakhi-release-arm64.apk" download="Sakhi-release-arm64.apk">Download APK · 42.6 MiB</a>
+    <p class="small"><a href="Sakhi-release-arm64.apk.sha256">Verify SHA-256</a> · <a href="changelog.html">Release notes</a></p>
+    <details>
+      <summary>Before you install</summary>
+      <p>This is a direct download, outside Google Play. Keep a backup of any important records before testing. A public iOS version is not available yet.</p>
+    </details>
+    <details>
+      <summary>What works offline?</summary>
+      <p>Personal tracking needs no account or internet. Sharing a summary requires both phones on the same local network.</p>
+    </details>
   </section>
 </main>
 

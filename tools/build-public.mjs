@@ -33,7 +33,7 @@ export async function buildPublic(out) {
   ]) {
     const template = await readFile(join(web, path), 'utf8');
     await writeFile(join(out, path), template
-      .replace('<!--site-header-->', path === 'index.html' ? header.replaceAll('index.html#', '#') : header)
+      .replace('<!--site-header-->', path === 'index.html' ? header.replaceAll('index.html#', '#').replace('data-nav="solid"','data-nav="overlay"') : header)
       .replace('<!--site-footer-->', footer)
       .replaceAll('https://your-domain', siteOrigin()));
   }
@@ -43,7 +43,7 @@ export async function buildPublic(out) {
     await cp(join(releases, path), join(out, path));
   }
   for (const path of [
-    'site.css', 'home.css', 'theme.js', 'tour.js',
+    'site.css', 'nav.css', 'home.css', 'theme.js', 'tour.js',
     'sakhi-story.js', 'vendor/three.min.js',
     'assets/motion/design/app-icon-rounded.png', 'assets/motion/design/app-icon-1024.png',
   ]) {

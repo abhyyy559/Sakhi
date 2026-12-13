@@ -5,6 +5,8 @@ import 'package:sakhi/core/theme/phase_colors.dart';
 import 'package:sakhi/core/theme/sakhi_design.dart';
 import 'package:sakhi/core/theme/sakhi_redesign.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
+import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
+import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
 import 'package:sakhi/features/cycle_tracking/domain/phase_hormone_content.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/home_providers.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/widgets/sakhi_nav_bar.dart';
@@ -61,158 +63,184 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
   @override
   Widget build(BuildContext context) {
     final current = ref.watch(currentPhaseProvider);
+    final explorer =
+        ref.watch(userRoleStateProvider).value == UserRole.explorer;
     final phase =
         _choice ?? widget.initialPhase ?? current ?? CyclePhase.menstrual;
     final guide = _guides[phase]!;
     final content = kPhaseHormoneContent[phase]!;
-    return Scaffold(
-      bottomNavigationBar: const SakhiNavBar(currentIndex: 4),
-      body: SafeArea(
-        child: ListView(
-          key: const PageStorageKey('guides'),
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 36),
-          children: [
-            const SakhiDisplay('Learn', size: 38),
-            const SizedBox(height: 8),
-            const Text('Four short guides to what can change during a cycle.'),
-            const SizedBox(height: 20),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                for (final p in CyclePhase.values)
-                  ChoiceChip(
-                    avatar: CircleAvatar(backgroundColor: p.color, radius: 6),
-                    showCheckmark: false,
-                    selected: p == phase,
-                    label: Text(p.displayName),
-                    selectedColor: Color.alphaBlend(
-                      p.color.withValues(alpha: .32),
-                      SakhiColors.card,
-                    ),
-                    labelStyle: TextStyle(
-                      fontFamily: 'Inter',
-                      color: SakhiColors.text,
-                      fontWeight: p == phase
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                    ),
-                    side: BorderSide(
-                      color: p == phase ? p.color : Redesign.hairline,
-                    ),
-                    onSelected: (_) => setState(() => _choice = p),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            AnimatedContainer(
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 260),
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Color.alphaBlend(
-                  phase.color.withValues(alpha: .18),
-                  SakhiColors.card,
+    return PopScope(
+      canPop: explorer,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !explorer) context.go('/home');
+      },
+      child: Scaffold(
+        bottomNavigationBar: explorer
+            ? const SakhiNavBar(currentIndex: 4)
+            : null,
+        appBar: explorer
+            ? null
+            : AppBar(
+                leading: IconButton(
+                  tooltip: 'Back to Today',
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  onPressed: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/home');
+                    }
+                  },
                 ),
-                borderRadius: BorderRadius.circular(26),
+                title: const SakhiDisplay('Learn', size: 30),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        body: SafeArea(
+          child: ListView(
+            key: const PageStorageKey('guides'),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 36),
+            children: [
+              if (explorer) ...[
+                const SakhiDisplay('Learn', size: 38),
+                const SizedBox(height: 20),
+              ],
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: SakhiLabel(
-                          phase == current
-                              ? 'Your estimated phase'
-                              : 'Phase guide',
-                        ),
+                  for (final p in CyclePhase.values)
+                    ChoiceChip(
+                      avatar: CircleAvatar(backgroundColor: p.color, radius: 6),
+                      showCheckmark: false,
+                      selected: p == phase,
+                      label: Text(p.displayName),
+                      selectedColor: Color.alphaBlend(
+                        p.color.withValues(alpha: .32),
+                        SakhiColors.card,
                       ),
-                      CircleAvatar(
-                        radius: 26,
-                        backgroundColor: phase.color,
-                        foregroundColor: const Color(0xff301f29),
-                        child: Icon(guide.icon, size: 27),
+                      labelStyle: TextStyle(
+                        fontFamily: 'Inter',
+                        color: SakhiColors.text,
+                        fontWeight: p == phase
+                            ? FontWeight.bold
+                            : FontWeight.normal,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Semantics(
-                    liveRegion: true,
-                    child: SakhiDisplay(guide.title, size: 28),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(guide.body),
-                  _Paragraph('Typical hormone changes', content.whatsHappening),
-                  _Paragraph(
-                    'What you might notice',
-                    content.notices
-                        .firstWhere(
-                          (n) => n.grade == EvidenceGrade.commonlyReported,
-                          orElse: () => content.notices.first,
-                        )
-                        .text,
-                  ),
-                  _Paragraph('Try this', guide.idea),
-                  const _Paragraph(
-                    'When to seek care',
-                    'If symptoms disrupt daily activities or bleeding changes, discuss them with a clinician.',
-                  ),
-                  const SizedBox(height: 14),
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.show_chart),
-                    label: const Text('Explore hormone curves'),
-                    onPressed: () =>
-                        context.push('/hormones?phase=${phase.name}'),
-                  ),
+                      side: BorderSide(
+                        color: p == phase ? p.color : Redesign.hairline,
+                      ),
+                      onSelected: (_) => setState(() => _choice = p),
+                    ),
                 ],
               ),
-            ),
-            const SizedBox(height: 24),
-            const SakhiDisplay('Common questions', size: 26),
-            const _Reading(
-              title: 'What is PCOS?',
-              text: 'Polycystic ovary syndrome is a hormonal condition. Irregular periods and acne can have many causes. Your log can help a clinician understand changes, but an app cannot diagnose PCOS.',
-              source: 'WHO',
-              url: 'https://www.who.int/news-room/fact-sheets/detail/polycystic-ovary-syndrome',
-            ),
-            const _Reading(
-              title: 'When should I ask about period pain?',
-              text: 'Dysmenorrhea means pain during a period. If pain stops you doing everyday activities, talk with a clinician. Seek urgent medical help if pain is severe or worse than usual and pain relief has not helped.',
-              source: 'NHS',
-              url: 'https://www.nhs.uk/symptoms/period-pain/',
-            ),
-            const _Reading(
-              title: 'Does every cycle last 28 days?',
-              text: 'No. Cycle length varies. The charts use a 28-day example to explain a typical sequence. Your own records can follow a different rhythm.',
-              source: 'NHS',
-              url: 'https://www.nhs.uk/conditions/periods/fertility-in-the-menstrual-cycle/',
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'These are typical patterns, not measured hormone levels or medical advice.',
-            ),
-          ],
+              const SizedBox(height: 16),
+              AnimatedContainer(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 260),
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Color.alphaBlend(
+                    phase.color.withValues(alpha: .18),
+                    SakhiColors.card,
+                  ),
+                  borderRadius: BorderRadius.circular(26),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SakhiLabel(
+                            phase == current
+                                ? 'Your estimated phase'
+                                : 'Phase guide',
+                          ),
+                        ),
+                        CircleAvatar(
+                          radius: 26,
+                          backgroundColor: phase.color,
+                          foregroundColor: const Color(0xff301f29),
+                          child: Icon(guide.icon, size: 27),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Semantics(
+                      liveRegion: true,
+                      child: SakhiDisplay(guide.title, size: 28),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(guide.body),
+                    const SizedBox(height: 12),
+                    _More('Hormone changes', content.whatsHappening, phase),
+                    _More(
+                      'What you might notice',
+                      content.notices
+                          .firstWhere(
+                            (n) => n.grade == EvidenceGrade.commonlyReported,
+                            orElse: () => content.notices.first,
+                          )
+                          .text,
+                      phase,
+                    ),
+                    _More('Try this', guide.idea, phase),
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.show_chart),
+                      label: const Text('Explore hormone curves'),
+                      onPressed: () =>
+                          context.push('/hormones?phase=${phase.name}'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              const SakhiDisplay('Common questions', size: 26),
+              const _Reading(
+                title: 'What is PCOS?',
+                text: 'Polycystic ovary syndrome is a hormonal condition. Irregular periods and acne can have many causes. Your log can help a clinician understand changes, but an app cannot diagnose PCOS.',
+                source: 'WHO',
+                url: 'https://www.who.int/news-room/fact-sheets/detail/polycystic-ovary-syndrome',
+              ),
+              const _Reading(
+                title: 'When should I ask about period pain?',
+                text: 'Dysmenorrhea means pain during a period. If pain stops you doing everyday activities, talk with a clinician. Seek urgent medical help if pain is severe or worse than usual and pain relief has not helped.',
+                source: 'NHS',
+                url: 'https://www.nhs.uk/symptoms/period-pain/',
+              ),
+              const _Reading(
+                title: 'Does every cycle last 28 days?',
+                text: 'No. Cycle length varies. The charts use a 28-day example to explain a typical sequence. Your own records can follow a different rhythm.',
+                source: 'NHS',
+                url: 'https://www.nhs.uk/conditions/periods/fertility-in-the-menstrual-cycle/',
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'These are examples. If symptoms disrupt daily life or bleeding changes, speak to a clinician.',
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _Paragraph extends StatelessWidget {
-  const _Paragraph(this.title, this.body);
+class _More extends StatelessWidget {
+  const _More(this.title, this.body, this.phase);
   final String title, body;
+  final CyclePhase phase;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 16),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(body),
-      ],
+  Widget build(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    child: ExpansionTile(
+      key: PageStorageKey('guide-${phase.name}-$title'),
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(bottom: 12),
+      title: Text(title),
+      expandedAlignment: Alignment.centerLeft,
+      children: [Text(body)],
     ),
   );
 }

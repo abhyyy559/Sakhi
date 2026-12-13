@@ -8,13 +8,12 @@ import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_p
 /// Shared bottom navigation, role-aware.
 ///
 /// Tabs per role:
-/// - tracker: Today · Calendar · Log · Insights · Learn · Partner (indices 0–5)
+/// - tracker: Today · Calendar · Log · Insights · Partner (indices 0–4)
 /// - explorer: Today · Calendar · Log · Insights · Learn (indices 0–4, no Partner tab)
 /// - supporter: Partner · Settings (indices 0–1)
 ///
-/// Screens pass their own index; tapping navigates via go_router. Tracker
-/// and explorer share the first five indices, so existing tab screens need
-/// no changes when the explorer role hides the Partner tab.
+/// Trackers reach Learn through the cycle dial and the book in the header.
+/// Explorers use that fifth slot for Learn instead of partner sharing.
 class SakhiNavBar extends ConsumerWidget {
   const SakhiNavBar({super.key, required this.currentIndex});
 
@@ -111,13 +110,6 @@ List<_NavTab> _tabsFor(UserRole role) {
       // Full tracker, no partner prompts: the Partner tab is hidden.
       return const [_homeTab, _calendarTab, _logTab, _insightsTab, _learnTab];
     case UserRole.tracker:
-      return const [
-        _homeTab,
-        _calendarTab,
-        _logTab,
-        _insightsTab,
-        _learnTab,
-        _partnerTab,
-      ];
+      return const [_homeTab, _calendarTab, _logTab, _insightsTab, _partnerTab];
   }
 }
