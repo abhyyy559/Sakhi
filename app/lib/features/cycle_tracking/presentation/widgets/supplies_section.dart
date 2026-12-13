@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:sakhi/core/theme/sakhi_design.dart';
@@ -98,15 +99,23 @@ const List<SuppliesLink> kSuppliesLinks = [
 /// Required honesty copy, shown verbatim next to the links.
 const String kSuppliesPrivacyLine =
     'Shop links open in your browser or the retailer\u2019s app. '
-    'Nothing about your cycle ever leaves Sakhi \u2014 these are plain links, '
-    'we earn nothing from them.';
+    'These links contain no cycle data or affiliate codes. We earn nothing from them.';
 
 /// Opens [link] in the external browser / retailer app.
 ///
 /// Always [LaunchMode.externalApplication]: Sakhi never renders a shop inside
 /// a WebView and never touches checkout, carts, payments, or addresses.
-Future<bool> openSuppliesLink(SuppliesLink link) {
-  return launchUrl(Uri.parse(link.url), mode: LaunchMode.externalApplication);
+Future<bool> openSuppliesLink(SuppliesLink link) async {
+  try {
+    return await launchUrl(
+      Uri.parse(link.url),
+      mode: LaunchMode.externalApplication,
+    );
+  } on PlatformException {
+    return false;
+  } on MissingPluginException {
+    return false;
+  }
 }
 
 /// Small, non-pushy "Need supplies?" card for the Insights screen.

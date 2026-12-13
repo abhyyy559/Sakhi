@@ -19,7 +19,8 @@ class PartnerFrame {
   final List<int> payload;
 
   @override
-  String toString() => 'PartnerFrame(type: $type, payload: ${payload.length} B)';
+  String toString() =>
+      'PartnerFrame(type: $type, payload: ${payload.length} B)';
 }
 
 /// Largest legal payload (1 MiB). A larger length prefix is refused rather
@@ -58,9 +59,8 @@ class PartnerFrameDecoder {
   Future<PartnerFrame> nextFrame() async {
     final header = await _readBytes(5);
     final type = header[0];
-    final length = ByteData.sublistView(
-      Uint8List.fromList(header.sublist(1)),
-    ).getUint32(0, Endian.big);
+    final length = ByteData.sublistView(Uint8List.fromList(header.sublist(1)))
+        .getUint32(0, Endian.big);
     if (length > maxFrameBytes) {
       throw const FormatException('Frame too large — refusing');
     }

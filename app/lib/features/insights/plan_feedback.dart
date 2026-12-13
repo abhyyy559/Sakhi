@@ -31,10 +31,7 @@ class PlanFeedback {
     );
   }
 
-  Map<String, Object?> toJson() => {
-    'saved': saved,
-    'dismissed': dismissed,
-  };
+  Map<String, Object?> toJson() => {'saved': saved, 'dismissed': dismissed};
 
   static PlanFeedback fromJson(Map<String, Object?> json) {
     Map<String, int> read(String key) {
@@ -53,10 +50,11 @@ class PlanFeedback {
 
 class PlanFeedbackNotifier extends Notifier<PlanFeedback> {
   static const _key = 'sakhi_plan_feedback_v1';
+  late Future<void> _loaded;
 
   @override
   PlanFeedback build() {
-    _load();
+    _loaded = _load();
     return const PlanFeedback();
   }
 
@@ -64,7 +62,7 @@ class PlanFeedbackNotifier extends Notifier<PlanFeedback> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_key);
-      if (raw == null || raw.isEmpty) return;
+      if (!ref.mounted || raw == null || raw.isEmpty) return;
       final decoded = jsonDecode(raw);
       if (decoded is Map<String, Object?>) {
         state = PlanFeedback.fromJson(decoded);
@@ -79,13 +77,15 @@ class PlanFeedbackNotifier extends Notifier<PlanFeedback> {
   Future<void> _persist() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_key, jsonEncode(state.toJson()));
+      if (ref.mounted) await prefs.setString(_key, jsonEncode(state.toJson()));
     } catch (_) {
       // Best effort; the in-memory ranking still updates this session.
     }
   }
 
   Future<void> toggleSaved(String id) async {
+    await _loaded;
+    if (!ref.mounted) return;
     final next = Map<String, int>.from(state.saved);
     if (next.containsKey(id)) {
       next.remove(id);
@@ -99,6 +99,8 @@ class PlanFeedbackNotifier extends Notifier<PlanFeedback> {
   }
 
   Future<void> dismiss(String id) async {
+    await _loaded;
+    if (!ref.mounted) return;
     final next = Map<String, int>.from(state.dismissed);
     next[id] = (next[id] ?? 0) + 1;
     final saved = Map<String, int>.from(state.saved)..remove(id);
@@ -107,6 +109,8 @@ class PlanFeedbackNotifier extends Notifier<PlanFeedback> {
   }
 
   Future<void> clear() async {
+    await _loaded;
+    if (!ref.mounted) return;
     state = const PlanFeedback();
     try {
       final prefs = await SharedPreferences.getInstance();

@@ -4,7 +4,6 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -22,8 +21,7 @@ import 'package:sakhi/features/cycle_tracking/domain/irregularity_flags.dart';
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/age_range_provider.dart';
 import 'package:sakhi/features/cycle_tracking/presentation/providers/user_role_provider.dart';
-import 'package:sakhi/features/partner_mode/presentation/providers/partner_providers.dart';
-import 'package:sakhi/features/health_connect/data/health_connect_gateway.dart';
+import 'package:sakhi/features/health_connect/presentation/providers/health_connect_providers.dart';
 import 'package:sakhi/features/health_connect/data/repositories/health_connect_repository.dart';
 import 'package:sakhi/motion/motion.dart';
 
@@ -134,9 +132,8 @@ Widget _secondaryButton(String label, VoidCallback onPressed) => TextButton(
 /// tracker, read-only supporter mode, or explorer. The identity question
 /// ("How do you identify?") is stored on-device only and never routes.
 ///
-/// The permissions page asks for the one runtime permission Sakhi needs
-/// (notifications, for cycle reminders). Location, camera, contacts and
-/// storage are never requested — nothing in the app needs them.
+/// Trackers and explorers may opt into local reminders and, on supported
+/// Android devices, activity imports. Supporters skip those tracker prompts.
 ///
 /// Completing (or skipping) marks onboarding done via
 /// [onboardingStateProvider] and routes to /home (or /partner for
@@ -151,7 +148,7 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _pageController = PageController();
   int _page = 0;
-  DateTime _lastPeriodStart = today();
+  DateTime? _lastPeriodStart;
   bool _saving = false;
 
   /// Optional age range, answered on the last page. Stored on-device only
@@ -178,31 +175,38 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     try {
       // Supporters never create cycles: they have no date page.
       final role = _role ?? UserRole.tracker;
-      if (saveCycle && role != UserRole.supporter) {
+      final start = _lastPeriodStart;
+      if (saveCycle && start != null && role != UserRole.supporter) {
+        final repository = ref.read(cycleRepositoryProvider);
         try {
-          await ref
-              .read(cycleRepositoryProvider)
-              .addCycle(startDate: _lastPeriodStart);
+          await repository.addCycle(startDate: start);
         } on CycleLogException {
-          // The chosen date falls within one period of an existing log (only
-          // possible when onboarding runs over existing data). Keep the
-          // existing record rather than blocking setup.
+          // A retry after a preference-write failure can encounter the
+          // exact first period it already saved. A different date conflict
+          // must be surfaced instead of silently losing the chosen date.
+          final cycles = await repository.getCycles();
+          if (!cycles.any((cycle) => isSameDay(cycle.startDate, start))) {
+            rethrow;
+          }
         }
       }
       await saveAgeRange(_ageRange);
+      if (!mounted) return;
+      ref.invalidate(ageRangeProvider);
       final roleState = ref.read(userRoleStateProvider.notifier);
       await roleState.setRole(role);
       await roleState.saveIdentity(_identity);
-      // Awaited: the router redirect listens to this state, and navigating
-      // before the flag commits makes the redirect bounce back to
-      // onboarding for a frame.
-      await ref.read(onboardingStateProvider.notifier).complete();
       if (!mounted) return;
-      // The four-phase ring celebrates setup finishing; never blocks the
-      // route (in debug/tests this resolves immediately).
-      await SakhiRewards.play(context, Reward.allSet);
+      // Completing the flag releases the router's original deep link.
+      // A second context.go here would replace it with the default home.
+      await ref.read(onboardingStateProvider.notifier).complete();
+    } catch (error) {
       if (mounted) {
-        context.go(role == UserRole.supporter ? '/partner' : '/home');
+        final message = error is CycleLogException
+            ? error.message
+            : 'Could not finish setup. Your choices are still here. Try again.';
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -216,10 +220,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         context,
         Reward.pageTear,
         midpointMs: 180,
-        onMidpoint: () => _pageController.nextPage(
-          duration: SakhiMotion.page,
-          curve: SakhiMotion.signature,
-        ),
+        onMidpoint: () {
+          if (!mounted || !_pageController.hasClients) return;
+          if (MediaQuery.disableAnimationsOf(context)) {
+            _pageController.jumpToPage(_page + 1);
+          } else {
+            _pageController.nextPage(
+              duration: SakhiMotion.page,
+              curve: SakhiMotion.signature,
+            );
+          }
+        },
       ),
     );
   }
@@ -227,10 +238,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final dark = _page == 0;
+    final steps = _role == UserRole.supporter ? 4 : 5;
     // Page 0 is a cinematic black cover even in light mode, so the status bar
     // must follow the *page*, not the app theme. A transparent AppBar would
     // otherwise infer a dark surface and leave white icons on the cream steps.
-    final overlay = dark
+    final darkSurface = dark || Theme.of(context).brightness == Brightness.dark;
+    final overlay = darkSurface
         ? const SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
             statusBarIconBrightness: Brightness.light,
@@ -252,7 +265,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           systemOverlayStyle: overlay,
-          foregroundColor: dark ? Redesign.paper : Redesign.ink,
+          foregroundColor: dark ? Colors.white : Redesign.ink,
         ),
         body: SafeArea(
           child: Column(
@@ -280,7 +293,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: LinearProgressIndicator(
-                          value: (_page / 5).clamp(0.0, 1.0),
+                          value: (_page / steps).clamp(0.0, 1.0),
                           minHeight: 5,
                           backgroundColor: Redesign.hairline,
                           color: Redesign.rose,
@@ -288,7 +301,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       ),
                       const SizedBox(width: 12),
                       Text(
-                        'Step $_page of 5',
+                        'Step $_page of $steps',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -316,7 +329,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       onNext: _nextPage,
                     ),
                     _PrivacyPage(onNext: _nextPage),
-                    _PermissionsPage(onNext: _nextPage),
+                    if (_role != UserRole.supporter)
+                      _PermissionsPage(onNext: _nextPage),
                     // Supporters never see cycle creation: their last page
                     // is a welcome screen, not the date picker.
                     if (_role == UserRole.supporter)
@@ -333,7 +347,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         onPickDate: () async {
                           final picked = await showDatePicker(
                             context: context,
-                            initialDate: _lastPeriodStart,
+                            initialDate: _lastPeriodStart ?? today(),
                             firstDate: today().subtract(
                               const Duration(days: 90),
                             ),
@@ -364,17 +378,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               );
                             },
                           );
-                          if (picked != null) {
+                          if (picked != null && mounted) {
                             setState(() => _lastPeriodStart = dateOnly(picked));
                           }
                         },
                         onStart: () => _finish(saveCycle: true),
+                        onSkip: () => _finish(saveCycle: false),
                       ),
                   ],
                 ),
               ),
               if (!dark) ...[
-                _ProgressBars(count: 6, active: _page),
+                _ProgressBars(count: steps + 1, active: _page),
                 const SizedBox(height: 20),
               ],
             ],
@@ -493,8 +508,8 @@ class _WelcomePage extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Text(
-            'No account, no cloud sync, no analytics. '
-            'Your data stays on this phone.',
+            'Track without an account, cloud sync or analytics. '
+            'You choose what to export or share.',
             style: _bodyText(Theme.of(context))
                 .copyWith(color: const Color(0xFFB9B1AB), fontSize: 17),
           ),
@@ -503,8 +518,8 @@ class _WelcomePage extends StatelessWidget {
             _primaryButton(
               'Get started',
               onNext,
-              color: Redesign.paper,
-              textColor: Redesign.ink,
+              color: const Color(0xFFFDF7F4),
+              textColor: const Color(0xFF0F172A),
             ),
           ),
         ],
@@ -829,12 +844,13 @@ class _PrivacyPage extends StatelessWidget {
           const _PrivacyRow(
             icon: Icons.person_off_outlined,
             title: 'No account',
-            text: 'Nothing ties your logs to an identity.',
+            text: 'Use the tracker without signing in or giving us your name.',
           ),
           const _PrivacyRow(
             icon: Icons.cloud_off_outlined,
             title: 'No cloud',
-            text: 'Your data stays in this app, on this device.',
+            text:
+                'Logs stay on your phone unless you choose to export or share.',
           ),
           const _PrivacyRow(
             icon: Icons.visibility_off_outlined,
@@ -892,10 +908,7 @@ class _PrivacyRow extends StatelessWidget {
           Container(
             width: 46,
             height: 46,
-            decoration: BoxDecoration(
-              color: _roseTint,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: _roseTint, shape: BoxShape.circle),
             child: Icon(icon, color: Redesign.rose, size: 22),
           ),
           const SizedBox(width: 16),
@@ -947,21 +960,37 @@ class _PermissionsPage extends ConsumerStatefulWidget {
   ConsumerState<_PermissionsPage> createState() => _PermissionsPageState();
 }
 
-class _PermissionsPageState extends ConsumerState<_PermissionsPage> {
+class _PermissionsPageState extends ConsumerState<_PermissionsPage>
+    with WidgetsBindingObserver {
   PermissionStatus? _status;
   bool _requesting = false;
+  bool _asked = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _refreshStatus();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_requesting && state == AppLifecycleState.resumed) _refreshStatus();
   }
 
   /// Wrapped in try/catch: in widget tests there is no platform
   /// implementation, and the page must still render its initial state.
   Future<void> _refreshStatus() async {
     try {
-      final status = await Permission.notification.status;
+      final status = await ref
+          .read(notificationServiceProvider)
+          .permissionStatus();
       if (mounted) setState(() => _status = status);
     } catch (_) {
       // Leave _status null → shows the initial "enable" state.
@@ -969,26 +998,19 @@ class _PermissionsPageState extends ConsumerState<_PermissionsPage> {
   }
 
   Future<void> _request() async {
-    setState(() => _requesting = true);
+    setState(() {
+      _asked = true;
+      _requesting = true;
+    });
     try {
-      final status = await Permission.notification.request();
+      final status = await ref
+          .read(notificationServiceProvider)
+          .requestPermission();
       if (!mounted) return;
       setState(() => _status = status);
       if (status.isGranted) {
-        // Permission just granted: schedule reminders immediately from
-        // whatever cycle data exists (the sync provider keeps them fresh
-        // afterwards). Never blocks onboarding on failure.
-        try {
-          final service = ref.read(notificationServiceProvider);
-          await service.init();
-          await service.refreshReminders([
-            ...ref.read(cycleRemindersProvider),
-            ...ref.read(partnerExpiryRemindersProvider),
-          ]);
-        } catch (_) {}
-        // Brief confirmation beat, then continue to the date page.
-        await Future.delayed(const Duration(milliseconds: 900));
-        if (mounted) widget.onNext();
+        ref.invalidate(notificationSyncProvider);
+        widget.onNext();
       }
     } catch (_) {
       // Stay on the initial state; the user can skip or try again.
@@ -1002,7 +1024,7 @@ class _PermissionsPageState extends ConsumerState<_PermissionsPage> {
     final theme = Theme.of(context);
     final granted = _status?.isGranted ?? false;
     final permanentlyDenied = _status?.isPermanentlyDenied ?? false;
-    final denied = _status != null && !granted && !permanentlyDenied;
+    final denied = _asked && _status != null && !granted && !permanentlyDenied;
 
     return _pageShell(
       Column(
@@ -1024,8 +1046,7 @@ class _PermissionsPageState extends ConsumerState<_PermissionsPage> {
           const SizedBox(height: 12),
           Text(
             granted
-                ? 'Sakhi will nudge you at the right moments — '
-                      'everything still stays on this device.'
+                ? 'Sakhi schedules these reminders on your phone.'
                 : permanentlyDenied
                 ? 'Turn them on for Sakhi in your phone\u2019s '
                       'Settings. You can carry on without them.'
@@ -1192,14 +1213,10 @@ class _HealthConnectOptInState extends ConsumerState<_HealthConnectOptIn> {
     setState(() => _requesting = true);
     try {
       final repo = ref.read(healthConnectRepositoryProvider);
-      var anyGranted = false;
-      // Per-type asks: the user can grant some and skip others — partial
-      // grants are normal and fully supported.
-      for (final type in HealthConnectDataType.values) {
-        if (await repo.connectType(type)) anyGranted = true;
-        if (!mounted) return;
-      }
-      if (mounted) setState(() => _connected = anyGranted);
+      final anyGranted = await repo.connectAll();
+      if (!mounted) return;
+      ref.invalidate(healthConnectDayContextProvider);
+      setState(() => _connected = anyGranted);
     } catch (_) {
       // Stay on the initial state; Settings offers this again later.
     } finally {
@@ -1240,7 +1257,7 @@ class _HealthConnectOptInState extends ConsumerState<_HealthConnectOptIn> {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           : const Icon(Icons.health_and_safety_outlined, size: 18),
-      label: const Text('Connect activity data (optional)'),
+      label: const Text('Connect steps, sleep, water and workouts (optional)'),
     );
   }
 }
@@ -1253,14 +1270,16 @@ class _DatePage extends StatelessWidget {
     required this.onAgeRangeChanged,
     required this.onPickDate,
     required this.onStart,
+    required this.onSkip,
   });
 
-  final DateTime selected;
+  final DateTime? selected;
   final bool saving;
   final AgeRange? ageRange;
   final ValueChanged<AgeRange?> onAgeRangeChanged;
   final VoidCallback onPickDate;
   final VoidCallback onStart;
+  final VoidCallback onSkip;
 
   @override
   Widget build(BuildContext context) {
@@ -1296,7 +1315,9 @@ class _DatePage extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          DateFormat('EEE, d MMMM').format(selected),
+                          selected == null
+                              ? 'Choose a date'
+                              : DateFormat('EEE, d MMMM').format(selected!),
                           style: _display(26),
                         ),
                       ],
@@ -1318,10 +1339,19 @@ class _DatePage extends StatelessWidget {
           _AgeRangeCard(selected: ageRange, onChanged: onAgeRangeChanged),
           const Spacer(),
           _actionArea(
-            _primaryButton(
-              'Begin tracking',
-              saving ? null : onStart,
-              loading: saving,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _primaryButton(
+                  'Begin tracking',
+                  saving || selected == null ? null : onStart,
+                  loading: saving,
+                ),
+                TextButton(
+                  onPressed: saving ? null : onSkip,
+                  child: const Text('Skip for now'),
+                ),
+              ],
             ),
           ),
         ],

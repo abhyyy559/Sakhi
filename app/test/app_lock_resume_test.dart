@@ -63,10 +63,7 @@ void main() {
     });
 
     test('a sub-second lifecycle blip does not lock', () {
-      expect(
-        relock(away: const Duration(milliseconds: 300)),
-        isFalse,
-      );
+      expect(relock(away: const Duration(milliseconds: 300)), isFalse);
     });
 
     test('inactive-only (no paused) never locks', () {

@@ -1,97 +1,55 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/domain/reminder_schedule.dart';
 
-/// On-device notification scheduling for Sakhi's cycle reminders.
-///
-/// Everything stays on the phone: predictions are computed locally (see
-/// `reminder_schedule.dart`) and the OS fires the notifications. No network,
-/// no account, no analytics — and no extra permissions beyond the
-/// notification permission itself (scheduling is intentionally inexact, so
-/// `SCHEDULE_EXACT_ALARM` is never requested).
+/// Reconciles the local OS schedule with the user's current reminders.
 class NotificationService {
   NotificationService([FlutterLocalNotificationsPlugin? plugin])
     : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   final FlutterLocalNotificationsPlugin _plugin;
   bool _initialized = false;
-
-  /// Serializes every plugin mutation (refresh / cancel). Without this,
-  /// a log-save's `cancelTodaysLogNudges` can interleave with the sync
-  /// provider's `refreshReminders` (cancelAll + reschedule loop) and the
-  /// cancelled nudge gets resurrected — or vice versa.
   Future<void> _mutex = Future.value();
+  DateTime? _suppressedDay;
+
+  static const _channelId = 'sakhi_reminders';
+  static const _channelName = 'Sakhi reminders';
+  static const _suppressedDayKey = 'sakhi_suppressed_nudge_day';
+  static const _legacyIdsKey = 'sakhi_suppressed_nudge_ids';
 
   Future<void> _serialized(Future<void> Function() op) {
     final run = _mutex.then((_) => op());
-    // Keep the chain alive even if one operation throws.
     _mutex = run.catchError((_) {});
     return run;
   }
 
-  /// Reminders from the last successful [refreshReminders]; used to cancel
-  /// e.g. today's log nudge once the user has logged.
-  List<ScheduledReminder> _lastScheduled = const [];
-
-  /// Ids of log nudges cancelled because the user already checked in, with
-  /// the day they belong to. A later [refreshReminders] must not resurrect
-  /// them: saving a log re-fires the sync provider, which would otherwise
-  /// re-schedule today's nudge right after it was cancelled.
-  final Set<int> _suppressedNudgeIds = {};
-  DateTime? _suppressedNudgeDay;
-
-  static const _channelId = 'sakhi_reminders';
-  static const _channelName = 'Cycle reminders';
-  static const _suppressedDayKey = 'sakhi_suppressed_nudge_day';
-  static const _suppressedIdsKey = 'sakhi_suppressed_nudge_ids';
-
-  /// Prepares the plugin and the Android notification channel. Idempotent.
-  Future<void> init() async {
+  /// Never requests permission. Onboarding owns the opt-in prompt.
+  Future<void> init() => _serialized(() async {
     if (_initialized) return;
     tzdata.initializeTimeZones();
-    try {
-      tz.setLocalLocation(
-        tz.getLocation((await FlutterTimezone.getLocalTimezone()).identifier),
-      );
-    } catch (_) {
-      // tz.local's default is often UTC, which would silently shift every
-      // reminder by hours. Derive a fixed-offset zone from the platform's
-      // current zone instead (DST transitions are unavailable, but the
-      // wall-clock hour is right — far better than a silent wrong hour).
-      final offset = DateTime.now().timeZoneOffset;
-      tz.setLocalLocation(
-        tz.Location('SakhiLocal', const [], const [], [
-          tz.TimeZone(
-            offset.inMilliseconds,
-            isDst: false,
-            abbreviation: 'LOCAL',
-          ),
-        ]),
-      );
-    }
-    const settings = InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-      iOS: DarwinInitializationSettings(),
-      macOS: DarwinInitializationSettings(),
+    const darwin = DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
     );
-    await _plugin.initialize(settings);
-    // Restore "already checked in" suppression across restarts so a morning
-    // log cannot resurrect its nudge after a relaunch.
+    await _plugin.initialize(
+      const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        iOS: darwin,
+        macOS: darwin,
+      ),
+    );
     final prefs = await SharedPreferences.getInstance();
-    final savedDay = prefs.getString(_suppressedDayKey);
-    if (savedDay != null) {
-      _suppressedNudgeDay = DateTime.tryParse(savedDay);
-      _suppressedNudgeIds.addAll(
-        (prefs.getStringList(_suppressedIdsKey) ?? const <String>[])
-            .map(int.tryParse)
-            .whereType<int>(),
-      );
-    }
+    _suppressedDay = DateTime.tryParse(
+      prefs.getString(_suppressedDayKey) ?? '',
+    );
     await _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -100,110 +58,121 @@ class NotificationService {
           const AndroidNotificationChannel(
             _channelId,
             _channelName,
-            description: 'Gentle on-device reminders for your cycle.',
+            description: 'Reminders you enabled on this device.',
             importance: Importance.defaultImportance,
           ),
         );
     _initialized = true;
+  });
+
+  Future<PermissionStatus> permissionStatus() async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) {
+      return Permission.notification.status;
+    }
+    final ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    final status = await ios?.checkPermissions();
+    return status != null && (status.isEnabled || status.isProvisionalEnabled)
+        ? PermissionStatus.granted
+        : PermissionStatus.denied;
   }
 
-  /// Replaces every scheduled reminder with [reminders].
-  ///
-  /// Silently does nothing when the notification permission isn't granted —
-  /// the permission page owns asking, this service never nags. Nudges the
-  /// user already satisfied today (see [cancelTodaysLogNudges]) are skipped
-  /// so a refresh can't resurrect them.
-  Future<void> refreshReminders(List<ScheduledReminder> reminders) {
-    return _serialized(() async {
-      if (!_initialized) return;
-      try {
-        if (!await Permission.notification.isGranted) return;
-      } catch (_) {
-        // No platform implementation (e.g. widget tests): stay quiet.
-        return;
-      }
-      final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
-      if (_suppressedNudgeDay != null && _suppressedNudgeDay != today) {
-        _suppressedNudgeIds.clear();
-        _suppressedNudgeDay = null;
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.remove(_suppressedDayKey);
-        await prefs.remove(_suppressedIdsKey);
-      }
-      // Cancel only IDs this service previously scheduled. A global
-      // cancelAll() destroys notification kinds that are not in this
-      // particular list — onboarding, for example, refreshes with cycle
-      // reminders only, which would wipe partner-expiry reminders.
-      for (final previous in _lastScheduled) {
-        await _plugin.cancel(previous.id);
-      }
-      final effective = reminders
-          .where((r) => !_suppressedNudgeIds.contains(r.id))
-          .toList();
-      for (final reminder in effective) {
-        await _plugin.zonedSchedule(
-          reminder.id,
-          reminder.title,
-          reminder.body,
-          tz.TZDateTime.from(reminder.dateTime, tz.local),
-          const NotificationDetails(
-            android: AndroidNotificationDetails(
-              _channelId,
-              _channelName,
-              importance: Importance.defaultImportance,
-              priority: Priority.defaultPriority,
-            ),
-          ),
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        );
-      }
-      _lastScheduled = List.unmodifiable(effective);
-    });
+  Future<PermissionStatus> requestPermission() async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) {
+      return Permission.notification.request();
+    }
+    final ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    final granted = await ios?.requestPermissions(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
+    return granted == true
+        ? PermissionStatus.granted
+        : PermissionStatus.permanentlyDenied;
   }
 
-  /// Cancels log nudges scheduled for today — the user already checked in.
-  Future<void> cancelTodaysLogNudges(DateTime now) {
-    return _serialized(() async {
-      if (!_initialized) return;
-      final today = DateTime(now.year, now.month, now.day);
-      for (final reminder in _lastScheduled) {
-        final day = DateTime(
-          reminder.dateTime.year,
-          reminder.dateTime.month,
-          reminder.dateTime.day,
-        );
-        // Only log nudges. Partner-expiry reminders use ID 300, which also
-        // satisfies ">= 200" but must never be suppressed by a check-in.
-        if (reminder.id >= ReminderIds.logNudgeBase &&
-            reminder.id < ReminderIds.partnerExpiry &&
-            day == today) {
-          await _plugin.cancel(reminder.id);
-          _suppressedNudgeIds.add(reminder.id);
+  /// Removes obsolete pending IDs across app restarts. Reusing an ID when
+  /// scheduling replaces that reminder without affecting unrelated features.
+  Future<void> refreshReminders(List<ScheduledReminder> reminders) =>
+      _serialized(() async {
+        if (!_initialized) return;
+        final now = DateTime.now();
+        final canNotify = (await permissionStatus()).isGranted;
+        final desired = <int, ScheduledReminder>{
+          if (canNotify)
+            for (final reminder in reminders)
+              if (reminder.dateTime.isAfter(now) &&
+                  !(ReminderIds.isLogNudge(reminder.id) &&
+                      _suppressedDay != null &&
+                      isSameDay(reminder.dateTime, _suppressedDay!)))
+                reminder.id: reminder,
+        };
+        for (final pending in await _plugin.pendingNotificationRequests()) {
+          final replacement = desired[pending.id];
+          if (ReminderIds.owns(pending.id) &&
+              (replacement == null ||
+                  pending.title != replacement.title ||
+                  pending.body != replacement.body)) {
+            await _plugin.cancel(pending.id);
+          }
         }
-      }
-      if (_suppressedNudgeIds.isNotEmpty) {
-        _suppressedNudgeDay = today;
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(_suppressedDayKey, today.toIso8601String());
-        await prefs.setStringList(
-          _suppressedIdsKey,
-          _suppressedNudgeIds.map((id) => '$id').toList(),
-        );
-      }
-    });
-  }
+        if (desired.isEmpty) return;
+        // The OS must recognize the timezone name. On lookup failure convert
+        // each already-local DateTime's instant to UTC for the one-shot alarm.
+        var zone = tz.UTC;
+        try {
+          zone = tz.getLocation(
+            (await FlutterTimezone.getLocalTimezone()).identifier,
+          );
+        } catch (_) {
+          // UTC preserves the intended instant, including the device's offset.
+        }
+        for (final reminder in desired.values) {
+          await _plugin.zonedSchedule(
+            reminder.id,
+            reminder.title,
+            reminder.body,
+            tz.TZDateTime.from(reminder.dateTime, zone),
+            const NotificationDetails(
+              android: AndroidNotificationDetails(_channelId, _channelName),
+              iOS: DarwinNotificationDetails(),
+            ),
+            payload: ReminderIds.isLogNudge(reminder.id)
+                ? dateOnly(reminder.dateTime).toIso8601String()
+                : null,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          );
+        }
+      });
 
-  Future<void> cancelAll() {
-    return _serialized(() async {
-      if (!_initialized) return;
-      await _plugin.cancelAll();
-      _lastScheduled = const [];
-      _suppressedNudgeIds.clear();
-      _suppressedNudgeDay = null;
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_suppressedDayKey);
-      await prefs.remove(_suppressedIdsKey);
-    });
-  }
+  /// Suppression applies even if the user logs before reminders are enabled.
+  Future<void> cancelTodaysLogNudges(DateTime now) => _serialized(() async {
+    final today = dateOnly(now);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_suppressedDayKey, today.toIso8601String());
+    _suppressedDay = today;
+    if (!_initialized) return;
+    for (final pending in await _plugin.pendingNotificationRequests()) {
+      if (ReminderIds.isLogNudge(pending.id) &&
+          (pending.payload == today.toIso8601String() ||
+              (pending.payload == null &&
+                  pending.id == ReminderIds.logNudgeBase))) {
+        await _plugin.cancel(pending.id);
+      }
+    }
+  });
+
+  Future<void> cancelAll() => _serialized(() async {
+    await _plugin.cancelAll();
+    _suppressedDay = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_suppressedDayKey);
+    await prefs.remove(_legacyIdsKey);
+  });
 }

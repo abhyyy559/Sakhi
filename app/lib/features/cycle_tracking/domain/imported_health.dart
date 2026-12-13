@@ -39,7 +39,8 @@ class ImportedHealthSummary {
       'Read-only. Not medical advice. Only steps, sleep, water, exercise.';
 }
 
-String _n(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
+String _n(double v) =>
+    v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
 
 /// Renders a compact, honest list of present fields. Empty -> [].
 List<String> importedHealthLines(ImportedHealthSummary s) {
@@ -47,6 +48,8 @@ List<String> importedHealthLines(ImportedHealthSummary s) {
   if (s.steps != null) out.add('Steps: ${s.steps}');
   if (s.sleepHours != null) out.add('Sleep: ${_n(s.sleepHours!)} h');
   if (s.hydrationLiters != null) out.add('Water: ${_n(s.hydrationLiters!)} L');
-  if (s.exerciseMinutes != null) out.add('Exercise: ${_n(s.exerciseMinutes!)} min');
+  if (s.exerciseMinutes != null) {
+    out.add('Exercise: ${_n(s.exerciseMinutes!)} min');
+  }
   return out;
 }

@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' hide isNotNull;
+import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,6 +9,7 @@ import 'package:sakhi/features/partner_mode/data/repositories/partner_repository
 import 'package:sakhi/features/partner_mode/data/tables/partner_audit_log.dart';
 import 'package:sakhi/features/partner_mode/data/tables/shared_scopes.dart';
 import 'package:sakhi/features/partner_mode/domain/partner_summary.dart';
+import 'package:sakhi/features/partner_mode/domain/pairing_crypto.dart';
 
 Future<PartnerRepository> _repo(InMemoryPartnerKeyStore keys) async {
   final db = AppDatabase(NativeDatabase.memory());
@@ -42,6 +43,62 @@ void main() {
       expect(() => _grant(repo), throwsA(isA<StateError>()));
     });
 
+    test(
+      'simultaneous grants leave only one consent row and grant event',
+      () async {
+        final repo = await _repo(InMemoryPartnerKeyStore());
+        final results = await Future.wait(
+          List.generate(2, (_) async {
+            try {
+              await _grant(repo);
+              return true;
+            } on StateError {
+              return false;
+            }
+          }),
+        );
+        expect(results.where((success) => success), hasLength(1));
+        expect(
+          (await repo.auditLog()).where(
+            (e) => e.eventType == PartnerAuditEvents.grant,
+          ),
+          hasLength(1),
+        );
+      },
+    );
+
+    test(
+      'resend uses current scopes, the pinned device, and a live grant',
+      () async {
+        final keys = InMemoryPartnerKeyStore();
+        final repo = await _repo(keys);
+        final id = await _grant(repo);
+        Future<PartnerSummary> prepare(String peer) => repo.prepareSnapshot(
+          connectionId: id,
+          input: PartnerSummaryInput(
+            nextPeriodStart: DateTime(2027),
+            dueInDays: 2,
+          ),
+          peerPublicKey: peer,
+          ownerPrivateKey: List.filled(32, 6),
+        );
+        expect(
+          (await prepare('phone A')).fields['fields'],
+          contains(PartnerFields.nextPeriodEta),
+        );
+        final first = await prepare('phone A');
+        expect(await repo.authorizesSnapshot(id, first, 'phone A'), isTrue);
+        await repo.setCustomFields(id, {});
+        expect(await repo.authorizesSnapshot(id, first, 'phone A'), isFalse);
+        expect((await prepare('phone A')).fields['fields'], isEmpty);
+        await expectLater(prepare('phone B'), throwsStateError);
+        await repo.revokeConnection(id);
+        await expectLater(repo.renew(id, null), throwsStateError);
+        await expectLater(prepare('phone A'), throwsStateError);
+        expect(keys.contains(PartnerKeyStore.connectionKey(id)), isFalse);
+      },
+    );
+
     test('getActiveConnection refuses revoked and expired grants', () async {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
@@ -69,10 +126,7 @@ void main() {
       );
 
       await dao.revoke(id, now);
-      expect(
-        (await dao.getActiveConnection(id, now: now)) == null,
-        isTrue,
-      );
+      expect((await dao.getActiveConnection(id, now: now)) == null, isTrue);
     });
 
     test('custom scope resolves only from toggles', () async {
@@ -177,25 +231,56 @@ void main() {
   });
 
   group('partner side', () {
-    test('one active received share at a time', () async {
-      final repo = await _repo(InMemoryPartnerKeyStore());
-      final first = await repo.saveReceivedShare(
-        ownerDisplayName: 'Asha',
-        ownerPublicKey: 'pub-a',
-        summaryJson: '{}',
-        grantExpiresAt: null,
-      );
-      final second = await repo.saveReceivedShare(
-        ownerDisplayName: 'Meera',
-        ownerPublicKey: 'pub-b',
-        summaryJson: '{}',
-        grantExpiresAt: null,
-      );
-      expect(second, isNot(equals(first)));
-      // The first share was ended automatically.
-      final log = await repo.auditLog();
-      expect(log, isNotNull);
-    });
+    test(
+      'updates replace the same snapshot and forgetting it deletes the key',
+      () async {
+        final db = AppDatabase(NativeDatabase.memory());
+        addTearDown(db.close);
+        final keys = InMemoryPartnerKeyStore();
+        final repo = PartnerRepository(db.partnerDao, keys);
+        Future<int> receive(String owner, int? id) => repo.saveReceivedShare(
+          ownerDisplayName: owner,
+          ownerPublicKey: owner,
+          summaryJson: PartnerSummary.empty().toJson(),
+          grantExpiresAt: null,
+          previousShareId: id,
+          privateKey: List.filled(32, 7),
+        );
+        final id = await receive('Asha', null);
+        expect(await receive('Asha', id), id);
+        await expectLater(receive('Meera', id), throwsStateError);
+        await expectLater(_grant(repo), throwsStateError);
+        expect(await db.select(db.receivedShares).get(), hasLength(1));
+        await repo.forgetReceivedShare(id);
+        expect(keys.contains(PartnerKeyStore.incomingKey(id)), isFalse);
+        expect(await db.select(db.receivedShares).get(), isEmpty);
+        await receive('Meera', null);
+      },
+    );
+
+    test(
+      'an interrupted first transfer can reuse the same receiver key',
+      () async {
+        final keys = InMemoryPartnerKeyStore();
+        final repo = await _repo(keys);
+        final owner = List<int>.filled(32, 4);
+        final private = List<int>.filled(32, 7);
+        await repo.rememberIncomingPair(owner, private);
+        final encoded = PairingCrypto.b64UrlEncode(owner);
+        expect(await repo.pendingIncomingKey(encoded), private);
+        expect(await repo.pendingIncomingKey('different'), isNull);
+        final id = await repo.saveReceivedShare(
+          ownerDisplayName: 'Asha',
+          ownerPublicKey: encoded,
+          summaryJson: PartnerSummary.empty().toJson(),
+          grantExpiresAt: null,
+          privateKey: private,
+          previousShareId: null,
+        );
+        expect(await repo.pendingIncomingKey(encoded), isNull);
+        expect(await keys.read(PartnerKeyStore.incomingKey(id)), private);
+      },
+    );
 
     test('scope rows seed the canonical closed set only', () async {
       final db = AppDatabase(NativeDatabase.memory());

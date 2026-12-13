@@ -48,6 +48,15 @@ class DailyLogRepository {
   Future<DailyLog?> getLogForDate(DateTime date) =>
       _dao.getByDate(normalizeDate(date));
 
+  Future<({DailyLog? log, List<Symptom> symptoms})> readEntry(DateTime date) =>
+      _dao.transaction(() async {
+        final log = await getLogForDate(date);
+        final symptoms = log == null
+            ? <Symptom>[]
+            : await getSymptomsForLog(log.id);
+        return (log: log, symptoms: symptoms);
+      });
+
   /// Returns the log for [date], creating an empty one if needed.
   Future<DailyLog> ensureLogForDate(DateTime date) async {
     final d = normalizeDate(date);
@@ -69,33 +78,40 @@ class DailyLogRepository {
     double? sleepHours,
     String? notes,
     bool clearNotes = false,
-  }) async {
-    final d = normalizeDate(date);
-    final existing = await _dao.getByDate(d);
-    if (existing == null) {
+    Map<String, int>? symptoms,
+  }) {
+    final day = normalizeDate(date);
+    final selected = symptoms == null ? null : Map<String, int>.of(symptoms);
+    // Commit the fields and all selected symptoms together. Optional symptoms
+    // retain the field-only contract of existing callers.
+    return _dao.transaction(() async {
       await _dao.upsert(
         DailyLogsCompanion.insert(
-          date: d,
+          date: day,
           mood: Value(mood),
           energy: Value(energy),
           sleepHours: Value(sleepHours),
-          notes: Value(notes),
+          notes: Value(clearNotes ? null : notes),
+          updatedAt: Value(DateTime.now()),
         ),
       );
-    } else {
-      await _dao.replace(
-        existing
-            .copyWith(
-              mood: Value(mood),
-              energy: Value(energy),
-              sleepHours: Value(sleepHours),
-              notes: Value(clearNotes ? null : notes),
-              updatedAt: DateTime.now(),
-            )
-            .toCompanion(false),
-      );
-    }
-    return (await _dao.getByDate(d))!;
+      final log = (await _dao.getByDate(day))!;
+      if (selected != null) {
+        final existing = await _dao.getSymptoms(log.id);
+        for (final symptom in existing) {
+          final severity = selected.remove(symptom.symptomType);
+          if (severity == null) {
+            await removeSymptom(log.id, symptom.symptomType);
+          } else if (severity != symptom.severity) {
+            await addSymptom(log.id, symptom.symptomType, severity);
+          }
+        }
+        for (final item in selected.entries) {
+          await addSymptom(log.id, item.key, item.value);
+        }
+      }
+      return log;
+    });
   }
 
   Stream<List<Symptom>> watchSymptomsForLog(int dailyLogId) =>

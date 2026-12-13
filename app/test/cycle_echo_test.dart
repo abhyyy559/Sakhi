@@ -68,6 +68,57 @@ void main() {
     }
   });
 
+  test('only historical signal days across distinct episodes count', () {
+    final report = buildEchoReport(
+      periodStarts: [
+        DateTime(2026, 1, 1),
+        DateTime(2026, 1, 5),
+        DateTime(2026, 2, 1),
+      ],
+      logs: [
+        log(31, 12, mood: 2),
+        for (var day = 1; day <= 6; day++) log(day, 1, mood: 3),
+        log(1, 2),
+        log(4, 2, mood: 2),
+      ],
+      now: DateTime(2026, 2, 2),
+    );
+    expect(report.hasEnoughData, isFalse);
+  });
+
+  test(
+    'evidence uses actual cycle days, complete samples and logged bleed length',
+    () {
+      final report = buildEchoReport(
+        periodStarts: starts,
+        periodLengthByStart: {starts.first: 2, starts[1]: 2},
+        logs: [
+          log(1, 1, mood: 1),
+          log(2, 1, mood: 1),
+          log(3, 1, mood: 5, symptoms: ['Headache']),
+          log(4, 1, mood: 5),
+          log(29, 1, mood: 1),
+          log(31, 1, mood: 5, symptoms: ['Headache']),
+          log(1, 2, mood: 5),
+          log(15, 2, mood: 1),
+        ],
+        now: DateTime(2026, 2, 2),
+      );
+      final evidence = report.insights
+          .singleWhere((i) => i.id == 'mood_follicular')
+          .evidence;
+      expect(evidence, hasLength(7));
+      expect(
+        evidence.singleWhere((e) => e.date == DateTime(2026, 1, 31)).detail,
+        contains('day 3 · Follicular'),
+      );
+      expect(
+        report.insights.map((i) => i.id),
+        contains('symptom_Headache_follicular'),
+      );
+    },
+  );
+
   test('copy never claims diagnosis, risk score or a hormone measurement', () {
     final logs = <EchoLog>[
       for (var i = 10; i <= 13; i++)

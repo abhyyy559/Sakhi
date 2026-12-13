@@ -71,7 +71,7 @@ final class PartnerSummaryInputProvider
 }
 
 String _$partnerSummaryInputHash() =>
-    r'f43ad9c2c7f4290c0c0420e52f3a37c4243960a1';
+    r'12923ff7dc438a93455c1c2484b4378ba3a3b180';
 
 /// The live shared summary for an active connection: current input +
 /// the owner's consented fields. This is exactly what the partner sees
@@ -140,7 +140,7 @@ final class LivePartnerSummaryProvider
 }
 
 String _$livePartnerSummaryHash() =>
-    r'f4abc956c6f0791f8f1cf9743276266160f0b99e';
+    r'85bd3d74b85a0d4fb13c69503c937977e4efcca0';
 
 /// The live shared summary for an active connection: current input +
 /// the owner's consented fields. This is exactly what the partner sees

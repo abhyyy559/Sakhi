@@ -57,6 +57,28 @@ void main() {
     expect(find.text('Begin tracking'), findsOneWidget);
   });
 
+  testWidgets('a first period needs an explicit date and can be skipped', (
+    tester,
+  ) async {
+    await pumpOnboarding(tester);
+    await goToLastPage(tester);
+    expect(find.text('Choose a date'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Begin tracking'),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(
+      tester
+          .widget<TextButton>(find.widgetWithText(TextButton, 'Skip for now'))
+          .onPressed,
+      isNotNull,
+    );
+  });
+
   testWidgets('age-range chips toggle selection', (tester) async {
     await pumpOnboarding(tester);
     await goToLastPage(tester);

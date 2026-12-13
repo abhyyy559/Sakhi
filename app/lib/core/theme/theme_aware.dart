@@ -28,7 +28,8 @@ Color lineOf(BuildContext context) =>
 /// the right light/dark colour.
 Brightness currentBrightness = Brightness.light;
 
-Color inkNow() => currentBrightness == Brightness.dark ? Colors.white : Redesign.ink;
+Color inkNow() =>
+    currentBrightness == Brightness.dark ? Colors.white : Redesign.ink;
 Color mutedNow() => currentBrightness == Brightness.dark
     ? const Color(0xFFB0B0B0)
     : Redesign.muted;

@@ -182,36 +182,43 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('secure-storage failure fails CLOSED when a lock was configured', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'secure-storage failure fails CLOSED when a lock was configured',
+    (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    final container = ProviderContainer(
-      overrides: [
-        dbOverride,
-        appLockProvider.overrideWith(_FailingLock.new),
-        lockConfiguredProvider.overrideWith((ref) => true),
-      ],
-    );
-    addTearDown(container.dispose);
+      final container = ProviderContainer(
+        overrides: [
+          dbOverride,
+          appLockProvider.overrideWith(_FailingLock.new),
+          lockConfiguredProvider.overrideWith((ref) => true),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(container: container, child: const SakhiApp()),
-    );
-    for (var i = 0; i < 100; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-      if (container.read(lockedProvider) != null) break;
-    }
-    await tester.pump();
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const SakhiApp(),
+        ),
+      );
+      for (var i = 0; i < 100; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        if (container.read(lockedProvider) != null) break;
+      }
+      await tester.pump();
 
-    expect(container.read(lockedProvider), isTrue);
-    expect(find.byType(LockScreen), findsOneWidget);
-    expect(find.textContaining('Secure storage is unavailable'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      expect(container.read(lockedProvider), isTrue);
+      expect(find.byType(LockScreen), findsOneWidget);
+      expect(
+        find.textContaining('Secure storage is unavailable'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('storage error with no configured lock does not lock users out', (
     tester,
@@ -267,6 +274,13 @@ void main() {
     await tester.pump();
     expect(find.byType(LockScreen), findsOneWidget);
 
+    // The keypad stays disabled until both persisted lockout values load.
+    final pad = find.byType(PinPad);
+    for (var i = 0; i < 10 && !tester.widget<PinPad>(pad).enabled; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(tester.widget<PinPad>(pad).enabled, isTrue);
+
     Future<void> enterPin(String pin) async {
       for (final digit in pin.split('')) {
         await tester.tap(find.text(digit));
@@ -297,9 +311,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: PinPad(onCompleted: completed.add),
-        ),
+        home: Scaffold(body: PinPad(onCompleted: completed.add)),
       ),
     );
 

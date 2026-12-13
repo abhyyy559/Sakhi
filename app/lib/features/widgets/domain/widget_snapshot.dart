@@ -65,7 +65,7 @@ WidgetSnapshot buildWidgetSnapshot({
   int? nextPeriodInDays,
   bool pregnant = false,
 }) {
-  final phaseLabel = phase ?? '';
+  final phaseLabel = pregnant ? '' : phase ?? '';
 
   if (discreet) {
     return WidgetSnapshot(
@@ -99,9 +99,11 @@ WidgetSnapshot buildWidgetSnapshot({
   return WidgetSnapshot(
     discreet: false,
     headline: headline,
-    subline: pregnant ? 'Pregnancy mode · not medical advice' : 'Not medical advice',
+    subline: pregnant
+        ? 'Pregnancy mode · not medical advice'
+        : 'Not medical advice',
     phaseLabel: phaseLabel,
-    cycleDay: cycleDay,
+    cycleDay: pregnant ? null : cycleDay,
     nextPeriodLabel: nextLabel,
     updatedAt: now,
   );

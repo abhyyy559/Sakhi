@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -48,19 +47,12 @@ Color _paper(BuildContext context) =>
 BoxDecoration _card(BuildContext context) =>
     _isDark(context) ? Redesign.darkCard : Redesign.card;
 
-/// Aggregated symptom counts across all daily logs.
-///
-/// Manual [FutureProvider] (not `@riverpod`) — build_runner is not being
-/// re-run for this change; see the manual-provider note in
-/// cycle_repository.dart for why drift-type codegen is avoided.
-final symptomCountsProvider = FutureProvider<Map<String, int>>((ref) async {
-  final dao = ref.watch(appDatabaseProvider).dailyLogDao;
-  final symptoms = await dao.getAllSymptoms();
-  final counts = <String, int>{};
-  for (final s in symptoms) {
-    counts[s.symptomType] = (counts[s.symptomType] ?? 0) + 1;
-  }
-  return counts;
+/// Live historical counts, excluding planned check-ins after today.
+final symptomCountsProvider = StreamProvider<Map<String, int>>((ref) {
+  return ref
+      .watch(appDatabaseProvider)
+      .dailyLogDao
+      .watchSymptomCountsThrough(ref.watch(nowProvider));
 });
 
 /// Every daily check-in, used only to find the most recent one (for the
@@ -86,7 +78,12 @@ class InsightsScreen extends ConsumerWidget {
         child: cyclesAsync.when(
           data: (cycles) => _InsightsBody(cycles: cycles),
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('Could not load data: $e')),
+          error: (_, _) => Center(
+            child: TextButton(
+              onPressed: () => ref.invalidate(cyclesStreamProvider),
+              child: const Text('Could not load insights. Try again'),
+            ),
+          ),
         ),
       ),
       bottomNavigationBar: const SakhiNavBar(currentIndex: 3),
@@ -105,15 +102,15 @@ class _InsightsBody extends ConsumerWidget {
       return _EmptyInsights();
     }
 
-    final sortedAsc = List<Cycle>.from(cycles)
-      ..sort((a, b) => a.startDate.compareTo(b.startDate));
+    final sortedAsc = collapseCycleEpisodes(cycles, (c) => c.startDate);
+    final now = ref.watch(nowProvider);
     final stats = CycleStats.from(sortedAsc);
     final counts =
         ref.watch(symptomCountsProvider).value ?? const <String, int>{};
-    final logs =
-        ref.watch(allDailyLogsProvider).value ?? const <DailyLog>[];
+    final logs = ref.watch(allDailyLogsProvider).value ?? const <DailyLog>[];
     DateTime? lastLog;
     for (final log in logs) {
+      if (daysBetween(now, log.date) > 0) continue;
       if (lastLog == null || log.date.isAfter(lastLog)) lastLog = log.date;
     }
     final feed = buildInsightFeed(
@@ -121,7 +118,7 @@ class _InsightsBody extends ConsumerWidget {
           .map((c) => InsightCycle(start: c.startDate, end: c.endDate))
           .toList(),
       symptomCounts: counts,
-      now: ref.watch(nowProvider),
+      now: now,
       ageRange: ref.watch(ageRangeProvider).value,
       health: ref.watch(healthContextProvider),
       lastLogDate: lastLog,
@@ -133,7 +130,7 @@ class _InsightsBody extends ConsumerWidget {
         SakhiDisplay('Insights', size: 44, color: _ink(context)),
         const SizedBox(height: 6),
         Text(
-          'Ranked from your own logs. Everything stays on this phone.',
+          'Ranked on this phone using your own logs.',
           style: TextStyle(fontSize: 13, height: 1.4, color: _muted(context)),
         ),
         const SizedBox(height: 18),
@@ -154,7 +151,7 @@ class _InsightsBody extends ConsumerWidget {
         const SizedBox(height: 20),
         const _ImportedHealthCard(),
         const SizedBox(height: 20),
-        _HormoneStrip(cycles: sortedAsc),
+        _HormoneStrip(cycles: sortedAsc, today: now),
         const SizedBox(height: 20),
         // Irregular-cycle flags (or the keep-logging / adolescent note).
         // This is the ONLY surface flags appear on — never notifications,
@@ -205,7 +202,11 @@ class _InsightHero extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(_categoryIcon(insight.category), size: 16, color: Redesign.rose),
+              Icon(
+                _categoryIcon(insight.category),
+                size: 16,
+                color: Redesign.rose,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -224,12 +225,19 @@ class _InsightHero extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             insight.title,
-            style: serifDisplay(27, color: _ink(context)).copyWith(height: 1.12),
+            style: serifDisplay(
+              27,
+              color: _ink(context),
+            ).copyWith(height: 1.12),
           ),
           const SizedBox(height: 10),
           Text(
             insight.body,
-            style: TextStyle(fontSize: 14, height: 1.55, color: _muted(context)),
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.55,
+              color: _muted(context),
+            ),
           ),
           const SizedBox(height: 14),
           _EvidenceLine(text: insight.evidence),
@@ -429,42 +437,71 @@ class _ImportedHealthCard extends ConsumerWidget {
           exerciseMinutes: ctx.exercise.isEmpty
               ? null
               : ctx.exercise.fold<double>(0, (a, e) => a + e.minutes),
-          sourceLabel: ctx.steps?.sourceLabel ??
-              ctx.sleep?.sourceLabel ??
-              ctx.hydration?.sourceLabel,
         );
         if (s.isEmpty) return const SizedBox.shrink();
         final lines = importedHealthLines(s);
+        String source(String label, bool fresh) =>
+            fresh ? label : '$label (cached)';
+        final sources = [
+          if (ctx.steps case final value?)
+            'Steps: ${source(value.sourceLabel, value.isFresh)}',
+          if (ctx.sleep case final value?)
+            'Sleep: ${source(value.sourceLabel, value.isFresh)}',
+          if (ctx.hydration case final value?)
+            'Water: ${source(value.sourceLabel, value.isFresh)}',
+          if (ctx.exercise.isNotEmpty)
+            'Exercise: ${ctx.exercise.map((e) => source(e.sourceLabel, e.isFresh)).toSet().join(', ')}',
+        ];
         return Container(
           padding: const EdgeInsets.all(16),
           decoration: _card(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(children: [
-                const Icon(Icons.sync_alt_rounded, size: 18, color: Redesign.rose),
-                const SizedBox(width: 8),
-                Text('Imported (read-only)',
-                    style: serifDisplay(18, color: _ink(context))),
-              ]),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final l in lines)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: Redesign.rose.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(l,
-                        style: TextStyle(fontSize: 12, color: _ink(context))),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.sync_alt_rounded,
+                    size: 18,
+                    color: Redesign.rose,
                   ),
-              ]),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Imported (read-only)',
+                    style: serifDisplay(18, color: _ink(context)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final l in lines)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Redesign.rose.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        l,
+                        style: TextStyle(fontSize: 12, color: _ink(context)),
+                      ),
+                    ),
+                ],
+              ),
               const SizedBox(height: 8),
               Text(
-                ImportedHealthSummary.notMedical +
-                    (s.sourceLabel == null ? '' : ' · from ${s.sourceLabel}'),
-                style: TextStyle(fontSize: 11, height: 1.4, color: _muted(context)),
+                '${ImportedHealthSummary.notMedical}\n${sources.join(' · ')}',
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1.4,
+                  color: _muted(context),
+                ),
               ),
               const SizedBox(height: 10),
               Text(
@@ -496,7 +533,8 @@ class _WellnessTeaser extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Move with your cycle. General movement ideas, not medical advice.',
+      label:
+          'Move with your cycle. General movement ideas, not medical advice.',
       child: PopOnTap(
         onTap: () => context.push('/wellness'),
         child: Container(
@@ -623,7 +661,7 @@ class _StatsGrid extends StatelessWidget {
             label: 'Range',
             value: (stats.shortest == null || stats.longest == null)
                 ? 'not enough data'
-                : '${stats.shortest}“${stats.longest} days',
+                : '${stats.shortest}–${stats.longest} days',
             detail: 'shortest · longest',
           ),
           _StatCard(
@@ -690,15 +728,15 @@ class _StatCard extends StatelessWidget {
 /// Static bundled content — tapping opens the full phase card for the
 /// user's current phase. Free, on-device, no personal data involved.
 class _HormoneStrip extends StatelessWidget {
-  const _HormoneStrip({required this.cycles});
+  const _HormoneStrip({required this.cycles, required this.today});
+
+  final DateTime today;
 
   /// Ascending by start date; non-empty (only rendered with data).
   final List<Cycle> cycles;
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
     final latest = cycles.last;
     final phase = phaseForDay(
       // Use the newest logged start so this card cannot name a phase that
@@ -706,7 +744,7 @@ class _HormoneStrip extends StatelessWidget {
       cycleStart: dateOnly(latest.startDate),
       date: today,
       // Respect the user's own logged bleed length (e.g. a 2-day period)
-      // instead of always painting days 1“5.
+      // instead of assuming a five-day bleed.
       periodLengthDays: periodLengthForSpan(
         PeriodSpan(start: latest.startDate, end: latest.endDate),
       ),
@@ -941,9 +979,9 @@ class _SymptomPatternsCard extends ConsumerWidget {
                   for (final entry in top)
                     _SymptomBar(
                       label: displaySymptomLabel(
-                            entry.key,
-                            customLabel: CustomSymptoms.labelFor(entry.key),
-                          ),
+                        entry.key,
+                        customLabel: CustomSymptoms.labelFor(entry.key),
+                      ),
                       count: entry.value,
                       fraction: max == 0 ? 0 : entry.value / max,
                     ),
@@ -956,7 +994,12 @@ class _SymptomPatternsCard extends ConsumerWidget {
                 child: CircularProgressIndicator(),
               ),
             ),
-            error: (e, _) => Text('Could not load symptoms: $e'),
+            error: (_, _) => Center(
+              child: TextButton(
+                onPressed: () => ref.invalidate(symptomCountsProvider),
+                child: const Text('Could not load symptoms. Try again'),
+              ),
+            ),
           ),
         ],
       ),
@@ -1117,10 +1160,11 @@ class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
         symptomCounts: sortedCounts,
       );
       final bytes = await buildDoctorReportPdf(data);
+      if (!mounted) return;
 
       final dir = await getTemporaryDirectory();
       final name =
-          'sakhi-cycle-summary-${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf';
+          'sakhi-cycle-summary-${data.generatedAt.microsecondsSinceEpoch}.pdf';
       final file = File('${dir.path}/$name');
       await file.writeAsBytes(bytes, flush: true);
 
@@ -1129,8 +1173,14 @@ class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
       // reading the FileProvider URI — deleting now would race the receiver
       // and could deliver a missing/corrupt attachment. Stale reports are
       // swept at the next app launch instead (see sweepStaleDoctorReportPdfs).
+      if (!mounted) return;
+      final box = context.findRenderObject() as RenderBox;
       await SharePlus.instance.share(
-        ShareParams(files: [XFile(file.path)], subject: 'Sakhi cycle summary'),
+        ShareParams(
+          files: [XFile(file.path)],
+          subject: 'Sakhi cycle summary',
+          sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+        ),
       );
     } catch (_) {
       if (mounted) {
@@ -1179,7 +1229,7 @@ class _DoctorExportCardState extends ConsumerState<_DoctorExportCard> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'A one-page PDF of your cycle history — generated '
+                      'A PDF of your logged cycle history — generated '
                       'on your phone, ready to share with your doctor.',
                       style: TextStyle(
                         fontSize: 12,

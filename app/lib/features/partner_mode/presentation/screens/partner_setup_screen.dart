@@ -161,9 +161,12 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
       if (!mounted) return;
       context.pushReplacement('/partner/pair?connectionId=$id');
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _creating = false;
-        _error = e is StateError ? e.message : 'Could not start sharing: $e';
+        _error = e is StateError
+            ? e.message
+            : 'Could not start sharing. Please try again.';
       });
     }
   }

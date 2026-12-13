@@ -23,6 +23,7 @@
 library;
 
 import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
+import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/irregularity_flags.dart';
 
@@ -128,8 +129,7 @@ class Insight {
   }
 
   /// The documented ranking score. Exposed so tests and the UI can explain it.
-  double get score =>
-      relevance * novelty * confidence.weight * recencyWeight;
+  double get score => relevance * novelty * confidence.weight * recencyWeight;
 }
 
 /// The ranked feed plus the counts used to build it.
@@ -149,14 +149,6 @@ class InsightFeed {
   Insight? get top => insights.isEmpty ? null : insights.first;
 }
 
-DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
-
-int _daysSince(DateTime date, DateTime now) {
-  final a = _dateOnly(date);
-  final b = _dateOnly(now);
-  return b.difference(a).inDays;
-}
-
 /// Builds the ranked feed from on-device data only.
 ///
 /// [cycles] may be unsorted and may contain duplicate starts; they are
@@ -173,12 +165,11 @@ InsightFeed buildInsightFeed({
   HealthContext health = const HealthContext(),
   DateTime? lastLogDate,
 }) {
-  final sorted = List<InsightCycle>.from(cycles)
-    ..sort((a, b) => a.start.compareTo(b.start));
+  final sorted = collapseCycleEpisodes(cycles, (c) => c.start);
   final spans = sorted
       .map((c) => PeriodSpan(start: c.start, end: c.end))
       .toList();
-  final starts = collapsePeriodStarts(sorted.map((c) => c.start));
+  final starts = sorted.map((c) => c.start).toList();
   final intervals = cycleIntervals(starts, dropNonPositive: true);
   final periodLengths = sanePeriodLengths(spans);
   final avgPeriod = recentAverage(periodLengths, variationWindow);
@@ -274,12 +265,11 @@ InsightFeed buildInsightFeed({
         category: InsightCategory.safety,
         title: flag.title,
         body: flag.body,
-        evidence:
-            '${evaluation.completeCycles} complete cycles in your logs.',
+        evidence: '${evaluation.completeCycles} complete cycles in your logs.',
         confidence: InsightConfidence.clear,
         relevance: 0.95,
         novelty: 0.85,
-        ageDays: latestStart == null ? 0 : _daysSince(latestStart, now),
+        ageDays: latestStart == null ? 0 : daysBetween(latestStart, now),
         priority: 92,
       ),
     );
@@ -287,7 +277,7 @@ InsightFeed buildInsightFeed({
 
   // 5. Bleeding length, compared with the sourced typical range (2–7 days).
   if (avgPeriod != null && periodLengths.length >= 2) {
-    final n = periodLengths.length;
+    final n = periodLengths.length.clamp(0, variationWindow);
     final rounded = avgPeriod.toStringAsFixed(1);
     if (avgPeriod > 7) {
       add(
@@ -304,7 +294,7 @@ InsightFeed buildInsightFeed({
           confidence: InsightConfidence.clear,
           relevance: 0.95,
           novelty: 0.9,
-          ageDays: latestStart == null ? 0 : _daysSince(latestStart, now),
+          ageDays: latestStart == null ? 0 : daysBetween(latestStart, now),
           priority: 91,
         ),
       );
@@ -320,11 +310,12 @@ InsightFeed buildInsightFeed({
               'lighter than usual, or come with pain, mention it to a '
               'clinician. Sakhi is not medical advice.',
           evidence: '$n logged periods · average $rounded days.',
-          confidence:
-              n >= 3 ? InsightConfidence.clear : InsightConfidence.emerging,
+          confidence: n >= 3
+              ? InsightConfidence.clear
+              : InsightConfidence.emerging,
           relevance: 0.75,
           novelty: 0.8,
-          ageDays: latestStart == null ? 0 : _daysSince(latestStart, now),
+          ageDays: latestStart == null ? 0 : daysBetween(latestStart, now),
           priority: 74,
         ),
       );
@@ -334,7 +325,10 @@ InsightFeed buildInsightFeed({
   // 6. A real trend, only when there are enough intervals to compare.
   if (intervals.length >= 6) {
     final recent = intervals.sublist(intervals.length - 3);
-    final previous = intervals.sublist(intervals.length - 6, intervals.length - 3);
+    final previous = intervals.sublist(
+      intervals.length - 6,
+      intervals.length - 3,
+    );
     final recentAvg = recent.reduce((a, b) => a + b) / recent.length;
     final previousAvg = previous.reduce((a, b) => a + b) / previous.length;
     final shift = recentAvg - previousAvg;
@@ -356,7 +350,7 @@ InsightFeed buildInsightFeed({
           confidence: InsightConfidence.emerging,
           relevance: 0.8,
           novelty: 0.8,
-          ageDays: latestStart == null ? 0 : _daysSince(latestStart, now),
+          ageDays: latestStart == null ? 0 : daysBetween(latestStart, now),
           priority: 60,
         ),
       );
@@ -389,7 +383,7 @@ InsightFeed buildInsightFeed({
               : InsightConfidence.early,
           relevance: 0.65,
           novelty: 0.7,
-          ageDays: lastLogDate == null ? 0 : _daysSince(lastLogDate, now),
+          ageDays: lastLogDate == null ? 0 : daysBetween(lastLogDate, now),
           priority: 50,
         ),
       );
@@ -397,7 +391,7 @@ InsightFeed buildInsightFeed({
   }
 
   // 8. Today's phase, with honest hormone wording ("typical", not measured).
-  if (latestStart != null && latestCycle != null) {
+  if (!health.pregnant && latestStart != null && latestCycle != null) {
     final bleed = periodLengthForSpan(
       PeriodSpan(start: latestCycle.start, end: latestCycle.end),
     );
@@ -406,7 +400,7 @@ InsightFeed buildInsightFeed({
       date: now,
       periodLengthDays: bleed,
     );
-    final day = _daysSince(latestStart, now) + 1;
+    final day = daysBetween(latestStart, now) + 1;
     add(
       Insight(
         id: 'phase_${phase.name}',
@@ -448,7 +442,7 @@ InsightFeed buildInsightFeed({
       ),
     );
   } else {
-    final gap = _daysSince(lastLogDate, now);
+    final gap = daysBetween(lastLogDate, now);
     if (gap >= 3) {
       add(
         Insight(
@@ -458,8 +452,8 @@ InsightFeed buildInsightFeed({
           body:
               'It has been $gap days since your last check-in. A 20-second '
               'entry keeps your predictions honest, and you can skip any '
-              'question you do not feel like answering. Everything stays on '
-              'this phone. This is not medical advice.',
+              'question you do not feel like answering. Your log is stored '
+              'on this phone. This is not medical advice.',
           evidence: 'Last check-in: ${_shortDate(lastLogDate)}.',
           confidence: InsightConfidence.clear,
           relevance: 0.8,

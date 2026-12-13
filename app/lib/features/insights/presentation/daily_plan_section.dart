@@ -190,10 +190,7 @@ class _PlanCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   color: SakhiColors.primaryTint,
                   borderRadius: BorderRadius.circular(999),
@@ -221,9 +218,7 @@ class _PlanCard extends StatelessWidget {
                           ? Icons.bookmark_rounded
                           : Icons.bookmark_border_rounded,
                       size: 19,
-                      color: saved
-                          ? SakhiColors.accentText
-                          : SakhiColors.muted,
+                      color: saved ? SakhiColors.accentText : SakhiColors.muted,
                     ),
                   ),
                 ),

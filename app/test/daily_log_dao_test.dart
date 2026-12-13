@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' hide isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,6 +68,48 @@ void main() {
     expect(log!.mood, 4);
     expect(log.notes, 'planned check-in');
   });
+  test('a failed symptom save rolls back the entire check-in', () async {
+    final repo = DailyLogRepository(db.dailyLogDao);
+    final day = DateTime(2026, 2, 12);
+    final log = await repo.upsertLog(day, mood: 2, symptoms: {'cramps': 2});
+    await db.customStatement("""
+      CREATE TRIGGER fail_symptom BEFORE INSERT ON symptoms
+      BEGIN SELECT RAISE(ABORT, 'simulated write failure'); END;
+    """);
+
+    await expectLater(
+      repo.upsertLog(day, mood: 5, symptoms: {'fatigue': 3}),
+      throwsA(anything),
+    );
+    expect((await repo.getLogForDate(day))?.mood, 2);
+    final symptoms = await repo.getSymptomsForLog(log.id);
+    expect(symptoms.single.symptomType, 'cramps');
+    expect(symptoms.single.severity, 2);
+  });
+
+  test(
+    'historical symptom counts update live and exclude planned days',
+    () async {
+      final repo = DailyLogRepository(db.dailyLogDao);
+      final now = DateTime(2026, 2, 12, 12);
+      await repo.upsertLog(DateTime(2026, 2, 13), symptoms: {'future': 1});
+      final counts = StreamIterator(
+        db.dailyLogDao.watchSymptomCountsThrough(now),
+      );
+      addTearDown(counts.cancel);
+      expect(await counts.moveNext(), true);
+      expect(counts.current, isEmpty);
+
+      await repo.upsertLog(now, symptoms: {'cramps': 2});
+      expect(await counts.moveNext(), true);
+      expect(counts.current, {'cramps': 1});
+
+      await repo.upsertLog(now, symptoms: {});
+      expect(await counts.moveNext(), true);
+      expect(counts.current, isEmpty);
+    },
+  );
+
   test('duplicate symptom upsert updates instead of crashing', () async {
     final date = DateTime(2026, 9, 27);
     final logId = await db.dailyLogDao.upsert(logOn(date));

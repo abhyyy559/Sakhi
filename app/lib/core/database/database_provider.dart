@@ -14,6 +14,6 @@ part 'database_provider.g.dart';
 @Riverpod(keepAlive: true)
 AppDatabase appDatabase(Ref ref) {
   final db = AppDatabase(DatabaseConnection.delayed(openEncryptedDatabase()));
-  ref.onDispose(db.close);
+  ref.onDispose(() => db.close().ignore());
   return db;
 }

@@ -3,7 +3,6 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import 'package:sakhi/core/utils/date_utils.dart';
-import 'package:sakhi/features/cycle_tracking/domain/cycle_math.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_stats.dart';
 
 /// One-tap doctor-visit summary, generated fully on-device as a PDF.
@@ -13,8 +12,7 @@ import 'package:sakhi/features/cycle_tracking/domain/cycle_stats.dart';
 /// logs and handed to the OS share sheet.
 ///
 /// The report is strictly a summary of the user's own logs — it never
-/// diagnoses. The only interpretive line is a "consider discussing with your
-/// doctor" flag for high cycle-length variation.
+/// diagnoses or exports the private irregularity assessments from Insights.
 
 /// Input for the doctor report.
 class DoctorReportData {
@@ -79,13 +77,6 @@ Future<List<int>> buildDoctorReportPdf(DoctorReportData data) async {
   }
 
   final stats = data.stats;
-  // FIGO-aligned: variation > 9 days across the last 6 cycles counts as
-  // irregular (CycleStats computes shortest/longest over that window).
-  // The threshold now lives in cycle_math, so this advisory flag always
-  // fires together with the flag engine's "highly variable" rule.
-  // The observed numbers are appended so the doctor sees exactly what the
-  // app measured. ASCII only — the PDF font has no en/em-dash glyphs.
-  final showFlag = isHighVariation(stats.variation);
 
   doc.addPage(
     pw.MultiPage(
@@ -193,34 +184,8 @@ Future<List<int>> buildDoctorReportPdf(DoctorReportData data) async {
                       : '${stats.shortest}-${stats.longest} days',
                 ),
               ),
-              pw.Expanded(child: statCell('Regularity', stats.regularityLabel)),
             ],
           ),
-        if (showFlag) ...[
-          pw.SizedBox(height: 12),
-          pw.Container(
-            padding: const pw.EdgeInsets.all(12),
-            decoration: pw.BoxDecoration(
-              border: pw.Border.all(color: accent),
-              borderRadius: pw.BorderRadius.circular(8),
-            ),
-            child: pw.Row(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: [
-                pw.Text('* ', style: pw.TextStyle(fontSize: 12, color: accent)),
-                pw.Expanded(
-                  child: pw.Text(
-                    'Your cycle length varies by more than 9 days '
-                    '(observed range ${stats.shortest}-${stats.longest} days '
-                    'across the last 6 cycles). Consider discussing '
-                    'this with your doctor.',
-                    style: pw.TextStyle(fontSize: 11, color: ink, height: 1.4),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
         pw.SizedBox(height: 20),
         pw.Text(
           'Cycle history',

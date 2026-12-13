@@ -14,11 +14,10 @@ import 'package:sakhi/features/partner_mode/domain/partner_summary.dart';
 ///
 /// Wire protocol (all frames: 1-byte type + 4-byte big-endian length +
 /// payload):
-/// - `0x01` HELLO (partner -> owner, plaintext JSON): partner's ephemeral
+/// - `0x01` HELLO (partner -> owner, plaintext JSON): partner's
 ///   X25519 public key + the 6-char session code (from the QR or typed).
-///   Public keys are not secret; they are only useful to someone in the
-///   room during the 5-minute pairing window.
-/// - `0x02` WELCOME (owner -> partner, plaintext JSON): owner's ephemeral
+///   A new pairing records the verified device keys for later re-shares.
+/// - `0x02` WELCOME (owner -> partner, plaintext JSON): owner's
 ///   public key — but ONLY after the owner verified the session code, so a
 ///   random LAN scanner can't harvest it and can't get past this step.
 /// - `0x03` SUMMARY (owner -> partner): AES-256-GCM box (nonce|cipher|mac)
@@ -58,35 +57,36 @@ abstract final class PartnerSync {
   static PartnerFrameTransport transportFor(Socket socket) =>
       _transports[socket] ??= SocketFrameTransport(socket);
 
-  /// Starts the pairing host on all IPv4 interfaces, ephemeral port.
-  static Future<ServerSocket> startHost() {
-    return ServerSocket.bind(InternetAddress.anyIPv4, 0);
+  /// Accept literal private or link-local IPv4 addresses only. Connecting to
+  /// an Internet host (including via DNS) is outside the pairing contract.
+  static bool isLocalAddress(InternetAddress address) {
+    if (address.type != InternetAddressType.IPv4) return false;
+    final b = address.rawAddress;
+    return b[0] == 10 ||
+        (b[0] == 172 && b[1] >= 16 && b[1] <= 31) ||
+        (b[0] == 192 && b[1] == 168) ||
+        (b[0] == 169 && b[1] == 254);
   }
 
-  /// Best-effort LAN IPv4 for the QR payload. Falls back to loopback.
-  static Future<String> localIpv4() async {
-    try {
-      final interfaces = await NetworkInterface.list(
-        includeLoopback: false,
-        type: InternetAddressType.IPv4,
-      );
-      for (final interface in interfaces) {
-        for (final addr in interface.addresses) {
-          if (!addr.isLoopback) return addr.address;
-        }
+  static Future<InternetAddress> _wifiAddress() async {
+    final interfaces = await NetworkInterface.list(
+      type: InternetAddressType.IPv4,
+    );
+    for (final interface in interfaces) {
+      // Android Wi-Fi, soft AP and Ethernet; iOS Wi-Fi and Personal Hotspot.
+      if (!RegExp(r'^(wlan|swlan|ap|softap|eth)\d+$|^en0$|^bridge100$')
+          .hasMatch(interface.name)) {
+        continue;
       }
-    } catch (_) {
-      // No network interfaces (e.g. unit tests): loopback still works.
+      for (final address in interface.addresses) {
+        if (isLocalAddress(address)) return address;
+      }
     }
-    return InternetAddress.loopbackIPv4.address;
+    throw const SocketException('Connect both phones to the same local Wi-Fi.');
   }
 
   /// Static façade over the injectable transport. Wire bytes are unchanged.
-  static Future<void> sendFrame(
-    Socket socket,
-    int type,
-    List<int> payload,
-  ) =>
+  static Future<void> sendFrame(Socket socket, int type, List<int> payload) =>
       transportFor(socket).send(type, payload);
 
   /// Static façade over the injectable transport. On timeout the cached
@@ -129,8 +129,7 @@ abstract final class PartnerSync {
 /// [PartnerFrameDecoder]; this class only owns the socket and the Expando
 /// lifecycle. No session or crypto code depends on this concrete type.
 class SocketFrameTransport implements PartnerFrameTransport {
-  SocketFrameTransport(this._socket)
-    : _decoder = PartnerFrameDecoder(_socket);
+  SocketFrameTransport(this._socket) : _decoder = PartnerFrameDecoder(_socket);
 
   final Socket _socket;
   final PartnerFrameDecoder _decoder;
@@ -180,69 +179,35 @@ class OwnerPairingSession {
   final PairingPayload payload;
 
   /// Shown on the partner's consent banner: "Shared by [name]".
-  /// Also carried in WELCOME so manual joins learn it too.
+  /// Sent in the encrypted summary after the verbal code check.
   final String ownerName;
 
-  /// Creates the session: fresh keypair, host socket, 5-minute QR payload.
+  /// The advertised address is the one interface the server actually binds.
   static Future<OwnerPairingSession> start({
     required String ownerDisplayName,
     required String manualCode,
+    SimpleKeyPair? existingKeyPair,
+    InternetAddress? localAddress,
   }) async {
-    final server = await PartnerSync.startHost();
-    final keyPair = await PairingCrypto.newKeyPair();
-    final host = await PartnerSync.localIpv4();
+    final keyPair = existingKeyPair ?? await PairingCrypto.newKeyPair();
+    final publicKey = await PairingCrypto.publicKeyBytes(keyPair);
+    final address = localAddress ?? await PartnerSync._wifiAddress();
     final random = Random.secure();
     final nonce = List<int>.generate(16, (_) => random.nextInt(256));
-    final payload = PairingPayload(
-      ownerPublicKey: await PairingCrypto.publicKeyBytes(keyPair),
-      nonce: nonce,
-      manualCode: manualCode,
-      expiresAt: DateTime.now().add(PairingPayload.timeToLive),
-      host: host,
-      port: server.port,
-      // ownerName travels in the extended payload map below.
-    );
+    final server = await ServerSocket.bind(address, 0);
     return OwnerPairingSession._(
       server: server,
       keyPair: keyPair,
-      payload: payload,
       ownerName: ownerDisplayName,
+      payload: PairingPayload(
+        ownerPublicKey: publicKey,
+        nonce: nonce,
+        manualCode: manualCode,
+        expiresAt: DateTime.now().add(PairingPayload.timeToLive),
+        host: server.address.address,
+        port: server.port,
+      ),
     );
-  }
-
-  /// Re-sync session: reuses the established connection key pair so the
-  /// ceremony is short (no re-pairing). Same 5-minute QR payload.
-  static Future<OwnerPairingSession> forSync({
-    required SimpleKeyPair keyPair,
-    required String manualCode,
-    required String ownerDisplayName,
-  }) async {
-    final server = await PartnerSync.startHost();
-    final host = await PartnerSync.localIpv4();
-    final random = Random.secure();
-    final nonce = List<int>.generate(16, (_) => random.nextInt(256));
-    final payload = PairingPayload(
-      ownerPublicKey: await PairingCrypto.publicKeyBytes(keyPair),
-      nonce: nonce,
-      manualCode: manualCode,
-      expiresAt: DateTime.now().add(PairingPayload.timeToLive),
-      host: host,
-      port: server.port,
-    );
-    return OwnerPairingSession._(
-      server: server,
-      keyPair: keyPair,
-      payload: payload,
-      ownerName: ownerDisplayName,
-    );
-  }
-
-  /// QR JSON including the owner-chosen display name for the partner's
-  /// consent banner ("Shared by [name]").
-  Future<String> qrJson(String ownerDisplayName) async {
-    final map = payload.toJson();
-    map['name'] = ownerDisplayName;
-    return jsonEncode(map);
   }
 
   /// Waits for the partner's HELLO, verifies the session code, answers
@@ -253,11 +218,22 @@ class OwnerPairingSession {
   /// nothing and gets no public key back.
   Future<SimplePublicKey> awaitPartnerHello() async {
     final socket = await server.first.timeout(
-      PairingPayload.timeToLive,
-      onTimeout: () => throw PairingExpiredException(payload.expiresAt),
+      payload.expiresAt.difference(DateTime.now()),
+      onTimeout: () async {
+        await server.close();
+        throw PairingExpiredException(payload.expiresAt);
+      },
     );
+    _partnerSocket = socket;
     try {
+      if (!PartnerSync.isLocalAddress(socket.remoteAddress) &&
+          !(server.address.isLoopback && socket.remoteAddress.isLoopback)) {
+        throw const FormatException(
+          'The partner must be on the local network.',
+        );
+      }
       final frame = await PartnerSync.readFrame(socket);
+      if (payload.isExpired) throw PairingExpiredException(payload.expiresAt);
       if (frame.type != PartnerSync.helloFrame) {
         throw const FormatException('Expected HELLO frame');
       }
@@ -275,16 +251,16 @@ class OwnerPairingSession {
             'pub': base64Url.encode(
               await PairingCrypto.publicKeyBytes(keyPair),
             ),
-            'name': ownerName,
           }),
         ),
       );
-      _partnerSocket = socket;
       final peerKey = await PairingCrypto.publicKeyFromBytes(
         base64Url.decode(hello['pub'] as String),
       );
       return peerKey;
     } catch (_) {
+      _partnerSocket = null;
+      PartnerSync.dropReader(socket);
       socket.destroy();
       rethrow;
     }
@@ -294,17 +270,33 @@ class OwnerPairingSession {
   Socket? _partnerSocket;
 
   /// Sends the encrypted summary after the user confirms the codes match.
-  Future<void> sendSummary(SecretKey key, PartnerSummary summary) async {
+  Future<void> sendSummary(
+    SecretKey key,
+    PartnerSummary summary, {
+    required Future<bool> Function() authorized,
+  }) async {
     final socket = _partnerSocket;
     if (socket == null) throw StateError('No partner connected');
-    final box = await PairingCrypto.encrypt(key, utf8.encode(summary.toJson()));
+    final message = jsonDecode(summary.toJson()) as Map<String, dynamic>;
+    message['owner_name'] = ownerName;
+    final box = await PairingCrypto.encrypt(
+      key,
+      utf8.encode(jsonEncode(message)),
+    );
+    if (payload.isExpired) throw PairingExpiredException(payload.expiresAt);
+    if (!await authorized() || socket != _partnerSocket) {
+      throw StateError(
+        'Sharing changed. Review the current fields and try again.',
+      );
+    }
     await PartnerSync.sendFrame(
       socket,
       PartnerSync.summaryFrame,
       PairingCrypto.packBox(box),
     );
     final ack = await PartnerSync.readFrame(socket);
-    if (ack.type != PartnerSync.ackFrame) {
+    if (ack.type != PartnerSync.ackFrame ||
+        (jsonDecode(utf8.decode(ack.payload)) as Map?)?['ok'] != true) {
       throw const FormatException('Expected ACK frame');
     }
   }
@@ -344,11 +336,27 @@ class PartnerJoinSession {
     required String host,
     required int port,
     required String code,
+    SimpleKeyPair? existingKeyPair,
+    String? expectedOwnerKey,
+    InternetAddress? localAddress,
   }) async {
-    final keyPair = await PairingCrypto.newKeyPair();
+    final address = InternetAddress.tryParse(host);
+    if (address == null ||
+        !(PartnerSync.isLocalAddress(address) ||
+            (localAddress?.isLoopback == true && address.isLoopback)) ||
+        port < 1 ||
+        port > 65535 ||
+        code.length != 6 ||
+        !code.split('').every(PairingCrypto.codeAlphabet.contains)) {
+      throw const FormatException(
+        'Check the local address, port and pairing code.',
+      );
+    }
+    final keyPair = existingKeyPair ?? await PairingCrypto.newKeyPair();
     final socket = await Socket.connect(
-      host,
+      address,
       port,
+      sourceAddress: localAddress ?? await PartnerSync._wifiAddress(),
       timeout: const Duration(seconds: 15),
     );
     try {
@@ -373,6 +381,13 @@ class PartnerJoinSession {
       final ownerPublicKey = await PairingCrypto.publicKeyFromBytes(
         base64Url.decode(body['pub'] as String),
       );
+      if (expectedOwnerKey != null &&
+          expectedOwnerKey !=
+              PairingCrypto.b64UrlEncode(ownerPublicKey.bytes)) {
+        throw const FormatException(
+          'The owner’s device has changed. Check the pairing details.',
+        );
+      }
       return PartnerJoinSession._(
         socket: socket,
         keyPair: keyPair,
@@ -387,14 +402,22 @@ class PartnerJoinSession {
 
   /// Waits for the encrypted summary, decrypts, validates the whitelist,
   /// and ACKs. Returns the summary for storage.
-  Future<PartnerSummary> awaitSummary(SecretKey key) async {
+  Future<PartnerSummary> awaitSummary(
+    SecretKey key, {
+    required Future<void> Function(PartnerSummary summary, String name) save,
+  }) async {
     final frame = await PartnerSync.readFrame(socket);
     if (frame.type != PartnerSync.summaryFrame) {
       throw const FormatException('Expected SUMMARY frame');
     }
     final box = PairingCrypto.unpackBox(frame.payload);
     final plain = await PairingCrypto.decrypt(key, box);
-    final summary = PartnerSummary.fromJson(utf8.decode(plain));
+    final raw = utf8.decode(plain);
+    final summary = PartnerSummary.fromJson(raw);
+    final name = (jsonDecode(raw) as Map)['owner_name'];
+    // Older clients put the display name in WELCOME. New clients send it
+    // only in the encrypted summary, after the verbal confirmation.
+    await save(summary, name is String ? name : ownerDisplayName);
     await PartnerSync.sendFrame(
       socket,
       PartnerSync.ackFrame,

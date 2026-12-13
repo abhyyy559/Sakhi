@@ -116,10 +116,41 @@ void main() {
     expect(settings.lockTimeout, LockTimeout.fiveMinutes);
   });
 
+  test(
+    'legacy lock stays configured when a stored PIN component is missing',
+    () async {
+      SharedPreferences.setMockInitialValues({'sakhi_lock_enabled': true});
+      stored['sakhi_pin_salt'] = 'old salt';
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.read(appLockProvider);
+      for (
+        var i = 0;
+        i < 100 && container.read(appLockProvider).isLoading;
+        i++
+      ) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(container.read(lockConfiguredProvider), isTrue);
+      expect(container.read(appLockProvider).hasError, isTrue);
+    },
+  );
+
+  test('rejects invalid PINs without changing device credentials', () async {
+    final container = await makeContainer();
+    await expectLater(
+      container.read(appLockProvider.notifier).enableWithPin('-123'),
+      throwsArgumentError,
+    );
+    expect(stored, isEmpty);
+  });
+
   test('isValidPin enforces 4 digits', () {
     expect(AppLockController.isValidPin('1234'), isTrue);
     expect(AppLockController.isValidPin('123'), isFalse);
     expect(AppLockController.isValidPin('12345'), isFalse);
     expect(AppLockController.isValidPin('abcd'), isFalse);
+    expect(AppLockController.isValidPin('-123'), isFalse);
+    expect(AppLockController.isValidPin('0xff'), isFalse);
   });
 }

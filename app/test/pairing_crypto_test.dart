@@ -83,10 +83,8 @@ void main() {
       type: KeyPairType.x25519,
     );
     expect(
-      () => PairingCrypto.sharedSecret(
-        ownKeyPair: own,
-        peerPublicKey: lowOrder,
-      ),
+      () =>
+          PairingCrypto.sharedSecret(ownKeyPair: own, peerPublicKey: lowOrder),
       throwsArgumentError,
     );
   });
@@ -276,7 +274,6 @@ void main() {
         );
       }
     });
-
 
     test('unpackBox rejects truncated frames', () {
       expect(

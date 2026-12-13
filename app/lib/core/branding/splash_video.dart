@@ -1,10 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
-/// First-launch brand film. Light and dark artboards are provided; the OS
-/// brightness picks one. It plays once and never blocks startup for more
-/// than the clip length (~6 s).
+/// The optional release splash can always be skipped, even if the native
+/// player cannot initialize or stops delivering completion events.
 class SplashVideoScreen extends StatefulWidget {
   const SplashVideoScreen({super.key, required this.onDone});
 
@@ -16,45 +17,58 @@ class SplashVideoScreen extends StatefulWidget {
 
 class _SplashVideoScreenState extends State<SplashVideoScreen> {
   VideoPlayerController? _controller;
+  Timer? _deadline;
   bool _finished = false;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _finish());
+      return;
+    }
+    if (_controller != null || _finished) return;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final asset = dark
         ? 'assets/video/sakhi-splash-vertical-dark-1080x1920.mp4'
         : 'assets/video/sakhi-splash-vertical-light-1080x1920.mp4';
-    _controller = VideoPlayerController.asset(asset)
-      ..initialize().then((_) {
-        if (!mounted) return;
-        setState(() {});
-        _controller!.setVolume(0);
-        _controller!.play();
-        _controller!.addListener(_onTick);
-      }).catchError((_) {
-        // A broken/missing film must never brick startup.
-        _finish();
-      });
+    final controller = VideoPlayerController.asset(asset);
+    _controller = controller;
+    // The bundled film runs for about six seconds. A stalled decoder must
+    // never keep someone from opening their tracker.
+    _deadline = Timer(const Duration(seconds: 8), _finish);
+    unawaited(_play(controller));
   }
 
-  void _onTick() {
-    final c = _controller;
-    if (c == null || !c.value.isInitialized || _finished) return;
-    if (c.value.duration > Duration.zero &&
-        c.value.position >= c.value.duration - const Duration(milliseconds: 80)) {
+  Future<void> _play(VideoPlayerController controller) async {
+    try {
+      await controller.initialize();
+      if (!mounted || _finished) return;
+      await controller.setVolume(0);
+      if (!mounted || _finished) return;
+      setState(() {});
+      controller.addListener(_onTick);
+      await controller.play();
+    } catch (_) {
       _finish();
     }
   }
 
+  void _onTick() {
+    final value = _controller?.value;
+    if (value != null && (value.hasError || value.isCompleted)) _finish();
+  }
+
   void _finish() {
-    if (_finished) return;
+    if (!mounted || _finished) return;
     _finished = true;
+    _deadline?.cancel();
     widget.onDone();
   }
 
   @override
   void dispose() {
+    _deadline?.cancel();
     _controller?.removeListener(_onTick);
     _controller?.dispose();
     super.dispose();
@@ -62,11 +76,6 @@ class _SplashVideoScreenState extends State<SplashVideoScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final reduce = MediaQuery.of(context).disableAnimations;
-    if (reduce && !_finished) {
-      // Reduced motion: go straight to the app, no waiting on a film.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _finish());
-    }
     final controller = _controller;
     return Scaffold(
       backgroundColor: Colors.black,
@@ -90,13 +99,27 @@ class _SplashVideoScreenState extends State<SplashVideoScreen> {
                 height: 120,
               ),
             ),
-
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topRight,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.black87,
+                  ),
+                  onPressed: _finish,
+                  child: const Text('Skip'),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// In debug/profile (and tests) skip the film so automated checks stay fast;
-/// the release APK always plays it.
+/// Debug/profile builds skip the launch film.
 bool get splashEnabled => kReleaseMode;

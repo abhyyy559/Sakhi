@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show Consumer, ConsumerWidget, WidgetRef;
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:sakhi/core/utils/clock.dart';
 import 'package:sakhi/core/utils/date_utils.dart';
 import 'package:sakhi/features/cycle_tracking/domain/cycle_phase.dart';
 import 'package:sakhi/features/cycle_tracking/domain/user_role.dart';
@@ -49,6 +52,9 @@ class OnboardingState extends _$OnboardingState {
 /// App-wide router. Generated provider: `appRouterProvider`.
 @riverpod
 GoRouter appRouter(Ref ref) {
+  // A router belongs to the current app session, including while the
+  // navigation tree is temporarily covered by the lock or recovery screen.
+  ref.keepAlive();
   // Re-run redirects when the (async) onboarding flag resolves or changes.
   final onboardingRefresh = ValueNotifier<bool?>(null);
   ref.listen<AsyncValue<bool>>(
@@ -69,28 +75,31 @@ GoRouter appRouter(Ref ref) {
   );
   ref.onDispose(roleRefresh.dispose);
 
-  return GoRouter(
+  Uri? pendingLocation;
+  final router = GoRouter(
     initialLocation: '/home',
     refreshListenable: Listenable.merge([onboardingRefresh, roleRefresh]),
     redirect: (context, state) {
       final done = onboardingRefresh.value;
       final path = state.uri.path;
       final onOnboarding = path == '/onboarding';
-      // Onboarding state still loading: park on the neutral boot screen,
-      // same as the role below. Never guess — treating "unknown" as false
-      // flashes onboarding at returning users on every cold start.
-      if (done == null) return path == '/boot' ? null : '/boot';
-      if (!done && !onOnboarding) return '/onboarding';
-      if (!done) return null;
-      // Onboarding is complete from here.
-      //
-      // Role still resolving: park on the neutral boot screen, never on a
-      // role-specific home. The initial location is /home, so without this
-      // a supporter would briefly render the tracker home on cold start
-      // before the role read completes.
       final role = roleRefresh.value;
-      if (role == null) return path == '/boot' ? null : '/boot';
+      if (done == null || (done && role == null)) {
+        if (path != '/boot' && !onOnboarding) pendingLocation = state.uri;
+        return path == '/boot' ? null : '/boot';
+      }
+      if (!done) {
+        if (!onOnboarding && path != '/boot') pendingLocation = state.uri;
+        return onOnboarding ? null : '/onboarding';
+      }
       if (onOnboarding || path == '/boot') {
+        final target = pendingLocation;
+        pendingLocation = null;
+        // Use only an internal location observed by this router. Redirect
+        // runs again for that destination, including the supporter fence.
+        if (target != null && !target.hasScheme && !target.hasAuthority) {
+          return target.toString();
+        }
         return role == UserRole.supporter ? '/partner' : '/home';
       }
       if (role == UserRole.supporter && !_isSupporterRoute(path)) {
@@ -112,11 +121,12 @@ GoRouter appRouter(Ref ref) {
           final parsed = dateParam == null
               ? null
               : DateTime.tryParse(dateParam);
-          final date = dateOnly(parsed ?? today());
-          // ValueKey resets the form state when navigating between dates.
-          return LogPeriodScreen(
-            key: ValueKey(dateParam ?? 'today'),
-            date: date,
+          return Consumer(
+            builder: (context, ref, _) {
+              // Keep the open form on its original day while someone is editing.
+              final date = dateOnly(parsed ?? ref.read(nowProvider));
+              return LogPeriodScreen(key: ValueKey(date), date: date);
+            },
           );
         },
       ),
@@ -128,10 +138,7 @@ GoRouter appRouter(Ref ref) {
         path: '/insights',
         builder: (context, state) => const InsightsScreen(),
       ),
-      GoRoute(
-        path: '/echo',
-        builder: (context, state) => const EchoScreen(),
-      ),
+      GoRoute(path: '/echo', builder: (context, state) => const EchoScreen()),
       GoRoute(
         path: '/wellness',
         builder: (context, state) => const WellnessScreen(),
@@ -183,14 +190,16 @@ GoRouter appRouter(Ref ref) {
               GoRoute(
                 path: 'join',
                 builder: (context, state) {
-                  final q = state.uri.queryParameters;
-                  final port = int.tryParse(q['port'] ?? '');
-                  final host = q['host'];
-                  final code = q['code'];
-                  if (host == null || port == null || code == null) {
+                  final details = state.extra;
+                  if (details is! PartnerJoinDetails) {
                     return const PartnerScanScreen();
                   }
-                  return PartnerJoinScreen(host: host, port: port, code: code);
+                  return PartnerJoinScreen(
+                    host: details.host,
+                    port: details.port,
+                    code: details.code,
+                    expectedOwnerKey: details.expectedOwnerKey,
+                  );
                 },
               ),
             ],
@@ -209,6 +218,8 @@ GoRouter appRouter(Ref ref) {
       ),
     ],
   );
+  ref.onDispose(router.dispose);
+  return router;
 }
 
 /// Routes a supporter may use: the partner area and settings.
@@ -218,18 +229,40 @@ GoRouter appRouter(Ref ref) {
 /// and shows no tracking UI.
 bool _isSupporterRoute(String path) {
   return path == '/partner' ||
-      path.startsWith('/partner/') ||
+      path == '/partner/view' ||
+      path.startsWith('/partner/view/') ||
       path == '/settings';
 }
 
 /// Neutral cold-start screen shown only while the persisted role is being
 /// read. Deliberately role-blind: no tracking UI, no partner UI, just the
 /// app background and a spinner. It typically lives for a few frames.
-class _BootScreen extends StatelessWidget {
+class _BootScreen extends ConsumerWidget {
   const _BootScreen();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final onboarding = ref.watch(onboardingStateProvider);
+    final role = ref.watch(userRoleStateProvider);
+    if (onboarding.hasError || role.hasError) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Could not read your local settings.'),
+              TextButton(
+                onPressed: () {
+                  ref.invalidate(onboardingStateProvider);
+                  ref.invalidate(userRoleStateProvider);
+                },
+                child: const Text('Try again'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return const Scaffold(body: Center(child: CircularProgressIndicator()));
   }
 }

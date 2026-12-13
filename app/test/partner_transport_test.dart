@@ -35,10 +35,13 @@ class FakeFrameTransport implements PartnerFrameTransport {
 
 void main() {
   group('partner framing codec', () {
-    test('encodePartnerFrame writes 1 type byte + big-endian length + payload', () {
-      final bytes = encodePartnerFrame(0x03, [1, 2, 3]);
-      expect(bytes, [0x03, 0, 0, 0, 3, 1, 2, 3]);
-    });
+    test(
+      'encodePartnerFrame writes 1 type byte + big-endian length + payload',
+      () {
+        final bytes = encodePartnerFrame(0x03, [1, 2, 3]);
+        expect(bytes, [0x03, 0, 0, 0, 3, 1, 2, 3]);
+      },
+    );
 
     test('decoder reassembles a frame split across arbitrary chunks', () async {
       final input = StreamController<List<int>>();
@@ -127,7 +130,10 @@ void main() {
     test('fake transport can be driven to completion', () async {
       final fake = FakeFrameTransport();
       fake.complete(const PartnerFrame(type: 0x04, payload: [1]));
-      final frame = await receiveWithTimeout(fake, timeout: Duration(seconds: 1));
+      final frame = await receiveWithTimeout(
+        fake,
+        timeout: Duration(seconds: 1),
+      );
       expect(frame.type, 0x04);
       expect(frame.payload, [1]);
     });

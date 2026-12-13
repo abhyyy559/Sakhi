@@ -53,12 +53,7 @@ final latestCycleStreamProvider = StreamProvider<Cycle?>((ref) {
 /// start of that cluster or they disagree about the current cycle day.
 final latestDisplayCycleProvider = StreamProvider<Cycle?>((ref) {
   return ref.watch(appDatabaseProvider).cycleDao.watchAll().map((cycles) {
-    if (cycles.isEmpty) return null;
-    final sorted = List<Cycle>.from(cycles)
-      ..sort((a, b) => a.startDate.compareTo(b.startDate));
-    final latestStart = collapsePeriodStarts(sorted.map((c) => c.startDate))
-        .last;
-    return sorted.firstWhere((c) => isSameDay(c.startDate, latestStart));
+    return collapseCycleEpisodes(cycles, (c) => c.startDate).lastOrNull;
   });
 });
 
@@ -95,33 +90,35 @@ class CycleRepository {
         "A period can't start in the future. Pick today or an earlier date.",
       );
     }
-    final existing = await _dao.getAll();
-    if (existing.any((c) => isSameDay(c.startDate, day))) {
-      throw CycleLogException(
-        'This period is already logged for ${DateFormat('MMM d').format(day)}.',
+    return _dao.transaction(() async {
+      final existing = await _dao.getAll();
+      if (existing.any((c) => isSameDay(c.startDate, day))) {
+        throw CycleLogException(
+          'This period is already logged for ${DateFormat('MMM d').format(day)}.',
+        );
+      }
+      for (final cycle in existing) {
+        final other = normalizeDate(cycle.startDate);
+        final signedGap = daysBetween(other, day);
+        if (signedGap.abs() >= minPeriodStartGapDays) continue;
+        final gap = signedGap.abs();
+        final days = gap == 1 ? '1 day' : '$gap days';
+        final side = signedGap > 0 ? 'before' : 'after';
+        throw CycleLogException(
+          'You already logged a period start on '
+          '${DateFormat('MMM d').format(other)} — $days $side this date. '
+          'Starts that close count as one period. Delete that log first if '
+          'it is wrong.',
+        );
+      }
+      return _dao.insert(
+        CyclesCompanion.insert(
+          startDate: day,
+          flowIntensity: Value(flowIntensity),
+          notes: Value(notes),
+        ),
       );
-    }
-    for (final cycle in existing) {
-      final other = normalizeDate(cycle.startDate);
-      final signedGap = daysBetween(other, day);
-      if (signedGap.abs() >= minPeriodStartGapDays) continue;
-      final gap = signedGap.abs();
-      final days = gap == 1 ? '1 day' : '$gap days';
-      final side = signedGap > 0 ? 'before' : 'after';
-      throw CycleLogException(
-        'You already logged a period start on '
-        '${DateFormat('MMM d').format(other)} — $days $side this date. '
-        'Starts that close count as one period. Delete that log first if '
-        'it is wrong.',
-      );
-    }
-    return _dao.insert(
-      CyclesCompanion.insert(
-        startDate: day,
-        flowIntensity: Value(flowIntensity),
-        notes: Value(notes),
-      ),
-    );
+    });
   }
 
   /// Marks a cycle as ended. Throws [StateError] if the id is unknown or
