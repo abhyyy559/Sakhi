@@ -2,9 +2,9 @@
 
 **Your cycle. Your companion. Your control.**
 
-Sakhi is a **public beta**, privacy-first menstrual cycle tracker for India. No account. No cloud. No analytics. No ads. Your logs stay in an encrypted database on your phone — **the only outbound path is the optional partner mode**, which sends five derived fields you choose to one trusted person over your local Wi-Fi. There is no server, and we keep no copy of your data.
+Sakhi is a **public beta**, privacy-first menstrual cycle tracker for India. No account. No cloud. No analytics. No ads. Your logs live in an encrypted database on your phone. You can share selected estimates with a partner on local Wi-Fi, share a doctor PDF, or export a passphrase-encrypted backup through the system share sheet. Sakhi runs without an account or backend.
 
-> **Working title.** "Sakhi" collides with an existing App Store app and several GitHub projects, so a rename plus trademark/store search happens before any store submission. There is **no store release**. See [Naming: App Store / Galgotias collision](#naming-app-store--galgotias-collision---read-before-store-submission).
+> **Working title.** "Sakhi" collides with an existing App Store app and several GitHub projects, so a rename plus trademark/store search happens before any store submission. There is **no store release**. See [Naming: App Store / Galgotias collision](#naming-app-store--galgotias-collision--read-before-store-submission).
 
 > **Beta, not store-released.** Read [PRODUCT_EXPLAINER.md](docs/PRODUCT_EXPLAINER.md)
 > for plain-language architecture, [CLAIM_AUDIT.md](docs/CLAIM_AUDIT.md) for
@@ -52,7 +52,7 @@ Most cycle trackers monetize the very data they promise to protect — accounts,
 
 ## Getting started
 
-Prerequisites: [Flutter SDK](https://docs.flutter.dev/get-started/install) with Dart `^3.13.4` (Flutter 3.47.6 in CI and for golden-screenshot tests, revision `5fc3468`) — see [Verification](#verification-final-sign-off).
+Prerequisites: [Flutter SDK](https://docs.flutter.dev/get-started/install) with Dart `^3.13.4` (Flutter 3.47.6 in CI and for golden-screenshot tests, revision `5fc3468`) — see [Verification](#verification-history).
 
 ```bash
 git clone https://github.com/abhyyy559/Sakhi.git
@@ -90,7 +90,7 @@ Sakhi/
 │   │       ├── partner_mode/     # Pairing, encrypted local sharing
 │   │       ├── settings/
 │   │       └── mcp_bridge/       # Schema/interface stub only — no runtime bridge
-│   └── test/                     # Full suite (244 declared: 240 pass, 4 skipped), incl. goldens
+│   └── test/                     # Unit, widget and golden screenshot suites
 ├── docs/                         # Research briefs behind each feature
 │   ├── research-hormone-phases.md
 │   ├── research-partner-mode.md
@@ -109,7 +109,7 @@ Every feature starts as a research brief in `docs/` — market, gaps, competitor
 - [x] **SQLCipher** — encrypted database (shipped; see Tech stack note above)
 - [ ] **Final name** — rename + trademark search before store submission (see Naming section below)
 - [ ] **Physical-device testing** — two-phone partner-mode verification, reminder delivery on real devices
-- [ ] **Flutter pin for goldens** — pin the golden-baking Flutter version or make golden tests rasterisation-independent (see Verification)
+- [x] **Flutter toolchain** — CI uses the pinned SDK listed in Getting started.
 
 ## Naming: App Store / Galgotias collision — read before store submission
 
@@ -139,7 +139,7 @@ Standing contribution rules:
 3. Health copy must stay hedged and evidence-graded — no diagnoses, no "your estrogen is high today", no fertility predictions. There's a programmatic banned-phrase scan; keep it passing.
 4. No new network calls, permissions, or analytics without explicit discussion.
 
-## Verification (final sign-off)
+## Verification history
 
 Run from `app/` with `C:/src/flutter/bin/flutter` (Flutter 3.47.6 stable, revision `5fc3468`):
 
@@ -161,10 +161,10 @@ Read this before repeating any claim about Sakhi.
 5. **Goldens are rasterisation-specific.** Regenerated on Flutter 3.47.6, the version CI now pins; other font/colour stacks may still see pixel diffs.
 6. **No known residual test flake.** The lockout persistence test now uses an injected clock (see Verification).
 
-## Demo and screenshots (placeholders)
+## Demo and screenshots
 
 - **Live demo / store listing:** TODO — none yet; blocked on the rename/trademark decision above.
-- **Marketing screenshots:** TODO — none provided. The only images in the repo are test golden fixtures under `app/test/screenshots/` (regenerated on this machine), not release-ready marketing assets.
+- The website gallery uses `assets/screens/`. Flutter screenshot tests use separate fixtures in `app/test/screenshots/`.
 
 ## License
 

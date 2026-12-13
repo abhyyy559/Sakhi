@@ -19,7 +19,7 @@ count. Everything else is a target or a candidate, not a commitment.
 | **Local period tracking** — start/end, flow, calendar, history | Shipped in beta — ranked insight feed is live in Insights (on-device scoring, evidence, confidence, diversity cap) | **Optional cloud sync/backup** — E2EE, client-held keys, opt-in, local mode stays complete |
 | **Daily log** — mood, energy, sleep, 12 symptoms with severity plus user-defined symptoms, notes | **Surface health context** — pregnancy/condition context as *context, not diagnosis*; pause predictions during pregnancy; no new medical claims | **Community** — only as a separate server-readable product with identity and moderation; never inside the E2EE sync path |
 | **Stats and predictions** — average cycle/period, range, variation, regularity, next period, fertile window, ovulation estimate, phase | Shipped in beta — encrypted local export/import (see Shipping now) | **Wearables** — direct read-only integrations (Oura/WHOOP/Fitbit/Apple Watch) if the APIs and privacy review allow |
-| **Cycle Echo** — rule-based, on-device patterns with exact logged days as evidence | **Two-phone partner QA** — pairing, re-share, revoke, expiry on real devices; fix the LAN binding limitation | **iOS parity** — HealthKit, signed device build, App Store process; requires an Apple account |
+| **Cycle Echo** — rule-based, on-device patterns with exact logged days as evidence | **Two-phone partner QA** — pairing, re-share, revoke, expiry on real devices; verify interface selection | **iOS parity** — HealthKit, signed device build, App Store process; requires an Apple account |
 | **FIGO-style irregularity flags** — six-cycle gate, adolescent guard, insights only | **Real-device reminders** — delivery across sleep, restart, timezone changes; document drift | **3D education** — anatomy/cycle education with an accessible 2D fallback; no diagnosis |
 | **Hormone phase education** — typical patterns, explicitly not measured levels | **Cold-start and low-end Android performance** — measure, then fix | **Partner commerce links** — disclosed retailer links, no health data in URLs, no in-app checkout, no ads/tracking |
 | **Local reminders** — period, fertile window, PMS check-in, log nudges, partner expiry; per-kind on/off switches; discreet default; inexact scheduling | **Hindi localization + accessibility audit** — string extraction, TalkBack, large type, contrast, reduced motion | **On-device model** — optional, trained on the user's own data, no cloud; beta label and limits |
@@ -93,8 +93,8 @@ uncommitted work; that is not shipped.
   confirmation; QR or manual bootstrap.
 - Explicit expiry; no auto-renewal; local revoke deletes keys; cannot recall what a
   partner already saw; append-only local audit with payload hashes, not payloads.
-- **Known beta limitation:** the socket binds all IPv4 interfaces; LAN-only is enforced
-  by authentication, not a strict subnet filter.
+- **Known beta limitation.** The app selects a private IPv4 interface and checks the peer key.
+  Matching subnets still need verification on real devices.
 
 ### Health Connect
 
@@ -392,5 +392,5 @@ Sakhi should build it, and it is never evidence that Sakhi has it.
 ---
 
 *Not medical advice. Not a diagnostic tool. Public beta, not a store release. Targets are
-not promises; dates move when evidence changes. The only outbound data path today is
-optional partner sharing over the local network.*
+not promises; dates move when evidence changes. Users choose when to share a partner summary,
+a PDF or an encrypted backup.*

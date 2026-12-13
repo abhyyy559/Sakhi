@@ -54,7 +54,7 @@ analytics and no ads**.
 - Reminders use your phone's local timezone. If timezone detection fails, the
   app falls back to a fixed-offset zone derived from the device clock.
 
-## Partner mode (the only outbound data path)
+## Partner mode
 
 - You explicitly choose up to **five derived fields** (period dates, fertile
   window, ovulation day, PMS window, next-period estimate). Raw logs, symptoms,
@@ -66,8 +66,8 @@ analytics and no ads**.
   read-only and the summary must be re-shared to update.
 - Revoking access deletes the stored key and closes any in-memory session on
   this device. It cannot recall a summary already seen on the partner's phone.
-- LAN-only is enforced by authentication, not by a strict subnet filter — the
-  socket binds all IPv4 interfaces. Treat this as a beta limitation.
+- Pair devices on the same private IPv4 network. Firewalls, isolated Wi-Fi clients,
+  or a network change can interrupt a transfer. Two-phone verification is pending.
 
 ## Health Connect (Android)
 
@@ -81,6 +81,14 @@ analytics and no ads**.
 - Generated on-device from your logged history and shared through the OS share
   sheet. **Once you hand it to an app or person, it is outside Sakhi** — we
   keep no copy and cannot take it back.
+
+## Encrypted backup and restore
+
+Settings can export period history, daily logs and symptoms to a file encrypted
+with a passphrase you choose. The system share sheet controls where it goes.
+Restore previews the contents and defaults to merging. Choosing Replace
+removes existing periods, logs and symptoms in the same database transaction.
+Partner keys, device settings and Health Connect imports are excluded.
 
 ## Cycle Echo (the differentiating feature)
 

@@ -92,3 +92,18 @@ footer a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--li
   .docs-app.sidebar-open .docs-sidebar{display:block}
 }
 
+
+.notice p:first-child{margin-top:0}
+:target{scroll-margin-top:84px}
+.nav-cta[aria-current="page"]{display:none}
+@media (max-width:600px){
+  .nav{flex-wrap:nowrap;gap:8px;padding-inline:14px}
+  .nav .nav-cta,.nav .theme-label{display:none}
+  .nav-actions{gap:6px}
+  .nav .theme-toggle{min-width:40px;min-height:40px;padding:8px}
+  .nav .menu-toggle,.nav .docs-toggle{min-height:40px;padding:8px 10px}
+  .nav .logo{font-size:20px}
+}
+@media (max-width:370px){
+  .nav .logo img{display:none}
+}

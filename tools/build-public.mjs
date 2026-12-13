@@ -1,50 +1,47 @@
-// Rebuild the clean static output directory `public/` for Vercel.
-// public/ contains ONLY website-safe assets + rendered docs + APK + sha.
-import { readFile, writeFile, mkdir, readdir, copyFile, rm } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+// Build the directory Vercel serves. Only these public assets are shipped.
+import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { buildDocs, siteOrigin } from './build-docs.mjs';
 
-const ROOT = process.cwd();
-const OUT = join(ROOT, 'public');
+const root = fileURLToPath(new URL('../', import.meta.url));
+const apk = 'Sakhi-release-arm64.apk';
 
-async function copyRecursive(src, dest) {
-  if (!existsSync(src)) return;
-  await mkdir(dest, { recursive: true });
-  for (const e of await readdir(src, { withFileTypes: true })) {
-    const s = join(src, e.name); const d = join(dest, e.name);
-    if (e.isDirectory()) await copyRecursive(s, d);
-    else await copyFile(s, d);
-  }
-}
-
-async function main() {
-  // 1) render docs
-  execFileSync(process.execPath, [join(ROOT, 'tools/build-docs.mjs')], { stdio: 'inherit' });
-
-  await rm(OUT, { recursive: true, force: true });
-  await mkdir(OUT, { recursive: true });
-
-  const rootFiles = ['index.html','landing.html','apk.html','architecture.html','changelog.html','site.css','theme.js','sakhi-story.js','robots.txt','sitemap.xml','Sakhi-launch-film.mp4','Sakhi-release-arm64.apk','Sakhi-release-arm64.apk.sha256'];
-  for (const f of rootFiles) { if (existsSync(join(ROOT, f))) await copyFile(join(ROOT, f), join(OUT, f)); }
-
-  await mkdir(join(OUT, 'assets/motion/design'), { recursive: true });
-  await mkdir(join(OUT, 'assets/motion'), { recursive: true });
-  await mkdir(join(OUT, 'vendor'), { recursive: true });
-
-  const appIcon = join(ROOT, 'assets/motion/design/app-icon-1024.png');
-  const endFrame = join(ROOT, 'assets/motion/end-frame-light.png');
-  if (existsSync(appIcon)) await copyFile(appIcon, join(OUT, 'assets/motion/design/app-icon-1024.png'));
-const roundedIcon = join(ROOT, 'assets/motion/design/app-icon-rounded.png');
-if (existsSync(roundedIcon)) await copyFile(roundedIcon, join(OUT, 'assets/motion/design/app-icon-rounded.png'));
-  if (existsSync(endFrame)) await copyFile(endFrame, join(OUT, 'assets/motion/end-frame-light.png'));
-  await copyRecursive(join(ROOT, 'assets/screens'), join(OUT, 'assets/screens'));
-  await copyRecursive(join(ROOT, 'docs-html'), join(OUT, 'docs-html'));
-  for (const v of ['gsap.min.js','ScrollTrigger.min.js','three.min.js']) {
-    const s = join(ROOT, 'vendor', v); if (existsSync(s)) await copyFile(s, join(OUT, 'vendor', v));
+export async function buildPublic(out) {
+  const manifest = await readFile(join(root, apk + '.sha256'), 'utf8');
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(join(root, apk))) hash.update(chunk);
+  const digest = hash.digest('hex');
+  if (manifest.trim().toLowerCase() !== digest + '  ' + apk.toLowerCase()) {
+    throw new Error('The arm64 APK does not match its SHA-256 manifest.');
   }
 
-  console.log('public/ rebuilt');
+  // Limit cleanup to the known output directory. Test builds use a fresh
+  // temporary directory and leave the local preview intact.
+  if (out === join(root, 'public')) await rm(out, { recursive: true, force: true });
+  await mkdir(out, { recursive: true });
+  for (const path of [
+    'index.html', 'landing.html', 'apk.html', 'architecture.html', 'changelog.html',
+    'robots.txt', 'sitemap.xml',
+  ]) {
+    const template = await readFile(join(root, path), 'utf8');
+    await writeFile(join(out, path), template.replaceAll('https://your-domain', siteOrigin()));
+  }
+  for (const path of [
+    apk, apk + '.sha256', 'Sakhi-launch-film.mp4', 'site.css', 'theme.js',
+    'sakhi-story.js', 'vendor/gsap.min.js', 'vendor/ScrollTrigger.min.js', 'vendor/three.min.js',
+    'assets/screens', 'assets/motion/end-frame-light.png',
+    'assets/motion/design/app-icon-rounded.png', 'assets/motion/design/app-icon-1024.png',
+  ]) {
+    await cp(join(root, path), join(out, path), { recursive: true });
+  }
+  await buildDocs(join(out, 'docs-html'));
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const out = join(root, 'public');
+  await buildPublic(out);
+  console.log('Built public/ with a verified Android download.');
+}

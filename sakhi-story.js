@@ -21,9 +21,126 @@
     document.querySelectorAll('[data-story-step]')
   );
 
+  // ---- cycle model -------------------------------------------------------
+  var stepDays = [3, 9.5, 14, 21.5];
+  var ESTROGEN = [[1, .15], [5, .18], [8, .42], [11, .68], [13, .9], [14, .97], [16, .55], [19, .5], [22, .6], [25, .45], [28, .16]];
+  var PROGESTERONE = [[1, .08], [5, .06], [13, .1], [15, .25], [18, .85], [21, .95], [24, .8], [27, .35], [28, .12]];
+  var PHASES = [
+    { name: 'Menstrual', until: 5 },
+    { name: 'Follicular', until: 13 },
+    { name: 'Ovulatory', until: 15 },
+    { name: 'Luteal', until: 28 }
+  ];
+
+  function track(day, points) {
+    if (day <= points[0][0]) return points[0][1];
+    for (var i = 1; i < points.length; i++) {
+      if (day <= points[i][0]) {
+        var d0 = points[i - 1][0], v0 = points[i - 1][1];
+        var d1 = points[i][0], v1 = points[i][1];
+        var t = (day - d0) / (d1 - d0);
+        var s = (1 - Math.cos(t * Math.PI)) / 2;
+        return v0 + (v1 - v0) * s;
+      }
+    }
+    return points[points.length - 1][1];
+  }
+  function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+  function phaseIndexForDay(day) {
+    for (var i = 0; i < PHASES.length; i++) {
+      if (day <= PHASES[i].until) return i;
+    }
+    return 3;
+  }
+  // ---- timeline state ------------------------------------------------------
+  var step = 0;
+  var day = stepDays[0];
+  var playing = false;
+  var autoStarted = false;
+  var visible = false;
+
+  var playBtn = document.getElementById('cyclePlay');
+  var slider = document.getElementById('cycleDay');
+  var dayLabel = document.getElementById('cycleDayLabel');
+  var captionEl = document.getElementById('cycleCaption');
+  var meterE = document.getElementById('meterE');
+  var meterP = document.getElementById('meterP');
+
+  var CAPTIONS = [
+    [1, 'Period days: the thickened lining sheds and flows out through the cervix. Estrogen and progesterone are low.'],
+    [6, 'Follicular days: a follicle grows in the ovary and estrogen rises, rebuilding the lining.'],
+    [14, 'Ovulation: an LH surge pops the egg out of the follicle, and the tube sweeps it in.'],
+    [15, 'The egg travels down the fallopian tube toward the uterus.'],
+    [18, 'Luteal days: the follicle becomes the corpus luteum and progesterone maintains the lining.'],
+    [26, 'If no pregnancy, both hormones fall, the lining breaks down — and the next period starts.']
+  ];
+  var lastShownDay = -1;
+
+  function syncDom(d) {
+    var di = Math.round(d);
+    if (slider && Number(slider.value) !== d) slider.value = String(d);
+    if (di === lastShownDay) return;
+    lastShownDay = di;
+    var pi = phaseIndexForDay(di);
+    steps.forEach(function (btn, idx) {
+      var active = idx === pi;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-current', active ? 'step' : 'false');
+    });
+    if (dayLabel) dayLabel.textContent = 'Day ' + di + ' · ' + PHASES[pi].name;
+    if (captionEl) {
+      var text = CAPTIONS[0][1];
+      for (var i = 0; i < CAPTIONS.length; i++) {
+        if (di >= CAPTIONS[i][0]) text = CAPTIONS[i][1];
+      }
+      captionEl.textContent = text;
+    }
+    if (meterE) meterE.style.width = Math.round(track(d, ESTROGEN) * 100) + '%';
+    if (meterP) meterP.style.width = Math.round(track(d, PROGESTERONE) * 100) + '%';
+  }
+
+  function setPlaying(on) {
+    playing = on;
+    if (playBtn) {
+      playBtn.textContent = on ? '❚❚ Pause' : '▶ Play the cycle';
+      playBtn.setAttribute('aria-pressed', String(on));
+    }
+  }
+  if (playBtn) {
+    playBtn.addEventListener('click', function () {
+      setPlaying(!playing);
+      if (renderer) loop();
+    });
+  }
+  if (slider) {
+    slider.addEventListener('input', function () {
+      setPlaying(false);
+      day = parseFloat(slider.value);
+      syncDom(day);
+      if (renderer) loop();
+    });
+  }
+
+  function setStep(i, manual) {
+    step = Math.max(0, Math.min(3, i));
+    day = stepDays[step];
+    syncDom(day);
+    if (manual && renderer) loop();
+  }
+  steps.forEach(function (btn, idx) {
+    btn.addEventListener('click', function () {
+      setPlaying(false);
+      setStep(idx, true);
+    });
+  });
+
   function fallback() {
     var stage = canvas.parentElement;
     if (stage) stage.classList.add('story-static');
+    if (playBtn) playBtn.hidden = true;
+    var hint = document.querySelector('.story-hint');
+    if (hint) hint.textContent = 'Drag the day slider or choose a phase to explore a typical 28-day cycle.';
+    syncDom(day);
   }
 
   if (!THREE || reduce.matches) {
@@ -76,37 +193,6 @@
   }
   readTokens();
 
-  // ---- cycle model -------------------------------------------------------
-  var stepDays = [3, 9.5, 14, 21.5];
-  var ESTROGEN = [[1, .15], [5, .18], [8, .42], [11, .68], [13, .9], [14, .97], [16, .55], [19, .5], [22, .6], [25, .45], [28, .16]];
-  var PROGESTERONE = [[1, .08], [5, .06], [13, .1], [15, .25], [18, .85], [21, .95], [24, .8], [27, .35], [28, .12]];
-  var PHASES = [
-    { name: 'Menstrual', until: 5 },
-    { name: 'Follicular', until: 13 },
-    { name: 'Ovulatory', until: 15 },
-    { name: 'Luteal', until: 28 }
-  ];
-
-  function track(day, points) {
-    if (day <= points[0][0]) return points[0][1];
-    for (var i = 1; i < points.length; i++) {
-      if (day <= points[i][0]) {
-        var d0 = points[i - 1][0], v0 = points[i - 1][1];
-        var d1 = points[i][0], v1 = points[i][1];
-        var t = (day - d0) / (d1 - d0);
-        var s = (1 - Math.cos(t * Math.PI)) / 2;
-        return v0 + (v1 - v0) * s;
-      }
-    }
-    return points[points.length - 1][1];
-  }
-  function clamp01(x) { return Math.max(0, Math.min(1, x)); }
-  function phaseIndexForDay(day) {
-    for (var i = 0; i < PHASES.length; i++) {
-      if (day <= PHASES[i].until) return i;
-    }
-    return 3;
-  }
   function std(color, opacity) {
     return new THREE.MeshStandardMaterial({
       color: new THREE.Color(color),
@@ -313,86 +399,6 @@
     if (lhGlow) lhGlow.material.color.set(palette.ovulatory);
   }
 
-  // ---- timeline state ------------------------------------------------------
-  var step = 0;
-  var day = stepDays[0];
-  var playing = false;
-  var autoStarted = false;
-  var visible = false;
-
-  var playBtn = document.getElementById('cyclePlay');
-  var slider = document.getElementById('cycleDay');
-  var dayLabel = document.getElementById('cycleDayLabel');
-  var captionEl = document.getElementById('cycleCaption');
-  var meterE = document.getElementById('meterE');
-  var meterP = document.getElementById('meterP');
-
-  var CAPTIONS = [
-    [1, 'Period days: the thickened lining sheds and flows out through the cervix. Estrogen and progesterone are low.'],
-    [6, 'Follicular days: a follicle grows in the ovary and estrogen rises, rebuilding the lining.'],
-    [14, 'Ovulation: an LH surge pops the egg out of the follicle, and the tube sweeps it in.'],
-    [15, 'The egg travels down the fallopian tube toward the uterus.'],
-    [18, 'Luteal days: the follicle becomes the corpus luteum and progesterone maintains the lining.'],
-    [26, 'If no pregnancy, both hormones fall, the lining breaks down — and the next period starts.']
-  ];
-  var lastShownDay = -1;
-
-  function syncDom(d) {
-    var di = Math.round(d);
-    if (slider && document.activeElement !== slider) slider.value = String(d);
-    if (di === lastShownDay) return;
-    lastShownDay = di;
-    var pi = phaseIndexForDay(d);
-    if (dayLabel) dayLabel.textContent = 'Day ' + di + ' · ' + PHASES[pi].name;
-    if (captionEl) {
-      var text = CAPTIONS[0][1];
-      for (var i = 0; i < CAPTIONS.length; i++) {
-        if (d >= CAPTIONS[i][0]) text = CAPTIONS[i][1];
-      }
-      captionEl.textContent = text;
-    }
-    if (meterE) meterE.style.width = Math.round(track(d, ESTROGEN) * 100) + '%';
-    if (meterP) meterP.style.width = Math.round(track(d, PROGESTERONE) * 100) + '%';
-  }
-
-  function setPlaying(on) {
-    playing = on;
-    if (playBtn) {
-      playBtn.textContent = on ? '❚❚ Pause' : '▶ Play the cycle';
-      playBtn.setAttribute('aria-pressed', String(on));
-    }
-  }
-  if (playBtn) {
-    playBtn.addEventListener('click', function () {
-      setPlaying(!playing);
-      loop();
-    });
-  }
-  if (slider) {
-    slider.addEventListener('input', function () {
-      setPlaying(false);
-      day = parseFloat(slider.value);
-      syncDom(day);
-      loop();
-    });
-  }
-
-  function setStep(i, manual) {
-    step = Math.max(0, Math.min(3, i));
-    steps.forEach(function (btn, idx) {
-      var on = idx === step;
-      btn.classList.toggle('is-active', on);
-      btn.setAttribute('aria-current', on ? 'step' : 'false');
-    });
-    if (manual) loop();
-  }
-  steps.forEach(function (btn, idx) {
-    btn.addEventListener('click', function () {
-      setPlaying(false);
-      setStep(idx, true);
-    });
-  });
-
   // pointer parallax, gentle and clamped (fine pointers only)
   var pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   function onMove(e) {
@@ -451,23 +457,7 @@
       day += dt * 1.1; // ~25s per cycle
       if (day > 28.4) day = 1 + (day - 28.4);
       step = phaseIndexForDay(day);
-    } else {
-      var target = stepDays[step];
-      day += (target - day) * 0.045;
-      if (Math.abs(target - day) < 0.01) day = target;
     }
-    var pi = phaseIndexForDay(day);
-    if (!playing) {
-      // keep step buttons honest while easing (no DOM churn unless changed)
-      if (pi !== step && Math.abs(day - stepDays[step]) < 0.6) step = pi;
-    }
-    steps.forEach(function (btn, idx) {
-      var on = idx === pi;
-      if (btn.classList.contains('is-active') !== on) {
-        btn.classList.toggle('is-active', on);
-        btn.setAttribute('aria-current', on ? 'step' : 'false');
-      }
-    });
     syncDom(day);
 
     // lining thickness: sheds, rebuilds, holds, thins

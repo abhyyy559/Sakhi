@@ -19,15 +19,15 @@
 <main id="main" class="wrap">
 <section class="section" aria-labelledby="a-title">
 <p class="kicker">Technical</p><h1 id="a-title">Architecture.</h1>
-<p>Open source MIT. Android + iOS. Local-first. Not medical. Full detail: <a href="docs/ARCHITECTURE.md">docs/ARCHITECTURE.md</a>.</p>
+<p>Open source MIT. Android + iOS. Local-first. Not medical. Full detail: <a href="docs-html/docs/ARCHITECTURE.html">docs/ARCHITECTURE.md</a>.</p>
 
 <div class="grid">
 <article class="card"><h3>Stack</h3><ul class="list"><li>Flutter (Dart) · Riverpod · go_router</li><li><b>Android + iOS only</b></li><li>Drift ORM + <b>SQLCipher-v4-compatible</b> (SQLite3MultipleCiphers)</li><li>Key in OS Keystore / Keychain</li><li>No server · no account · no analytics · no ads</li></ul></article>
 <article class="card"><h3>Layers</h3><ul class="list"><li><b>presentation</b> (screens/widgets/providers)</li><li><b>domain</b> (pure Dart, no Flutter/Drift/network; tested)</li><li><b>data</b> (repositories + Drift DAOs)</li><li>core (database, notifications, lock, routing, theme)</li></ul></article>
 <article class="card"><h3>Domain</h3><ul class="list"><li><code>cycle_math</code>, <code>cycle_stats</code>, <code>cycle_phase</code></li><li><code>cycle_echo</code>, <code>irregularity_flags</code> (FIGO, gated)</li><li><code>hormone_curves</code> (typical, not measured)</li><li><code>insight_engine</code> (transparent scoring, no medical claims)</li><li><code>reminder_schedule</code>; <code>movement_catalog</code>; <code>widget_snapshot</code></li></ul></article>
-<article class="card"><h3>Data flow</h3><ul class="list"><li>On-device encrypted DB → pure-Dart compute → UI</li><li>Nothing leaves the phone by default; no outbound except optional partner</li><li>Partner: local Wi-Fi only, X25519 + AES-256-GCM, revocable — <b>not internet</b></li></ul></article>
-<article class="card"><h3>Honest cloud boundary</h3><ul class="list"><li>Local is default + only shipped mode</li><li>Optional E2EE cloud sync (ciphertext only) + optional community (readable, moderated, not E2EE, not medical) — <b>planned, not built</b></li><li>E2EE + readable community + server AI + “no data stored” can’t all be true</li><li><a href="docs/CLOUD_SETUP.md">CLOUD_SETUP.md</a> · <a href="docs/PRIVACY_ARCHITECTURE.md">PRIVACY_ARCHITECTURE.md</a></li></ul></article>
-<article class="card"><h3>Scalability &amp; contribution</h3><ul class="list"><li>Pure-Dart domain = testable, no Flutter in tests</li><li>288 tests + goldens; analyzer clean; feature flags not medical</li><li>Feature-based folders; add a route/screen in <a href="docs/CONTRIBUTING.md">CONTRIBUTING</a></li><li>Widgets: see <a href="docs/WIDGETS.md">WIDGETS.md</a></li></ul></article>
+<article class="card"><h3>Data flow</h3><ul class="list"><li>On-device encrypted DB → pure-Dart compute → UI</li><li>You choose when to share a partner summary, doctor PDF or encrypted backup</li><li>Partner: local Wi-Fi only, X25519 + AES-256-GCM, revocable — <b>not internet</b></li></ul></article>
+<article class="card"><h3>Honest cloud boundary</h3><ul class="list"><li>Local is default + only shipped mode</li><li>Optional E2EE cloud sync (ciphertext only) + optional community (readable, moderated, not E2EE, not medical) — <b>planned, not built</b></li><li>E2EE + readable community + server AI + “no data stored” can’t all be true</li><li><a href="docs-html/docs/CLOUD_SETUP.html">CLOUD_SETUP.md</a> · <a href="docs-html/docs/PRIVACY_ARCHITECTURE.html">PRIVACY_ARCHITECTURE.md</a></li></ul></article>
+<article class="card"><h3>Scalability &amp; contribution</h3><ul class="list"><li>Pure-Dart domain = testable, no Flutter in tests</li><li>Unit, widget and screenshot tests cover the mobile app</li><li>Feature-based folders; add a route/screen in <a href="docs-html/docs/CONTRIBUTING.html">CONTRIBUTING</a></li><li>Widgets: see <a href="docs-html/docs/WIDGETS.html">WIDGETS.md</a></li></ul></article>
 </div>
 </section>
 </main>

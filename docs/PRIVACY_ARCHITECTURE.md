@@ -1,38 +1,24 @@
-# Privacy architecture — how we are *not* getting your information
+# How Sakhi handles your data
 
-Sakhi is **local-first and minimal-data**. This page is the complete, honest picture:
-**what is collected (nothing), what is stored (on-device, encrypted), what can leave
-(only optional partner sharing), and how you can verify it.** Pair with
-[CLAIM_AUDIT.md](CLAIM_AUDIT.md) and [PRODUCT_EXPLAINER.md](PRODUCT_EXPLAINER.md).
+The mobile app keeps cycle history, daily logs, symptoms and imported health
+records in an encrypted database on your phone. Tracking and predictions
+work offline. Sakhi runs without a backend, sign-in, ads or analytics.
 
-> **Not medical advice. Not a diagnostic tool. Public beta. Not a store release.**
+## 1. Sharing is optional
 
-## 1. The short version
+- Partner mode sends up to five derived fields to one paired device.
+- A doctor PDF includes selected history. The file is readable by its recipient.
+- An encrypted backup includes periods, logs and symptoms. You hold the passphrase.
 
-- **No account.** Nothing to sign up for. No email, no name, no phone.
-- **No cloud.** Sakhi has **no server.** Nothing is uploaded.
-- **No analytics. No ads. No tracking. No telemetry. No crash-reporting SDK. No ad SDK.**
-- **No network calls** for tracking, predictions, or insights. Core app = **zero internet.**
-- **Everything you log is stored only on your device**, in an **encrypted** database.
-- **No data is collected from you.** We receive **nothing**. There is **nothing for us to
-  retain, sell, share, or subpoena.**
-- **No subscription. No paid features.** (Public beta; not a store release.)
-- **Open source (MIT).** You can read every line + reproduce the checks below.
+The system share sheet lets you choose the destination for exports. A recipient
+or storage provider can keep a copy even after you erase your phone.
+See [the product guide](PRODUCT_EXPLAINER.md) for details.
 
-**One exception, off by default:** optional **Partner mode** sends a **derived summary (not
-raw logs) to one paired device over your local network.** It is opt-in, revocable, and
-**no server sees anything.** (§4.)
-
-**Honest corrections to stronger wording:** we do **not** say "zero data retention,"
-"nothing ever leaves," or "nothing is sent." The precise statement is *"nothing is sent
-**to us**; nothing is stored **for us**; only optional partner sharing sends a derived
-summary **to a device you paired.**"*
-
-## 2. What is collected: **nothing**
+## 2. Information handled by the mobile app
 
 | Thing | Collected? |
 |---|---|
-| Account / email / name / phone | **No** |
+| Profile | Optional local name and avatar, with no account |
 | Cycle data, symptoms, moods, notes | **On-device only, encrypted; never sent to us** |
 | Location | **No** (no permission) |
 | Contacts | **No** (no permission) |
@@ -52,6 +38,8 @@ exists **only** for **local LAN** partner pairing; **no internet host is ever co
 | Permission | Why | Data leaves? |
 |---|---|---|
 | `POST_NOTIFICATIONS` | local cycle reminders | No (on-device) |
+| `RECEIVE_BOOT_COMPLETED` | restore scheduled reminders after restart | No |
+| `USE_BIOMETRIC` | optional app lock | Device authentication result only |
 | `CAMERA` | one-shot QR scan for partner pairing | No photos stored; no internet |
 | `INTERNET` | **LAN-only** partner pairing socket | **No internet hosts; no cloud** |
 | `health.READ_STEPS` / `READ_SLEEP` / `READ_HYDRATION` / `READ_EXERCISE` | **read-only** display context (Health Connect) | No; never written back |
@@ -62,13 +50,13 @@ exists **only** for **local LAN** partner pairing; **no internet host is ever co
 **Not requested:** location, contacts, SMS, storage/media, phone, accounts, `WRITE_*` health.
 **`android:allowBackup="false"`** → **no Google/OS cloud backup** of app data.
 
-## 4. The one exception: optional Partner mode
+## 4. Optional partner mode
 
 - **Off by default.** You choose to enable it.
 - **Local network only.** Owner + one partner exchange over a **direct LAN socket**; **no
   internet, no server.**
 - **Derived, not raw.** Shares a **small derived summary (5 fields, no raw health logs, no
-  symptoms, no notes)**; raw data never leaves. `shared_scopes` keeps raw data on-device.
+  symptoms, no notes)**; the partner payload excludes raw log entries.
 - **Secure.** **X25519 + HKDF-SHA256 + AES-256-GCM**; **verbal/QR code confirmation**;
   nothing is sent until both confirm the code matches.
 - **Revocable.** One tap revokes + deletes keys **locally**; **cannot recall what a partner
@@ -106,7 +94,7 @@ exists **only** for **local LAN** partner pairing; **no internet host is ever co
   **is incompatible** with no-data; see `docs/COMPETITIVE_RESEARCH.md`.)
 - **Cannot reverse-engineer or claim parity with Clue/Flo.**
 
-## 8. Other external touchpoints (no data leak)
+## 8. Other external touchpoints
 
 - **Doctor PDF:** generated **on-device**; sharing it is **your choice**; not a medical
   record/diagnosis. 

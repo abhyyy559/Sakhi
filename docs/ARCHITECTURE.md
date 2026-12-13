@@ -369,7 +369,7 @@ launch and when predictions change.
 
 ---
 
-## 8. Partner mode (the only outbound data path)
+## 8. Partner mode
 
 Partner mode is **off by default**, **LAN-only**, **one snapshot at a time**, and
 **derived-only**. It is not cloud sync, not continuous sync, and not remote access.
@@ -409,9 +409,9 @@ sequenceDiagram
   P->>O: ACK
 ```
 
-- **Transport:** direct TCP socket on the local network, bound to all IPv4 interfaces on
+- **Transport:** direct TCP socket on the local network, bound to a selected private or link-local IPv4 address on
   an ephemeral port. Frame format is `1-byte type + 4-byte big-endian length + payload`.
-- **Crypto:** ephemeral X25519 ECDH → HKDF-SHA256 (32-byte key, info
+- **Crypto:** X25519 ECDH → HKDF-SHA256 (32-byte key, info
   `sakhi-pairing-v1|` + lexicographically ordered public keys) → AES-256-GCM with a fresh
   96-bit nonce per message. Low-order peer keys and all-zero shared secrets are rejected.
 - **Authentication:** the 6-char session code comes from the QR/manual bootstrap. The
@@ -424,13 +424,18 @@ sequenceDiagram
 - **Expiry** is explicit; `sweepExpired` runs at launch. There is no auto-renewal. The
   owner gets a discreet renewal prompt.
 - **Audit** is append-only and local. For sent summaries the log stores a SHA-256 hash,
-  not the payload. The row is written before the bytes leave the device.
+  not the payload. A sending event precedes transfer. The success hash follows acknowledgement.
 - **Revocation is local.** It stops future sharing on the owner's device and deletes the
   key. It **cannot recall** a summary the partner already saw. Re-sharing is manual.
 
-**Beta limitation:** LAN-only is enforced by authentication, not by a strict subnet
-filter. The socket binds all IPv4 interfaces. Treat this as a limitation to fix before
-claiming “same-Wi-Fi only” as a network guarantee.
+**Network and upgrade limits.** The app selects a local Wi-Fi, hotspot or
+Ethernet interface and accepts literal private or link-local IPv4 destinations.
+These checks cannot establish that both devices are on the same subnet. Verify
+real transfers with two phones, including interrupted sessions and changes of
+network. Each side retains the verified device key for repeat transfers. Older
+receivers missing that key must remove the saved share and pair again with the
+owner.
+
 
 ---
 
@@ -462,17 +467,17 @@ HealthKit on iOS is **not wired**. Do not claim iOS health integration.
 | Path | What leaves the app | Control | Server involved? |
 |---|---|---|---|
 | Partner mode | Five derived fields (or fewer, per consent) | Off by default; per-field toggles; expiry; revoke | **No** — direct LAN socket |
-| Doctor PDF | The PDF file, only when the user shares it | User-initiated OS share sheet | **No** |
+| Doctor PDF | Readable history report | User-initiated OS share sheet | Chosen destination |
+| Encrypted backup | Passphrase-protected period history, logs and symptoms | User-initiated OS share sheet | Chosen destination |
 | Supplies links | A static retailer URL | User taps; opens external browser/app | **No Sakhi server**; the retailer sees a normal web request |
 | Health Connect | Nothing leaves the app; data is read **from** the OS | Per-type OS permission; read-only | **No** |
 | Local notifications | Nothing leaves the device | Local scheduling only | **No** |
 | App lock | Nothing leaves the device | PIN/biometrics local | **No** |
 | Future cloud mode | Would be ciphertext + minimal metadata | Opt-in, E2EE, explicit fields | **Yes, if ever built** (not implemented) |
 
-There is no analytics endpoint, no crash reporter, no ad SDK, and no Sakhi API to send
-to. The precise privacy statement is: *nothing is sent to us; nothing is stored for us;
-only optional partner sharing sends a derived summary to a device you paired.* Do not
-shorten that to “nothing ever leaves your phone.”
+The app runs without a Sakhi server. The user can send a partner summary or
+share a PDF or encrypted backup. Copies already received remain under the
+recipient’s control.
 
 ---
 
@@ -576,16 +581,11 @@ These are real and should not be papered over:
   bridge, agent control, or checkout.
 - **iOS HealthKit is not wired.** The iOS CI job builds a simulator app only; there is no
   signed device build.
-- **Insight ranking is work in progress.** `insight_engine.dart` and
-  `health_context.dart` exist in the working tree but are **not wired into the UI** and
-  are not part of the shipped beta. Do not describe the ranked feed or pregnancy context
-  as shipped until they are committed, wired, tested, and reviewed.
-- **The local profile model is not surfaced.** `user_profile.dart` defines a local
-  display name/emoji/color, but Settings still renders the fixed “Sakhi” header. Treat
-  profile editing as planned, not shipped.
-- **No full backup/export.** The only export is the on-device doctor PDF. There is no
-  encrypted archive, import, or restore flow.
-- **Partner LAN scope is authentication-based, not subnet-enforced.** See §8.
+- **Local profile and context.** Settings edits the profile, pregnancy mode and
+  optional self-reported conditions. Insights ranks suggestions on the device.
+- **Backup scope.** Settings exports and restores periods, daily logs and symptoms.
+  Device keys, preferences and Health Connect data stay out of the archive.
+- **Partner transfers require a private interface and verified peer.** See §8.
 - **Golden tests are rasterization-specific.** They are regenerated with Flutter 3.47.6;
   a different font/color stack can produce pixel diffs.
 - **The name is unresolved.** Do not rename package IDs, the repo, or store metadata
@@ -620,5 +620,5 @@ These are real and should not be papered over:
 ---
 
 *Not medical advice. Not a diagnostic tool. Public beta, not a store release. No
-guarantee of prediction accuracy. The only outbound data path is optional partner
-sharing over the local network.*
+guarantee of prediction accuracy. Sharing a partner summary, a doctor PDF or an encrypted
+backup requires a user action.*

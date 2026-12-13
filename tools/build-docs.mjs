@@ -1,16 +1,23 @@
 // Build a rendered, multi-page, sidebar docs app from Markdown.
 // Layout: LEFT sidebar listing every document, RIGHT rendered preview.
 // Not raw .md. Mermaid for architecture diagrams. SEO per page.
-// Run: npm run build-docs  (output docs-html/, committed for static hosting)
+// Run: npm run build-docs  (local preview in docs-html/)
 
-import { marked } from 'marked';
+import { marked, Renderer } from 'marked';
 import { readFile, writeFile, mkdir, readdir, copyFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, basename, dirname, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = process.cwd();
-const OUT = join(ROOT, 'docs-html');
-const SITE = (process.env.SITE_URL || 'https://your-domain').replace(/\/+$/, '');
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+export function siteOrigin() {
+  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+  const url = new URL(process.env.SITE_URL || (host ? 'https://' + host : 'http://localhost:8000'));
+  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) {
+    throw new Error('SITE_URL must be an HTTP(S) origin.');
+  }
+  return url.origin;
+}
 const HOME = '/index.html';
 
 async function walk(dir) {
@@ -49,9 +56,23 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+// Keep the same heading fragment identifiers as the Markdown source on GitHub.
+function renderMarkdown(md) {
+  const counts = new Map();
+  const renderer = new Renderer();
+  renderer.heading = (text, level, raw) => {
+    const base = raw.trim().toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, '').replace(/ /g, '-');
+    const count = counts.get(base) || 0;
+    counts.set(base, count + 1);
+    const id = count === 0 ? base : base + '-' + count;
+    return `<h${level} id="${escapeHtml(id)}">${text}</h${level}>\n`;
+  };
+  return enableMermaid(marked.parse(rewriteLinks(md), { renderer }));
+}
+
 function enableMermaid(html) {
   return html.replace(/<pre><code class="language-mermaid">([\s\S]*?)<\/code><\/pre>/g,
-    (m, code) => `<pre class="mermaid">${code.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')}</pre>`);
+    (m, code) => `<pre class="mermaid">${code}</pre>`);
 }
 
 const CSS = `
@@ -117,8 +138,8 @@ function sidebar(nav, currentOutRel) {
 }
 
 function page({ title, body, canonical, description, nav, currentOutRel }) {
-  const desc = (description || 'Sakhi documentation').replace(/"/g, '&quot;').slice(0, 160);
-  const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@type': 'TechArticle', headline: title, description: desc, isPartOf: { '@type': 'WebSite', name: 'Sakhi', url: SITE } });
+  const desc = (description || 'Sakhi documentation').slice(0, 160);
+  const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@type': 'TechArticle', headline: title, description: desc, isPartOf: { '@type': 'WebSite', name: 'Sakhi', url: siteOrigin() } }).replaceAll('<', '\\u003c');
   return `<!DOCTYPE html>
 <html lang="en"><head>
 <script>try{var t=localStorage.getItem('sakhi-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
@@ -157,7 +178,7 @@ async function copyAssets(srcDir, outDir) {
   }
 }
 
-async function main() {
+export async function buildDocs(OUT) {
   await mkdir(OUT, { recursive: true });
 
   // Pass 1: collect sources + titles.
@@ -194,10 +215,10 @@ async function main() {
   for (const s of sources) {
     let md = await readFile(s.mdPath, 'utf8');
     md = md.replace(/^\s*<!--[\s\S]*?-->\s*/, '');
-    const body = enableMermaid(marked.parse(rewriteLinks(md), { async: false }));
+    const body = renderMarkdown(md);
     const destDir = join(OUT, dirname(s.outRel));
     await mkdir(destDir, { recursive: true });
-    const canonical = `${SITE}/docs-html/${s.outRel}.html`;
+    const canonical = `${siteOrigin()}/docs-html/${s.outRel}.html`;
     await writeFile(join(OUT, `${s.outRel}.html`), page({ title: s.title, body, canonical, description: excerpt(md), nav, currentOutRel: s.outRel }));
     sitemap.push(canonical);
   }
@@ -205,10 +226,13 @@ async function main() {
   // stylesheet + shared assets
   if (existsSync(join(ROOT, 'site.css'))) await copyFile(join(ROOT, 'site.css'), join(OUT, 'site.css'));
   await copyAssets(join(ROOT, 'research'), join(OUT, 'research'));
+  await copyFile(join(ROOT, 'LICENSE'), join(OUT, 'LICENSE'));
   await writeFile(join(OUT, 'sitemap.xml'),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.sort().map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 
   console.log(`docs-html built: ${sitemap.length} pages (sidebar docs app)`);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await buildDocs(join(ROOT, 'docs-html'));
+}

@@ -18,7 +18,7 @@
 {"@context":"https://schema.org","@graph":[
 {"@type":"WebSite","name":"Sakhi","url":"https://your-domain/","description":"Privacy-first, on-device cycle tracker for Android + iOS. Not medical."},
 {"@type":"Organization","name":"Sakhi (working title)","url":"https://your-domain/"},
-{"@type":"SoftwareApplication","name":"Sakhi","applicationCategory":"HealthApplication","operatingSystem":"Android, iOS","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isAccessibleForFree":true,"url":"https://your-domain/","downloadUrl":"https://your-domain/apk.html","description":"Local-first cycle tracker. No account, no cloud by default, no analytics, no ads. Not medical; no diagnosis or guarantee. Public beta; limited access; not on Google Play."}
+{"@type":"SoftwareApplication","name":"Sakhi","applicationCategory":"HealthApplication","operatingSystem":"Android, iOS","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isAccessibleForFree":true,"url":"https://your-domain/","downloadUrl":"https://your-domain/apk.html","description":"Local-first cycle tracker. No account, no cloud by default, no analytics, no ads. Not medical; no diagnosis or guarantee. Public beta available as a direct Android download."}
 ]}
 </script>
 <link rel="icon" href="assets/motion/design/app-icon-rounded.png" />
@@ -617,7 +617,7 @@ html.no-js .hero-orb{display:none}
                 </svg>
                 <div class="ring-center sensitive"><small>Cycle day</small><b>14</b><em>Ovulatory phase</em></div>
               </div>
-              <div class="app-card sensitive"><div class="lbl">Next period</div><div class="val">In 4 days <span>· 24 Nov</span></div></div>
+              <div class="app-card sensitive"><div class="lbl">Next period</div><div class="val">In 14 days <span>· 4 Dec</span></div></div>
               <div class="app-card sensitive"><div class="lbl">Today</div><div class="val">Steady energy <span>· good day to move</span></div>
                 <div class="app-tags"><span>warm water</span><span>iron-rich</span></div></div>
               <div class="week sensitive" aria-hidden="true">
@@ -732,9 +732,9 @@ html.no-js .hero-orb{display:none}
       <p class="band-label">The receipt</p>
       <h2 class="facts-title" id="facts-title">Nothing leaves without your say-so<em>.</em></h2>
       <div class="band-grid">
-        <div><b>Local by architecture</b>Cycle history and predictions are computed on-device. There is no backend to send them to. The only exception is partner mode: a 5-field summary you explicitly choose to share over your local Wi-Fi.</div>
+        <div><b>Local by architecture</b>Cycle history and predictions are computed on-device. There is no backend to send them to. You decide whether to send a limited partner summary over Wi-Fi, share a doctor PDF or export an encrypted backup.</div>
         <div><b>Encrypted at rest</b>Your database is locked with a 256-bit key held in the iOS Keychain or Android Keystore.</div>
-        <div><b>Yours to erase</b>Delete the app and the data is gone. No export request, no retention window, no copy on a server.</div>
+        <div><b>Yours to erase</b>Erase your local data in Settings. Copies you have already shared stay with their recipients.</div>
       </div>
     </div>
   </section>
@@ -836,7 +836,7 @@ html.no-js .hero-orb{display:none}
             <article class="feature">
               <div class="num">04</div>
               <h3>Share a summary, not your diary.</h3>
-              <p>Partner mode shares five fields you choose, for as long as you choose, over your local Wi-Fi. One tap revokes access and deletes the keys.</p>
+              <p>Send up to five fields over local Wi-Fi. Stop sharing to block future updates. Your partner can keep any summary already received.</p>
               <div class="chips" aria-label="Partner mode security">
                 <span>X25519 key exchange</span><span>AES-256-GCM</span><span>Local Wi-Fi only</span>
               </div>
@@ -939,8 +939,8 @@ html.no-js .hero-orb{display:none}
     <div class="wrap">
       <div class="modes-head">
         <p class="section-kicker">Three modes, never mixed</p>
-        <h2 id="modes-title">Local first. Cloud only if you ask.</h2>
-        <p class="section-sub">Most apps blur this. Sakhi will name the mode you are in, every time.</p>
+        <h2 id="modes-title">Where your data lives.</h2>
+        <p class="section-sub">The beta keeps tracking on your device. Cloud sync and community are proposals.</p>
       </div>
       <div class="modes-grid">
         <article class="mode"><span class="tag">Today · default</span><h3>Local</h3><p>No account, no server, no analytics. Your logs live in an encrypted database on this phone, and predictions run on the device.</p><p class="truth">This is the only mode that exists in the beta.</p></article>
