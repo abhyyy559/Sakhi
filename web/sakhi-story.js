@@ -22,13 +22,13 @@
   );
 
   // ---- cycle model -------------------------------------------------------
-  var stepDays = [3, 9.5, 14, 21.5];
+  var stepDays = [3, 10, 14, 22];
   var ESTROGEN = [[1, .15], [5, .18], [8, .42], [11, .68], [13, .9], [14, .97], [16, .55], [19, .5], [22, .6], [25, .45], [28, .16]];
   var PROGESTERONE = [[1, .08], [5, .06], [13, .1], [15, .25], [18, .85], [21, .95], [24, .8], [27, .35], [28, .12]];
   var PHASES = [
     { name: 'Menstrual', until: 5 },
     { name: 'Follicular', until: 13 },
-    { name: 'Ovulatory', until: 15 },
+    { name: 'Ovulatory', until: 16 },
     { name: 'Luteal', until: 28 }
   ];
 
@@ -56,7 +56,7 @@
   var step = 0;
   var day = stepDays[0];
   var playing = false;
-  var autoStarted = false;
+  var hold = false;
   var visible = false;
 
   var playBtn = document.getElementById('cyclePlay');
@@ -67,27 +67,34 @@
   var meterP = document.getElementById('meterP');
 
   var CAPTIONS = [
-    [1, 'Period days: the thickened lining sheds and flows out through the cervix. Estrogen and progesterone are low.'],
-    [6, 'Follicular days: a follicle grows in the ovary and estrogen rises, rebuilding the lining.'],
-    [14, 'Ovulation: an LH surge pops the egg out of the follicle, and the tube sweeps it in.'],
+    [1, 'The uterine lining sheds. Estrogen and progesterone are low.'],
+    [6, 'A follicle grows in the ovary. Rising estrogen helps rebuild the uterine lining.'],
+    [14, 'Ovulation: a rise in luteinizing hormone triggers the release of an egg.'],
     [15, 'The egg travels down the fallopian tube toward the uterus.'],
-    [18, 'Luteal days: the follicle becomes the corpus luteum and progesterone maintains the lining.'],
-    [26, 'If no pregnancy, both hormones fall, the lining breaks down — and the next period starts.']
+    [18, 'The emptied follicle produces progesterone, helping maintain the uterine lining.'],
+    [26, 'Without pregnancy, hormone levels fall and a new period can begin.']
   ];
-  var lastShownDay = -1;
+  var lastShownKey = '';
 
   function syncDom(d) {
     var di = Math.round(d);
     if (slider && Number(slider.value) !== d) slider.value = String(d);
-    if (di === lastShownDay) return;
-    lastShownDay = di;
     var pi = phaseIndexForDay(di);
+    var phaseName = PHASES[pi].name;
+    var key = di + ':' + pi;
+    if (key === lastShownKey) return;
+    lastShownKey = key;
     steps.forEach(function (btn, idx) {
-      var active = idx === pi;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-current', active ? 'step' : 'false');
+      btn.classList.toggle('is-active', idx === pi);
+      btn.setAttribute('aria-current', idx === pi ? 'step' : 'false');
     });
-    if (dayLabel) dayLabel.textContent = 'Day ' + di + ' · ' + PHASES[pi].name;
+    if (dayLabel) dayLabel.textContent = 'Day ' + di + ' · ' + phaseName;
+    if (slider) slider.setAttribute('aria-valuetext', 'Day ' + di + ', ' + phaseName + ' phase');
+    // The hero's oversized day numeral is part of the scene, not a second control.
+    var dayMarks = document.querySelectorAll('[data-cycle-day]');
+    for (var k = 0; k < dayMarks.length; k++) dayMarks[k].textContent = di;
+    var phaseMarks = document.querySelectorAll('[data-cycle-phase]');
+    for (var m = 0; m < phaseMarks.length; m++) phaseMarks[m].textContent = phaseName;
     if (captionEl) {
       var text = CAPTIONS[0][1];
       for (var i = 0; i < CAPTIONS.length; i++) {
@@ -101,6 +108,7 @@
 
   function setPlaying(on) {
     playing = on;
+    if (!on) hold = true;
     if (playBtn) {
       playBtn.textContent = on ? '❚❚ Pause' : '▶ Play the cycle';
       playBtn.setAttribute('aria-pressed', String(on));
@@ -108,24 +116,28 @@
   }
   if (playBtn) {
     playBtn.addEventListener('click', function () {
+      if (!playing && day >= 28) day = 1;
       setPlaying(!playing);
-      if (renderer) loop();
+      if (playing) hold = false;
+      loop();
     });
   }
   if (slider) {
     slider.addEventListener('input', function () {
       setPlaying(false);
+      hold = true;
       day = parseFloat(slider.value);
       syncDom(day);
       if (renderer) loop();
     });
   }
 
-  function setStep(i, manual) {
+  function setStep(i) {
     step = Math.max(0, Math.min(3, i));
+    hold = true;
     day = stepDays[step];
     syncDom(day);
-    if (manual && renderer) loop();
+    if (renderer) loop();
   }
   steps.forEach(function (btn, idx) {
     btn.addEventListener('click', function () {
@@ -134,13 +146,12 @@
     });
   });
 
+  // Keep day selection, text and meters available without motion or WebGL.
   function fallback() {
-    var stage = canvas.parentElement;
-    if (stage) stage.classList.add('story-static');
     if (playBtn) playBtn.hidden = true;
-    var hint = document.querySelector('.story-hint');
-    if (hint) hint.textContent = 'Drag the day slider or choose a phase to explore a typical 28-day cycle.';
     syncDom(day);
+    var stage = canvas.closest('.story-stage') || canvas.parentElement;
+    if (stage) stage.classList.add('story-static');
   }
 
   if (!THREE || reduce.matches) {
@@ -166,10 +177,13 @@
   var camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
   camera.position.set(0, 0.3, 9);
 
-  scene.add(new THREE.HemisphereLight(0xfff5ee, 0x8a5a6a, 0.95));
-  var key = new THREE.DirectionalLight(0xffffff, 0.9);
+  scene.add(new THREE.HemisphereLight(0xfff5ee, 0x8a5a6a, 0.8));
+  var key = new THREE.DirectionalLight(0xffffff, 0.72);
   key.position.set(3, 4, 5);
   scene.add(key);
+  var rim = new THREE.DirectionalLight(0xffc2d2, 0.28);
+  rim.position.set(-4, 1.5, 2.5);
+  scene.add(rim);
 
   var root = new THREE.Group();
   root.position.y = 0.35;
@@ -196,7 +210,7 @@
   function std(color, opacity) {
     return new THREE.MeshStandardMaterial({
       color: new THREE.Color(color),
-      roughness: 0.75,
+      roughness: 0.95,
       metalness: 0,
       transparent: opacity < 1,
       opacity: opacity
@@ -204,8 +218,9 @@
   }
 
   var lining, follicle, egg, lhGlow, shedPoints, shedSeeds = [];
-  var eggCurve, labelFollicle, labelEgg;
+  var eggCurve, labelFollicle, labelEgg, labelLuteum;
   var labelSprites = [];
+  var staticLabels = [];
 
   function makeLabel(text, colorHex, scale) {
     var c = document.createElement('canvas');
@@ -215,6 +230,9 @@
     ctx.font = '600 52px Inter, Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(20,10,16,.6)';
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 2;
     ctx.fillStyle = '#ffffff';
     ctx.fillText(text, 256, 64);
     var tex = new THREE.CanvasTexture(c);
@@ -244,42 +262,50 @@
   var FOLLICLE_POS = new THREE.Vector3(1.52, 0.08, 0.18);
 
   function build() {
-    // uterine lining (inner, seen through the translucent outer wall)
+    // uterine lining (inner, seen through the half-cut outer wall)
     lining = new THREE.Mesh(
-      new THREE.LatheGeometry(uterusProfile, 40),
-      std(palette.menstrual, 0.9)
+      new THREE.LatheGeometry(uterusProfile, 64, Math.PI / 2, Math.PI),
+      std(palette.menstrual, 1)
     );
+    lining.material.side = THREE.DoubleSide;
     lining.position.y = 0.15;
     lining.renderOrder = 1;
     root.add(lining);
 
-    // outer uterus wall, translucent so the inside stays visible
+    // outer uterus wall, cut in half so the cavity is open to the camera
     var outer = new THREE.Mesh(
-      new THREE.LatheGeometry(uterusProfile, 40),
-      std('#F0A8BC', 0.42)
+      new THREE.LatheGeometry(uterusProfile, 64, Math.PI / 2, Math.PI),
+      std('#8E2145', 1)
     );
-    outer.material.depthWrite = false;
+    outer.material.side = THREE.DoubleSide;
     outer.position.y = 0.15;
-    outer.scale.setScalar(1.14);
-    outer.renderOrder = 3;
+    outer.scale.setScalar(1.12);
     root.add(outer);
 
-    // cervix + vagina
+    // the two cut edges: a thin, pale section line down each side
+    function cutEdge(profile, scale, dy, color, opacity) {
+      var pts = profile.map(function (p) {
+        return new THREE.Vector3(p.x * scale, p.y + dy, 0);
+      });
+      var ptsL = pts.map(function (p) { return new THREE.Vector3(-p.x, p.y, p.z); });
+      var mat = new THREE.LineBasicMaterial({ color: color, transparent: true, opacity: opacity });
+      root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+      root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ptsL), mat));
+    }
+    cutEdge(uterusProfile, 1.12, 0.15, '#E9A3B8', 0.38);
+    cutEdge(uterusProfile, 1.0, 0.15, '#FFE0E9', 0.22);
+
+    // cervix + a short vaginal cuff, opened toward the camera
     var cervix = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.14, 0.17, 0.34, 20),
-      std('#DE8FA5', 0.95)
+      new THREE.CylinderGeometry(0.14, 0.17, 0.38, 24, 1, true, Math.PI / 2, Math.PI),
+      std('#CE5A74', 0.95)
     );
-    cervix.position.y = -1.18;
+    cervix.material.side = THREE.DoubleSide;
+    cervix.position.y = -1.1;
     root.add(cervix);
-    var vagina = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.17, 0.3, 0.95, 20),
-      std('#D98CA3', 0.95)
-    );
-    vagina.position.y = -1.82;
-    root.add(vagina);
 
     // fallopian tubes with finger-like fimbriae at the ovary end
-    var tubeColor = std('#F0A8BC', 0.55);
+    var tubeColor = std('#FF9FBB', 0.6);
     tubeColor.depthWrite = false;
     function mirror(pts) {
       return pts.map(function (p) { return new THREE.Vector3(-p.x, p.y, p.z); });
@@ -296,10 +322,16 @@
       var tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.085, 10, false), tubeColor);
       tube.renderOrder = 3;
       root.add(tube);
+      // the lumen, so the egg has a visible path even through the tube wall
+      var lumen = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(curve.getPoints(48)),
+        new THREE.LineBasicMaterial({ color: '#FFE3EA', transparent: true, opacity: 0.38, depthWrite: false })
+      );
+      root.add(lumen);
     });
     for (var f = 0; f < 4; f++) {
       [-1, 1].forEach(function (side) {
-        var cone = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.24, 8), std('#F0A8BC', 0.85));
+        var cone = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.24, 8), std('#FF9FBB', 0.95));
         var spread = (f - 1.5) * 0.16;
         cone.position.set(side * (1.66 + spread * 0.4), 0.3 - Math.abs(spread) * 0.4, 0.06 + spread * 0.5);
         cone.rotation.set(spread * 1.4, 0, side * (2.6 + spread));
@@ -309,12 +341,12 @@
 
     // ovaries with small resting follicle bumps
     [1, -1].forEach(function (side) {
-      var ovary = new THREE.Mesh(new THREE.SphereGeometry(0.36, 28, 22), std('#F6C79A', 1));
+      var ovary = new THREE.Mesh(new THREE.SphereGeometry(0.36, 28, 22), std('#ECA86E', 1));
       ovary.scale.set(1.25, 0.88, 0.85);
       ovary.position.set(side * 1.66, -0.24, 0);
       root.add(ovary);
       for (var b = 0; b < 4; b++) {
-        var bump = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 12), std('#FBD9B5', 1));
+        var bump = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 12), std('#E8A265', 1));
         var ba = b * 1.7 + side;
         bump.position.set(
           side * 1.66 + Math.cos(ba) * 0.34,
@@ -330,16 +362,30 @@
     follicle.position.copy(FOLLICLE_POS);
     root.add(follicle);
 
-    // LH-surge flash where the egg pops out
-    lhGlow = new THREE.Mesh(
-      new THREE.SphereGeometry(0.34, 18, 18),
-      new THREE.MeshBasicMaterial({
+    // LH-surge flash where the egg pops out (soft sprite, not a solid disc)
+    function glowTexture() {
+      var c = document.createElement('canvas');
+      c.width = c.height = 128;
+      var x = c.getContext('2d');
+      var g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, 'rgba(255,255,255,.95)');
+      g.addColorStop(.4, 'rgba(255,255,255,.38)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = g;
+      x.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+    lhGlow = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTexture(),
         color: new THREE.Color(palette.ovulatory),
         transparent: true,
         opacity: 0,
-        depthWrite: false
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
       })
     );
+    lhGlow.scale.set(1.5, 1.5, 1);
     lhGlow.position.copy(FOLLICLE_POS);
     root.add(lhGlow);
 
@@ -355,6 +401,8 @@
       new THREE.SphereGeometry(0.11, 20, 18),
       std('#FFF3D6', 0)
     );
+    egg.material.emissive = new THREE.Color('#FFD9A0');
+    egg.material.emissiveIntensity = 0.55;
     egg.position.copy(FOLLICLE_POS);
     root.add(egg);
 
@@ -379,18 +427,18 @@
     root.add(shedPoints);
 
     // labels
-    function place(text, hex, x, y, z) {
-      var s = makeLabel(text, hex);
+    function place(text, hex, x, y, z, scale) {
+      var s = makeLabel(text, hex, scale);
       s.position.set(x, y, z || 0);
       return s;
     }
-    place('Uterus', '#F5C6D4', -1.32, 0.95, 0);
-    place('Uterine lining', '#FFFFFF', -1.45, -0.25, 0);
-    place('Fallopian tube', '#F5C6D4', 1.35, 1.68, 0);
-    place('Ovary', '#FBD9B5', 1.78, -0.92, 0);
-    place('Cervix', '#F5C6D4', -1.05, -1.5, 0);
-    labelFollicle = place('Follicle', '#7BC9A6', 2.35, 0.42, 0.2);
-    labelEgg = place('Egg', '#FFF3D6', 2.3, 0.95, 0.1);
+    staticLabels.push(place('Uterus', '#F5C6D4', 0, 1.66, 0));
+    staticLabels.push(place('Uterine lining', '#FFFFFF', -1.52, -0.76, 0));
+    staticLabels.push(place('Fallopian tube', '#F5C6D4', 1.12, 1.66, 0));
+    staticLabels.push(place('Ovary', '#FBD9B5', 1.72, -0.98, 0));
+    labelFollicle = place('Follicle', '#7BC9A6', 2.45, 0.03, 0.2, 0.72);
+    labelLuteum = place('Corpus luteum', '#C3B8E4', 2.45, 0.03, 0.2, 0.72);
+    labelEgg = place('Egg', '#FFF3D6', 2.0, 0.95, 0.1, 0.85);
   }
   build();
 
@@ -417,17 +465,68 @@
   });
 
   // Aspect-aware framing so the whole anatomy always fits the stage.
-  var EXTENT = 2.95;
+  var EXTENT = 3.05;
+  var SIDE_EXTENT = 2.42;
   var HALF_FOV_TAN = Math.tan((38 * Math.PI) / 360);
   var frameZ = EXTENT / HALF_FOV_TAN;
+  var baseFrameZ = frameZ;
   var framedOnce = false;
+  var compact = false;
+
+  // One camera move per phase: wide in the uterus, close on the ovary at
+  // ovulation, then back out as the egg travels the tube.
+  var lookAt = new THREE.Vector3(0, 0.42, 0);
+  var CAM = [
+    [1, 1.0, 0, 0.15, 0, 0.15],
+    [5, 1.0, 0, 0.15, 0, 0.15],
+    [7.5, 0.95, 0.05, 0.24, 0.08, 0.26],
+    [10.5, 0.9, 0.14, 0.32, 0.16, 0.34],
+    [13, 0.83, 0.24, 0.38, 0.26, 0.39],
+    [14, 0.79, 0.3, 0.4, 0.3, 0.4],
+    [15, 0.79, 0.3, 0.4, 0.3, 0.4],
+    [16.5, 0.86, 0.2, 0.36, 0.16, 0.34],
+    [19.5, 0.96, 0.06, 0.28, 0.04, 0.24],
+    [22, 1.0, 0, 0.2, 0, 0.2],
+    [25, 1.0, 0, 0.15, 0, 0.15],
+    [28, 1.0, 0, 0.15, 0, 0.15]
+  ];
+  function camAt(d) {
+    var a = CAM[0], b = CAM[CAM.length - 1];
+    for (var i = 1; i < CAM.length; i++) {
+      if (d <= CAM[i][0]) {
+        a = CAM[i - 1];
+        b = CAM[i];
+        var t = clamp01((d - a[0]) / (b[0] - a[0]));
+        t = (1 - Math.cos(t * Math.PI)) / 2;
+        return {
+          zoom: a[1] + (b[1] - a[1]) * t,
+          x: a[2] + (b[2] - a[2]) * t,
+          y: a[3] + (b[3] - a[3]) * t,
+          lx: a[4] + (b[4] - a[4]) * t,
+          ly: a[5] + (b[5] - a[5]) * t
+        };
+      }
+    }
+    return { zoom: b[1], x: b[2], y: b[3], lx: b[4], ly: b[5] };
+  }
+
   function resize() {
     var w = canvas.clientWidth || 480;
     var h = canvas.clientHeight || 480;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    frameZ = (EXTENT / HALF_FOV_TAN) / Math.min(1, camera.aspect);
+    // Fit the height on wide stages, but let a portrait stage fill its width
+    // instead of shrinking the anatomy to a postage stamp.
+    frameZ = Math.max(
+      EXTENT / HALF_FOV_TAN,
+      SIDE_EXTENT / (HALF_FOV_TAN * camera.aspect)
+    );
+    baseFrameZ = frameZ;
+    compact = w < 560;
+    if (!compact) {
+      for (var i = 0; i < staticLabels.length; i++) staticLabels[i].material.opacity = 0.92;
+    }
     if (!framedOnce) {
       framedOnce = true;
       camera.position.z = frameZ;
@@ -451,19 +550,33 @@
       return;
     }
     var dt = Math.min(0.05, clock.getDelta());
-    var t = clock.elapsedTime;
+    var t = playing ? clock.elapsedTime : day;
 
     if (playing) {
       day += dt * 1.1; // ~25s per cycle
-      if (day > 28.4) day = 1 + (day - 28.4);
+      if (day > 28.4) { day = 28; setPlaying(false); }
       step = phaseIndexForDay(day);
+    } else if (!hold) {
+      var target = stepDays[step];
+      day += (target - day) * 0.045;
+      if (Math.abs(target - day) < 0.01) day = target;
+    }
+    var pi = phaseIndexForDay(day);
+    if (!playing && !hold) {
+      // keep step buttons honest while easing (no DOM churn unless changed)
+      if (pi !== step && Math.abs(day - stepDays[step]) < 0.6) step = pi;
     }
     syncDom(day);
 
     // lining thickness: sheds, rebuilds, holds, thins
     var liningScale = track(day, [[1, 0.95], [3, 0.66], [5, 0.45], [8, 0.62], [13, 0.85], [16, 0.9], [24, 0.88], [28, 0.72]]);
     lining.scale.set(liningScale, liningScale, 1);
-    lining.material.opacity = 0.55 + liningScale * 0.45;
+    lining.material.opacity = 1;
+    // late luteal: the lining dulls as it gets ready to break down
+    var dull = track(day, [[23, 0], [26.5, 1], [28.4, 1]]);
+    lining.material.color
+      .copy(_cA.set(palette.menstrual))
+      .lerp(_cB.set('#7C1236'), dull * 0.62);
 
     // follicle growth, then corpus luteum
     var folScale = track(day, [[1, 0.04], [5, 0.08], [8, 0.34], [11, 0.6], [13, 0.82], [14, 0.88], [16, 0.66], [20, 0.58], [28, 0.36]]);
@@ -472,12 +585,14 @@
     follicle.material.color
       .copy(_cA.set(palette.follicular))
       .lerp(_cB.set(palette.luteal), lutealBlend);
-    labelFollicle.material.opacity = day > 4.5 && day < 17 ? 0.92 : 0;
+    labelFollicle.material.opacity = day > 4.5 && day < 15.15 ? 0.95 : 0;
+    labelLuteum.material.opacity = day > 15.15 && day < 27.5 ? 0.95 : 0;
 
     // LH flash at release
     var lh = Math.max(0, 1 - Math.abs(day - 14) / 1.5);
-    lhGlow.material.opacity = lh * (0.35 + Math.sin(t * 6) * 0.12);
-    lhGlow.scale.setScalar(1 + lh * (0.6 + Math.sin(t * 6) * 0.18));
+    lhGlow.material.opacity = lh * (0.5 + Math.sin(t * 6) * 0.14);
+    var lhScale = 1.3 + lh * (0.55 + Math.sin(t * 6) * 0.12);
+    lhGlow.scale.set(lhScale, lhScale, 1);
 
     // egg: release, travel the tube, dissolve in the uterus
     var eggT = track(day, [[13.7, 0], [14.3, 0.1], [17.5, 0.82], [19, 0.97], [20.5, 1]]);
@@ -488,11 +603,11 @@
     var eggShrink = day > 18.5 ? Math.max(0.15, 1 - (day - 18.5) / 2.5) : 1;
     egg.scale.setScalar(eggShrink);
     egg.visible = egg.material.opacity > 0.01;
-    labelEgg.position.copy(egg.position).add(new THREE.Vector3(0.62, 0.3, 0));
-    labelEgg.material.opacity = egg.visible ? 0.92 : 0;
+    labelEgg.position.copy(egg.position).add(new THREE.Vector3(0.5, 0.3, 0));
+    labelEgg.material.opacity = egg.visible && day > 14.35 && day < 17.6 ? 0.95 : 0;
 
     // shedding droplets during menstrual days (and a hint late in luteal)
-    var shed = track(day, [[1, 1], [4, 1], [6.5, 0], [26, 0], [28, 0.4]]);
+    var shed = track(day, [[1, 1], [4, 1], [6.5, 0], [26, 0], [28, 0.6]]);
     var sp = shedPoints.geometry.attributes.position;
     for (var j = 0; j < shedSeeds.length; j++) {
       var sd = shedSeeds[j];
@@ -510,12 +625,30 @@
     shedPoints.material.opacity = shed * 0.9;
     shedPoints.visible = shed > 0.02;
 
-    // camera breathes gently, never jumps
-    camera.position.z += (frameZ - camera.position.z) * 0.04;
+    // camera: one deliberate move per phase, eased so it never jumps.
+    // Portrait stages keep a fixed wide framing — the labels are off there.
+    var cam = camAt(day);
+    var zoom = compact ? 1 : cam.zoom;
+    var camX = compact ? 0 : cam.x;
+    var camY = compact ? 0.15 : cam.y;
+    var lookX = compact ? 0 : cam.lx;
+    var lookY = compact ? 0.15 : cam.ly;
+    var ease = 0.05;
+    camera.position.x += (camX - camera.position.x) * ease;
+    camera.position.y += (camY - camera.position.y) * ease;
+    camera.position.z += (baseFrameZ * zoom - camera.position.z) * ease;
+    lookAt.x += (lookX - lookAt.x) * ease;
+    lookAt.y += (lookY - lookAt.y) * ease;
+    camera.lookAt(lookAt);
+
+    if (compact) {
+      for (var ls = 0; ls < labelSprites.length; ls++) labelSprites[ls].material.opacity = 0;
+    }
+
     pointer.x += (pointer.tx - pointer.x) * 0.05;
     pointer.y += (pointer.ty - pointer.y) * 0.05;
-    root.rotation.z = pointer.x * 0.14;
-    root.rotation.x = -0.12 + pointer.y * 0.1;
+    root.rotation.z = pointer.x * 0.1;
+    root.rotation.x = -0.12 + pointer.y * 0.07;
 
     renderer.render(scene, camera);
     raf = requestAnimationFrame(frame);
@@ -530,10 +663,6 @@
       function (entries) {
         visible = entries[0].isIntersecting;
         if (visible) {
-          if (!autoStarted) {
-            autoStarted = true;
-            setPlaying(true);
-          }
           loop();
         } else {
           if (raf) {
@@ -546,7 +675,6 @@
     ).observe(canvas);
   } else {
     visible = true;
-    setPlaying(true);
     loop();
   }
 

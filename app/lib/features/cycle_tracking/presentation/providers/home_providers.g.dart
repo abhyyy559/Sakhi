@@ -55,22 +55,14 @@ final class CurrentCycleDayProvider
   }
 }
 
-String _$currentCycleDayHash() => r'53210563946b7942900422d74c9c1f7ddc791231';
-
-/// The current cycle phase, derived from the latest cycle start.
-/// Null when no cycle is logged yet.
+String _$currentCycleDayHash() => r'd81b566960568c62e0d4fe99e7f80e6d271ef1cf';
 
 @ProviderFor(currentPhase)
 final currentPhaseProvider = CurrentPhaseProvider._();
 
-/// The current cycle phase, derived from the latest cycle start.
-/// Null when no cycle is logged yet.
-
 final class CurrentPhaseProvider
     extends $FunctionalProvider<CyclePhase?, CyclePhase?, CyclePhase?>
     with $Provider<CyclePhase?> {
-  /// The current cycle phase, derived from the latest cycle start.
-  /// Null when no cycle is logged yet.
   CurrentPhaseProvider._()
     : super(
         from: null,
@@ -104,7 +96,7 @@ final class CurrentPhaseProvider
   }
 }
 
-String _$currentPhaseHash() => r'bcc6197ea7b2afc6a4f53eb66ad19b124fff25a3';
+String _$currentPhaseHash() => r'3d578d2d63b8df2e0af279e571a28d3260ca6903';
 
 /// Predicted next period start (date-only), or null when no cycle logged.
 

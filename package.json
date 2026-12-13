@@ -5,7 +5,8 @@
   "scripts": {
     "test": "node --test tools/site.test.mjs",
     "build-docs": "node tools/build-docs.mjs",
-    "vercel-build": "node tools/build-public.mjs"
+    "vercel-build": "node tools/build-public.mjs",
+    "test:browser": "npm run vercel-build && node --test tools/browser.test.cjs"
   },
   "repository": {
     "type": "git",
@@ -22,5 +23,8 @@
   "dependencies": {
     "marked": "^12.0.2"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "playwright": "^1.62.1"
+  }
 }

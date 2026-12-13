@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' hide isNotNull;
+import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -57,15 +57,19 @@ void main() {
     expect(log.sleepHours == null, isTrue);
   });
 
-  test('a FUTURE date can be logged (Dec 17 while today is Nov 30)', () async {
-    final repo = DailyLogRepository(db.dailyLogDao);
+  test('future check-ins cannot create a row', () async {
+    final repo = DailyLogRepository(
+      db.dailyLogDao,
+      clock: () => DateTime(2026, 11, 30),
+    );
     final future = DateTime(2026, 12, 17);
-    await repo.upsertLog(future, mood: 4, notes: 'planned check-in');
-    final log = await repo.getLogForDate(future);
-    expect(log, isNotNull);
-    expect(log!.mood, 4);
-    expect(log.notes, 'planned check-in');
+    await expectLater(
+      repo.upsertLog(future, mood: 4, notes: 'planned check-in'),
+      throwsArgumentError,
+    );
+    expect(await repo.getLogForDate(future), isNull);
   });
+
   test('duplicate symptom upsert updates instead of crashing', () async {
     final date = DateTime(2026, 9, 27);
     final logId = await db.dailyLogDao.upsert(logOn(date));

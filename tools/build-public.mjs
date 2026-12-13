@@ -24,26 +24,43 @@ export async function buildPublic(out) {
   // temporary directory and leave the local preview intact.
   if (out === join(root, 'public')) await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
+  const [header, footer] = await Promise.all(['header', 'footer'].map(
+    name => readFile(join(web, name + '.html'), 'utf8')
+  ));
   for (const path of [
     'index.html', 'landing.html', 'apk.html', 'architecture.html', 'changelog.html',
     'robots.txt', 'sitemap.xml',
   ]) {
     const template = await readFile(join(web, path), 'utf8');
-    await writeFile(join(out, path), template.replaceAll('https://your-domain', siteOrigin()));
+    await writeFile(join(out, path), template
+      .replace('<!--site-header-->', path === 'index.html' ? header.replaceAll('index.html#', '#') : header)
+      .replace('<!--site-footer-->', footer)
+      .replaceAll('https://your-domain', siteOrigin()));
   }
   for (const path of [
-    apk, apk + '.sha256', 'Sakhi-launch-film.mp4',
+    apk, apk + '.sha256',
   ]) {
     await cp(join(releases, path), join(out, path));
   }
   for (const path of [
-    'site.css', 'theme.js',
-    'sakhi-story.js', 'vendor/gsap.min.js', 'vendor/ScrollTrigger.min.js', 'vendor/three.min.js',
-    'assets/screens', 'assets/motion/end-frame-light.png',
+    'site.css', 'home.css', 'theme.js', 'tour.js',
+    'sakhi-story.js', 'vendor/three.min.js',
     'assets/motion/design/app-icon-rounded.png', 'assets/motion/design/app-icon-1024.png',
   ]) {
     await cp(join(web, path), join(out, path), { recursive: true });
   }
+  // Share the app's bundled artwork, open fonts and reviewed synthetic
+  // screenshots. Never publish an entire app/ or test/ directory.
+  await cp(join(root, 'app/assets/brand/sakhi.webp'), join(out, 'assets/sakhi.webp'));
+  await cp(join(root, 'app/assets/fonts'), join(out, 'assets/fonts'), { recursive: true });
+  const gallery = {
+    home: 'home', log: 'log_period', partner: 'partner', learn: 'learn',
+    calendar: 'calendar_seeded', insights: 'insights', echo: 'echo', settings: 'settings',
+    hormones: 'hormones', welcome: 'onboarding',
+  };
+  await Promise.all(Object.entries(gallery).map(([name, fixture]) =>
+    cp(join(root, 'app/test/screenshots', fixture + '.png'), join(out, 'assets/screens', name + '.png'))
+  ));
   await buildDocs(join(out, 'docs-html'));
 }
 

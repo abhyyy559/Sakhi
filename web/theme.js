@@ -50,6 +50,9 @@
   };
 
   function bind() {
+    document.querySelectorAll('.nav-cta').forEach(function (a) {
+      if (/\/apk(?:\.html)?$/.test(location.pathname)) a.setAttribute('aria-current', 'page');
+    });
     reflect(preferred());
     document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
       if (btn.dataset.bound) return;

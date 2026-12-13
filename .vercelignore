@@ -1,5 +1,12 @@
 node_modules/
-app/
+app/*
+!app/assets/
+app/assets/*
+!app/assets/fonts/
+!app/assets/brand/
+!app/test/
+app/test/*
+!app/test/screenshots/
 .git/
 Sakhi-assets by claude/
 secrets/
@@ -12,3 +19,4 @@ video/
 public/
 docs-html/
 releases/Sakhi-release-universal.apk
+releases/*.mp4

@@ -53,8 +53,9 @@ class CycleForecast {
       final start = dateOnly(row.startDate);
       if (!keys.contains(start) ||
           row.endDate == null ||
-          dateOnly(row.endDate!).isAfter(today))
+          dateOnly(row.endDate!).isAfter(today)) {
         continue;
+      }
       final days = periodLengthForSpan(
         PeriodSpan(start: start, end: row.endDate),
       );

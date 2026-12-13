@@ -107,3 +107,36 @@ footer a{color:var(--wine);text-decoration:none;border-bottom:1px solid var(--li
 @media (max-width:370px){
   .nav .logo img{display:none}
 }
+
+/* Shared with the offline app. Include the OFL notices with the font files. */
+@font-face{font-family:Inter;src:url(/assets/fonts/Inter_400Regular.ttf);font-style:normal;font-weight:400 500;font-display:swap}
+@font-face{font-family:Inter;src:url(/assets/fonts/Inter_700Bold.ttf);font-style:normal;font-weight:600 900;font-display:swap}
+@font-face{font-family:Fraunces;src:url(/assets/fonts/Fraunces_400Regular.ttf);font-style:normal;font-weight:400 500;font-display:swap}
+@font-face{font-family:Fraunces;src:url(/assets/fonts/Fraunces_400Regular_Italic.ttf);font-style:italic;font-weight:400;font-display:swap}
+@font-face{font-family:Fraunces;src:url(/assets/fonts/Fraunces_700Bold.ttf);font-weight:600 900;font-display:swap}
+:root{--paper:#fffbf4;--paper-2:#f7efe5;--ink:#302029;--muted:#695961;--line:#e8dcd3;--rose:#ba2554;--wine:#a41e4e;--solid:#39212e;--solid-hover:#a41e4e;--max:1216px;--gutter:clamp(22px,6vw,104px)}
+[data-theme=dark]{color-scheme:dark;--paper:#19151a;--paper-2:#251e24;--card:#2b2429;--ink:#fff7eb;--muted:#d3c5cc;--line:#40333b;--rose:#ffadbd;--wine:#ffb1c4;--solid:#55283c;--solid-hover:#803351}
+button,summary{font:inherit;color:inherit;cursor:pointer}
+button{border:0;background:none}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--rose);outline-offset:5px}
+.shell{width:min(var(--max),100% - 2 * var(--gutter));margin-inline:auto}
+.nav{min-height:84px;padding:14px max(var(--gutter), calc((100% - var(--max))/2));border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);flex-wrap:nowrap}
+.nav .logo, footer .logo{display:inline-flex;align-items:center;gap:9px;font:400 35px/1 var(--serif);letter-spacing:-1.8px;color:var(--ink);border:0}
+.nav-links{gap:clamp(0px,1.1vw,18px);font-size:15px}
+.nav-links a{color:var(--ink);padding:12px}
+.nav-actions{margin:0;gap:18px}
+.nav-cta{padding:12px 24px;font-size:14px;gap:10px;background:var(--ink);color:var(--paper)}
+.nav-cta:hover{background:var(--wine);color:var(--paper)}
+.nav-cta span{font-size:18px;line-height:1}
+.nav .theme-toggle,.nav .menu-toggle{width:44px;height:44px;padding:0;border:0;background:transparent;color:var(--ink)}
+.nav .theme-toggle:hover,.nav .menu-toggle:hover{background:var(--paper-2)}
+.theme-toggle svg{height:21px;width:21px}
+footer.shell{align-items:center;font-size:14px;padding:40px 0}
+footer.shell nav{display:flex;gap:22px;flex-wrap:wrap}
+footer small{display:block;flex-basis:100%}
+.wrap .section:first-child{border-top:0}
+.card h3:first-child{margin:0}
+@media(max-width:899px){.nav{min-height:68px;padding-block:9px}.nav-actions{gap:6px;margin-left:auto}.nav .logo{font-size:30px}.nav .logo svg{width:29px}.nav-cta{padding:10px 17px}.nav .nav-links{gap:0}.nav-links a{min-height:48px}.nav-links{top:100%}.nav .theme-toggle,.nav .menu-toggle{width:42px;height:46px}.nav>nav{order:3}.nav{gap:0}}
+@media(max-width:600px){.nav{padding-inline:18px}.nav:not(:has(.docs-toggle)) .nav-cta:not([aria-current]){display:inline-flex;padding:10px 15px;font-size:13px}.nav-actions{gap:2px}footer.shell nav{gap:12px}}
+@media(max-width:370px){.nav:not(:has(.docs-toggle)) .nav-cta:not([aria-current]){display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
